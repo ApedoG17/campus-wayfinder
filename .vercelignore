@@ -1,0 +1,8 @@
+*.docx
+*.pdf
+.env*
+scripts/dev.js
+contract/mockup/
+Campus Wayfinder mockup.html
+env.local
+*.local

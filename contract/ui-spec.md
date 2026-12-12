@@ -1,0 +1,133 @@
+# UI spec (from "Campus Wayfinder mockup.html")
+
+Owner: orchestrator. Agents style **only their own containers** to match this.
+Reference renders (390 × 844): `contract/mockup/screen-1.png` … `screen-5.png`.
+
+| # | Mockup screen | `state.screen` | Shows |
+|---|---|---|---|
+| 1 | Snap | `capture` | `#topbar` overlay, `#capture` (dark, full screen) |
+| 2 | Where you are + where to | `identify` | `#result` (you're-at card / picker), `#search` |
+| 3 | Live guide, 3D | `guide` + `view:'3d'` | `#viewport` full screen, `#guide-top`, bottom overlay: `#arrow` card + `#result` look-for card |
+| 4 | Live guide, map | `guide` + `view:'map'` | same as 3, map instead of 3D |
+| 5 | Arrival confirmed | `arrived` | `#result` (arrival screen) |
+
+## Screen model
+
+- `state.screen` is new: `'capture' | 'identify' | 'guide' | 'arrived'`, default `'capture'`.
+- **Only flow.js / capture.js / search.js (B) set it.** `state.js` mirrors it to `<body data-screen>`.
+- Transitions (B):
+  - capture → identify: after a locate reply, or when the user taps Search.
+  - capture → guide: the user taps Map, which browses the map with no destination.
+  - identify → guide: a destination is picked.
+  - guide → identify: × "End guidance" clears `destination`.
+  - guide → arrived: the photo is confirmed, or the user taps "I'm here".
+  - arrived → capture: "Go somewhere else" clears `destination`.
+  - identify → capture: the back button.
+- `guide` with `destination === null` is plain map browsing. The arrow card is then hidden, and the pill reads "Campus map".
+- ui.css (B) shows and hides containers with `body[data-screen=…]` selectors. Modules never toggle another agent's container.
+- C: when `screen` becomes `'guide'` and `view === 'map'`, call `map.invalidateSize()` (this extends D6).
+- D: render only while `screen === 'guide' && view === '3d'`.
+
+## Tokens
+
+Use these as CSS custom properties. B defines them on `:root` in ui.css. C and D may read them with `var(--…)` and fall back to the hex value.
+
+| Token | Value | Use |
+|---|---|---|
+| `--ink` | `#0F172A` | text, dark pills, selected segment, primary button |
+| `--muted` | `#5B6474` | secondary text |
+| `--body` | `#334155` | paragraph text |
+| `--bg` | `#F4F6F9` | light screens (2, 5) |
+| `--surface` | `#FFFFFF` | cards |
+| `--line` | `#E2E6EC` | borders |
+| `--divider` | `#EEF1F5` | inner dividers |
+| `--chip` | `#F1F3F6` | neutral icon tile |
+| `--accent` | `#3B5BFD` | brand blue: arrow tile, route, user dot, focus, search border |
+| `--accent-strong` | `#2B44C9` | text and icons on soft accent |
+| `--accent-soft` | `#EEF1FF` | "Yes", "I'm here", icon tiles |
+| `--success` | `#138A52` | "Signboard read · 94% sure", arrival tick |
+| `--gps` | `#3DDC97` | GPS dot on the dark screen |
+| `--dark` | `#0B0F17` (camera screen `#121826`) | screen 1 background |
+| `--glass` | `rgba(15,23,42,.72)` + border `rgba(255,255,255,.14)` | pills and buttons on the dark screen |
+| `--glass-light` | `rgba(255,255,255,.86)` + border `rgba(15,23,42,.08)` | top bar on the 3D view |
+| `--shadow-card` | `0 12px 32px rgba(15,23,42,.14)` | guide card |
+| `--shadow-soft` | `0 1px 2px rgba(15,23,42,.06)` | you're-at card |
+
+Fonts (already loaded in index.html):
+- **Inter** 400/500/600/700 for body and UI.
+- **Space Grotesk** 500/600/700 for headings and big numbers ("Balme Library", "Where to?", "320 m", "You've arrived at JQB").
+
+Radii: pill `999px`, guide card `28px`, you're-at card `24px`, list `20px`, input and banner `16px`, arrow tile `22px`, icon tile `12px`, primary button `18px`.
+
+Touch targets: at least 44 px. Focus: a 3 px `--accent` outline with 2 px offset.
+
+## Per screen
+
+**1 · Snap (`capture`): B**
+- Full-screen dark background. A white viewfinder shows only its 4 corners: 300 px square, 3 px stroke, 38 px arms.
+- Top row (`#topbar`, top 56 px):
+  - Glass pill with a green dot and "GPS ±6 m". B fills `#pills`.
+  - Glass pill "Facing NE", which is `#compass-btn`. It reads "Enable compass" until permission.
+  - Right: a 44 px round glass search button, which goes to identify.
+- Bottom (40 px):
+  - Glass card: "Where are you?" in Space Grotesk 18/600, then "Point at a building or its signboard and tap the shutter." in 14 px `#C9D0DC`.
+  - Row: a "Search" glass pill (92×44), the shutter, and a "Map" glass pill (92×44). The shutter is 80 px with a 4 px white ring around a 62 px white disc, and is the label for the file input.
+- The `h1.brand` is visually hidden (sr-only) on every screen.
+
+**2 · Where you are + where to (`identify`): B**
+- Header: a 44 px white round back button (to capture) and a centred "UG Legon" in 13/500 `--muted`.
+- You're-at card:
+  - White, 24 px radius, `--shadow-soft`.
+  - A 72 px thumbnail of the user's photo (16 px radius).
+  - "You're at" (13 px muted), the name in Space Grotesk 24/700, then a `--success` tick with "Signboard read · 94% sure". Without signboard text it reads "Matched by photo · N% sure".
+  - The description in 14 px `--body`.
+  - Divider, then "Was this correct?" with Yes (soft accent pill) and No (white pill).
+- "Where to?" in Space Grotesk 22/700.
+- Search input: 52 px tall, 16 px radius, 2 px `--accent` border, search icon.
+- Category chips: Lecture halls, Halls, Banks, Food. The selected chip is `--ink` with white text; the rest are white with a border.
+- Results list:
+  - White, 20 px radius. Each row has a 40 px icon tile (`--accent-soft` with a blue building icon), the name in 15/600, then "Lecture hall · 380 m · 5 min walk" (walk time is metres ÷ 80 per minute, rounded up), and a chevron.
+- "NOT BALME LIBRARY? PICK ONE" (12/600 uppercase, `--muted`, 0.06em tracking) with candidate chips (white, 12 px radius). This replaces the old top-3 picker, which is shown inline here.
+- Low confidence: show "Where are you? Pick one" in place of the you're-at card, with the candidates as larger rows.
+
+**3 / 4 · Live guide (`guide`)**
+- `#viewport` is fixed and full screen.
+- `#guide-top` (top 52 px, 16 px sides; B styles the row):
+  - B: a 44 px round × button and a flex "To **JQB**" pill (44 px tall, 14/600, "To" muted).
+  - D: `#toggle` is a segmented pill with a 4 px pad and Map | 3D segments 36 px tall. The selected segment is `--ink` with white text.
+  - Backgrounds are white on the map and `--glass-light` on 3D.
+- Bottom overlay (16 px sides, 24 px bottom), stacked with a 10 px gap. ui.css places `main#app` as this overlay on the guide screen.
+  - **C** `#arrow` guide card:
+    - White, 28 px radius, `--shadow-card`, 18 px padding.
+    - A 76 px `--accent` tile (22 px radius) with a white 44 px arrow, rotated by the relative bearing.
+    - "320 m" in Space Grotesk 34/700, then "JQB is ahead, slightly right" in 15/600, then "About 4 min · GPS ±6 m" in 13 px muted.
+    - Direction words, by relative angle: |a| < 20 → "ahead"; < 60 → "ahead, slightly left/right"; < 120 → "to your left/right"; otherwise "behind you".
+    - Without a compass, the word is the compass point ("to the north-east"), and the tile goes muted (`#8EA0C4`).
+  - **B** `#result` look-for card:
+    - `rgba(255,255,255,.9)`, 20 px radius, 10 px padding.
+    - A 64×48 photo, or a neutral tile when there is no photo.
+    - "Look for this building" (12 px muted), then "JQB · lecture hall" (14/600).
+    - An "I'm here" button (soft accent, 14 px radius, 44 px).
+    - The arrival prompt reuses this slot as a banner: a pin icon, then "Within 12 m. Snap the building to confirm." with a camera button.
+  - **C** simulate button: a small white pill above the guide card, aligned right.
+- **C map** (mockup 4):
+  - Light base tiles: CARTO Positron `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`, attribution "© OpenStreetMap contributors © CARTO".
+  - The route is a straight dashed line from user to destination: `--accent`, weight 5, `dashArray '2 10'`, round caps.
+  - Destination: an ink pin with a white centre dot and an ink label pill ("JQB", white 12/700).
+  - User: a 9 px `--accent` dot with a 3 px white stroke and a 26 px halo at 14% opacity.
+  - Zoom controls are hidden on the guide screen; pinch zoom only.
+- **D 3D** (mockup 3):
+  - Background `#E9EDF3`, ground `#F7F8FA` with edge `#DCE1E8`, roads `#E3E7EE`.
+  - Block faces: top `#FFFFFF`, sides `#E1E5EC` and `#CFD5DF`, edges `#D5DAE3`.
+  - Destination block: top `#6F86FF`, sides `#3B5BFD` and `#2B44C9`.
+  - Labels are white pills (12 px radius, 11.5/600 ink text). The destination label is an ink pill with white text.
+  - Route: dashed `--accent` from user to destination.
+  - User: an `--accent` dot with a white ring, a 16% halo, and a 28% heading cone when the heading is known.
+
+**5 · Arrival confirmed (`arrived`): B**
+- Banner: white, 16 px radius, bordered, with a pin icon and "Within 12 m. Snap the building to confirm." Once confirmed it reads "Matched by photo".
+- The arrival photo the user took: full width, 28 px radius, max 300 px tall. When `signboard_text` exists, a dark pill overlays it with "Signboard: …".
+- A 64 px `--success` circle with a white tick.
+- "You've arrived at JQB" in Space Grotesk 30/700, then "Matched by photo · 380 m in 5 min from Balme Library" in 14 px muted. "I'm here" arrivals read "Marked by you".
+- The feedback row (Yes/No), as on screen 2.
+- Pinned at the bottom: "Go somewhere else", a 56 px `--ink` button with an 18 px radius.

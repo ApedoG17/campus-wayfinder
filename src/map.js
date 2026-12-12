@@ -1,0 +1,282 @@
+// Leaflet map (mockup 4): live user dot, destination pin + label, dashed route, candidate pins.
+// Owner: agent C. Uses the global `L` (Leaflet 1.9.4 classic script in index.html).
+// Self-initialises on import (contract/decisions.md D1).
+
+import { get, set, subscribe } from './state.js';
+
+const UG_LEGON = [5.6506, -0.1869];
+const START_ZOOM = 16;
+
+// simulate.js announces when it owns state.user, so live GPS does not yank the dot back.
+// Window event (not an import) so a broken simulate.js cannot break the map (D1).
+const SIM_EVENT = 'wayfinder:simulate';
+
+// Keep fitted points clear of the top bar (#guide-top) and the bottom overlay (guide card).
+const FIT = { paddingTopLeft: [40, 120], paddingBottomRight: [40, 300], maxZoom: 18 };
+
+const hasPos = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+
+// Base tiles. ui-spec asks for CARTO Positron, but keyless requests to basemaps.cartocdn.com
+// now return an "API KEY REQUIRED" watermark tile (checked 2026-12-12, ETag "wm-…").
+// Until a key / plan is sorted, use OSM standard tiles softened to a light grey look.
+// Switch back by setting TILE_SOURCE = 'carto'.
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const TILES = {
+  carto: {
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    options: { subdomains: 'abcd', maxZoom: 20, attribution: `${OSM_ATTR} &copy; <a href="https://carto.com/attributions">CARTO</a>` },
+  },
+  osm: {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: { maxZoom: 19, attribution: OSM_ATTR },
+    soften: true,
+  },
+};
+const TILE_SOURCE = 'osm';
+
+// Same rule as guide.js: a short all-caps alias ("JQB") stands in for a long name.
+function shortName(place) {
+  const name = place.name || place.id || 'Destination';
+  if (name.length <= 14) return name;
+  const acronym = (place.aliases || []).find((a) => a && a.length <= 6 && a === a.toUpperCase());
+  return acronym || name;
+}
+
+// Colours come from ui.css tokens via CSS classes (SVG attributes cannot use var()).
+const CSS = `
+:where(#map){height:100%}
+#map.leaflet-container{background:#F2F1EE;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#map.cw-tiles-soft .leaflet-tile-pane{filter:grayscale(1) brightness(1.1) contrast(.78)}
+#map .cw-route{stroke:var(--accent,#3B5BFD)}
+#map .cw-user-halo{fill:var(--accent,#3B5BFD);fill-opacity:.14;stroke:none}
+#map .cw-user-dot{fill:var(--accent,#3B5BFD);fill-opacity:1;stroke:#FFFFFF;stroke-width:3px;
+  filter:drop-shadow(0 1px 2px rgba(15,23,42,.25))}
+#map .cw-cand{fill:var(--accent-strong,#2B44C9);fill-opacity:.95;stroke:#FFFFFF;stroke-width:2px}
+#map .cw-dest-icon{background:none;border:0}
+#map .cw-dest{position:absolute;left:0;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
+#map .cw-dest-label{padding:4px 10px;border-radius:999px;background:var(--ink,#0F172A);color:#FFFFFF;
+  font:700 12px/1.3 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(15,23,42,.2)}
+#map .cw-dest svg{display:block;filter:drop-shadow(0 2px 3px rgba(15,23,42,.3))}
+#map .cw-dest-pin{fill:var(--ink,#0F172A)}
+#map .leaflet-tooltip.cw-cand-tip{padding:3px 9px;border:0;border-radius:999px;background:#FFFFFF;color:var(--ink,#0F172A);
+  font:600 11.5px/1.3 Inter,system-ui,sans-serif;box-shadow:0 2px 6px rgba(15,23,42,.18)}
+#map .leaflet-tooltip.cw-cand-tip::before{display:none}
+#map .leaflet-top.leaflet-right .leaflet-control-attribution{margin-top:104px;border-radius:8px 0 0 8px;
+  background:rgba(255,255,255,.8);font-size:10px}
+`;
+
+const DEST_HTML = `
+<div class="cw-dest">
+  <span class="cw-dest-label"></span>
+  <svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true">
+    <path class="cw-dest-pin" d="M15 0C6.7 0 0 6.6 0 14.8 0 25.6 15 38 15 38s15-12.4 15-23.2C30 6.6 23.3 0 15 0z"/>
+    <circle cx="15" cy="14.5" r="5.2" fill="#FFFFFF"/>
+  </svg>
+</div>`;
+
+function init() {
+  const el = document.getElementById('map');
+  if (!el) {
+    console.error('[map] #map not found');
+    return;
+  }
+  if (typeof L === 'undefined') {
+    console.error('[map] Leaflet failed to load');
+    el.textContent = 'Map unavailable (Leaflet failed to load).';
+    return;
+  }
+
+  if (!document.getElementById('cw-map-style')) {
+    const style = document.createElement('style');
+    style.id = 'cw-map-style';
+    style.textContent = CSS;
+    document.head.appendChild(style);
+  }
+
+  // Pinch / wheel zoom only (ui-spec). Attribution sits top-right, below #guide-top,
+  // because the bottom overlay covers the usual bottom-right corner.
+  const map = L.map(el, { zoomControl: false, attributionControl: false }).setView(UG_LEGON, START_ZOOM);
+  L.control.attribution({ position: 'topright', prefix: '<a href="https://leafletjs.com">Leaflet</a>' }).addTo(map);
+  const tiles = TILES[TILE_SOURCE];
+  el.classList.toggle('cw-tiles-soft', !!tiles.soften);
+  L.tileLayer(tiles.url, tiles.options).addTo(map);
+
+  // Layers are created once and only moved / shown / hidden afterwards.
+  const routeLine = L.polyline([], {
+    className: 'cw-route', weight: 5, dashArray: '2 10', lineCap: 'round', opacity: 1, interactive: false,
+  });
+  const userHalo = L.circleMarker(UG_LEGON, { className: 'cw-user-halo', radius: 26, interactive: false });
+  const userDot = L.circleMarker(UG_LEGON, { className: 'cw-user-dot', radius: 9, interactive: false });
+  const destPin = L.marker(UG_LEGON, {
+    icon: L.divIcon({ className: 'cw-dest-icon', html: DEST_HTML, iconSize: [0, 0], iconAnchor: [0, 0] }),
+    interactive: false,
+    keyboard: false,
+    zIndexOffset: 1000,
+  });
+  const candidatePins = []; // pool, grown on demand, reused
+
+  const show = (layer, on) => {
+    if (on && !map.hasLayer(layer)) layer.addTo(map);
+    else if (!on && map.hasLayer(layer)) layer.remove();
+  };
+
+  let follow = true;      // keep the user dot in view until the student pans the map
+  let firstFix = true;
+  let lastDestId = null;
+  let lastCandKey = '';
+
+  map.on('dragstart', () => { follow = false; });
+
+  function fitGuide(s) {
+    const pts = [];
+    if (hasPos(s.destination)) pts.push([s.destination.lat, s.destination.lng]);
+    if (hasPos(s.user)) pts.push([s.user.lat, s.user.lng]);
+    if (pts.length > 1) map.fitBounds(pts, FIT);
+    else if (pts.length === 1) map.setView(pts[0], Math.max(map.getZoom(), 17));
+    follow = true;
+  }
+
+  function drawUser(s) {
+    const u = s.user;
+    if (!hasPos(u)) {
+      show(userDot, false);
+      show(userHalo, false);
+      return;
+    }
+    const ll = [u.lat, u.lng];
+    userHalo.setLatLng(ll);
+    userDot.setLatLng(ll);
+    show(userHalo, true);
+    show(userDot, true);
+
+    if (firstFix) {
+      firstFix = false;
+      if (hasPos(s.destination)) fitGuide(s);
+      else map.setView(ll, Math.max(map.getZoom(), START_ZOOM));
+    } else if (follow) {
+      map.panInside(ll, { paddingTopLeft: FIT.paddingTopLeft, paddingBottomRight: FIT.paddingBottomRight });
+    }
+  }
+
+  function drawDestination(s) {
+    const d = s.destination;
+    if (!hasPos(d)) {
+      show(destPin, false);
+      lastDestId = null;
+      return;
+    }
+    destPin.setLatLng([d.lat, d.lng]);
+    show(destPin, true);
+    const label = destPin.getElement()?.querySelector('.cw-dest-label');
+    if (label) label.textContent = shortName(d);
+
+    if (d.id !== lastDestId) {
+      lastDestId = d.id;
+      fitGuide(s); // guidance starts
+    }
+  }
+
+  function drawLine(s) {
+    if (hasPos(s.user) && hasPos(s.destination)) {
+      routeLine.setLatLngs([[s.user.lat, s.user.lng], [s.destination.lat, s.destination.lng]]);
+      show(routeLine, true);
+    } else {
+      show(routeLine, false);
+    }
+  }
+
+  function drawCandidates(s) {
+    const cands = Array.isArray(s.candidates) ? s.candidates.filter(hasPos) : [];
+    cands.forEach((c, i) => {
+      let pin = candidatePins[i];
+      if (!pin) {
+        pin = L.circleMarker([c.lat, c.lng], { className: 'cw-cand', radius: 8 })
+          .bindTooltip('', { permanent: true, direction: 'top', offset: [0, -8], className: 'cw-cand-tip' });
+        candidatePins.push(pin);
+      }
+      pin.setLatLng([c.lat, c.lng]);
+      pin.setTooltipContent(`${i + 1}. ${shortName(c)}`);
+      show(pin, true);
+    });
+    for (let i = cands.length; i < candidatePins.length; i++) show(candidatePins[i], false);
+
+    const key = cands.map((c) => c.id).join('|');
+    if (key && key !== lastCandKey) {
+      const pts = cands.map((c) => [c.lat, c.lng]);
+      if (hasPos(s.user)) pts.push([s.user.lat, s.user.lng]);
+      map.fitBounds(pts, FIT);
+    }
+    lastCandKey = key;
+  }
+
+  // --- live GPS -----------------------------------------------------------
+  let watchId = null;
+  let simActive = false;
+  let geoDenied = false;
+
+  function onFix(pos) {
+    if (simActive) return; // simulation owns state.user
+    const { latitude, longitude, accuracy } = pos.coords;
+    set({ user: { ...get().user, lat: latitude, lng: longitude, accuracy } });
+  }
+
+  function onGeoError(err) {
+    if (err && err.code === 1) {
+      geoDenied = true; // PERMISSION_DENIED: do not keep retrying
+      stopWatch();
+    }
+    console.warn('[map] geolocation:', err && err.message);
+  }
+
+  function startWatch() {
+    if (watchId !== null || simActive || geoDenied || document.hidden) return;
+    if (!('geolocation' in navigator)) return;
+    watchId = navigator.geolocation.watchPosition(onFix, onGeoError, {
+      enableHighAccuracy: true,
+      maximumAge: 2000,
+      timeout: 20000,
+    });
+  }
+
+  function stopWatch() {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+  }
+
+  // Save battery: no GPS while the tab is hidden or a simulation owns the dot.
+  document.addEventListener('visibilitychange', () => (document.hidden ? stopWatch() : startWatch()));
+  window.addEventListener('pagehide', stopWatch);
+  window.addEventListener(SIM_EVENT, (e) => {
+    simActive = !!(e.detail && e.detail.active);
+    if (simActive) stopWatch();
+    else startWatch();
+  });
+
+  // --- state wiring -------------------------------------------------------
+  function onState(s, patch) {
+    const all = !patch;
+    if (all || 'destination' in patch) drawDestination(s);
+    if (all || 'user' in patch) drawUser(s);
+    if (all || 'user' in patch || 'destination' in patch) drawLine(s);
+    if (all || 'candidates' in patch) drawCandidates(s);
+
+    // Leaflet mis-sizes while hidden: resize when the map becomes visible (D6, ui-spec).
+    // ui.css / D reveal it in their own subscribers, so wait a frame.
+    const shown = s.view === 'map' && s.screen === 'guide';
+    if (patch && shown && ('view' in patch || 'screen' in patch)) {
+      const startingGuide = 'screen' in patch;
+      requestAnimationFrame(() => {
+        map.invalidateSize();
+        if (startingGuide) fitGuide(get());
+      });
+    }
+  }
+
+  subscribe(onState);
+  onState(get(), null);
+  startWatch();
+}
+
+if (typeof document !== 'undefined') init();

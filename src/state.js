@@ -1,0 +1,60 @@
+// Shared app state. Single source of truth for map, 3D view, arrow and flow.
+// Owner: orchestrator. Contract: contract/api.md, contract/decisions.md.
+
+const state = {
+  user: { lat: null, lng: null, heading: null, accuracy: null },
+  current: null,      // place object the student is at (set by flow)
+  destination: null,  // place object the student is going to (set by search)
+  candidates: [],     // place objects shown as top-3 pins when unsure
+  view: 'map',        // 'map' | '3d'
+  screen: 'capture',  // 'capture' | 'identify' | 'guide' | 'arrived' (set by flow; see contract/ui-spec.md)
+};
+
+// Mirror the screen onto <body data-screen> so CSS can lay out each screen.
+function mirrorScreen() {
+  if (typeof document !== 'undefined' && document.body) document.body.dataset.screen = state.screen;
+}
+
+const subscribers = new Set();
+
+export function get() {
+  return state;
+}
+
+// Shallow merge, then notify every subscriber with (state, patch).
+// To update one field of user, pass the whole user object:
+//   set({ user: { ...get().user, heading: 90 } })
+export function set(patch) {
+  Object.assign(state, patch);
+  if ('screen' in patch) mirrorScreen();
+  for (const fn of [...subscribers]) {
+    try {
+      fn(state, patch);
+    } catch (err) {
+      console.error('[state] subscriber failed', err);
+    }
+  }
+}
+
+// Returns an unsubscribe function.
+export function subscribe(fn) {
+  subscribers.add(fn);
+  return () => subscribers.delete(fn);
+}
+
+// Shared, memoised load of data/places.json (see contract/decisions.md D2).
+let placesPromise = null;
+export function loadPlaces() {
+  if (!placesPromise) {
+    placesPromise = fetch('/data/places.json')
+      .then((r) => {
+        if (!r.ok) throw new Error(`places.json ${r.status}`);
+        return r.json();
+      })
+      .catch((err) => {
+        placesPromise = null; // allow retry
+        throw err;
+      });
+  }
+  return placesPromise;
+}

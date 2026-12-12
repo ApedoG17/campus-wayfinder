@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+.vercel/
+*.log
+
+.vercel
+.env*
+env.local
+*.local
+
+# Workshop documents (kept local)
+*.docx
+*.pdf
+Campus Wayfinder mockup.html

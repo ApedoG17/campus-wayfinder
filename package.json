@@ -1,0 +1,17 @@
+{
+  "name": "campus-wayfinder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Camera-first campus navigation for freshers at UG Legon",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "fetch-places": "node scripts/fetch_places.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}

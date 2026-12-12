@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0F17">
+  <title>Campus Wayfinder · UG Legon</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233B5BFD'/%3E%3Cpath d='M16 6l7 18-7-4-7 4z' fill='%23fff'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/src/ui.css">
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<!-- data-screen mirrors state.screen: capture | identify | guide | arrived (contract/ui-spec.md) -->
+<body data-screen="capture">
+  <!-- Overlay on the capture screen (mockup 1): GPS pill + compass pill. -->
+  <header id="topbar">
+    <h1 class="brand">Campus Wayfinder</h1>
+    <!-- B: GPS accuracy pill ("GPS ±6 m") -->
+    <div id="pills"></div>
+    <!-- B: "Enable compass" until permitted, then "Facing NE" -->
+    <button id="compass-btn" type="button">Enable compass</button>
+  </header>
+
+  <main id="app">
+    <!-- B: camera screen (mockup 1) -->
+    <section id="capture" aria-label="Take a photo to find where you are"></section>
+
+    <!-- B: "You're at" card, picker, feedback (mockup 2); look-for card on guide (mockup 3);
+         arrival screen (mockup 5) -->
+    <section id="result" aria-live="polite"></section>
+
+    <!-- B: "Where to?" search (mockup 2) -->
+    <section id="search" aria-label="Search for a destination"></section>
+
+    <!-- C: guide card - arrow tile, metres, direction text (mockups 3-4) -->
+    <section id="arrow" aria-live="polite"></section>
+  </main>
+
+  <!-- Full-screen map / 3D behind the guide screen. state.view picks which shows. -->
+  <section id="viewport">
+    <div id="map" aria-label="Campus map"></div>
+    <div id="scene3d" aria-label="3D campus view" hidden></div>
+    <div id="guide-top">
+      <!-- B: end-guidance button + "To <destination>" pill -->
+      <div id="guidebar"></div>
+      <!-- D: segmented Map | 3D control (two buttons, aria-pressed) -->
+      <div id="toggle" role="group" aria-label="Map or 3D view"></div>
+    </div>
+  </section>
+
+  <!-- Each module self-initialises on import (contract/decisions.md D1).
+       Separate tags so one failing module does not stop the others. -->
+  <script type="module" src="/src/capture.js"></script>
+  <script type="module" src="/src/search.js"></script>
+  <script type="module" src="/src/flow.js"></script>
+  <script type="module" src="/src/map.js"></script>
+  <script type="module" src="/src/guide.js"></script>
+  <script type="module" src="/src/simulate.js"></script>
+  <script type="module" src="/src/scene3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,10351 @@
+[
+ {
+  "id": "balme-library",
+  "name": "Balme Library",
+  "aliases": [
+   "Balme",
+   "Main Library",
+   "UG Library",
+   "The Balme Library"
+  ],
+  "category": "library",
+  "lat": 5.65205,
+  "lng": -0.187044,
+  "outline": [
+   [
+    5.651963,
+    -0.186789
+   ],
+   [
+    5.651698,
+    -0.186789
+   ],
+   [
+    5.651698,
+    -0.186923
+   ],
+   [
+    5.651738,
+    -0.186923
+   ],
+   [
+    5.651738,
+    -0.187183
+   ],
+   [
+    5.651698,
+    -0.187183
+   ],
+   [
+    5.651698,
+    -0.187316
+   ],
+   [
+    5.651963,
+    -0.187316
+   ],
+   [
+    5.651963,
+    -0.187506
+   ],
+   [
+    5.651736,
+    -0.187506
+   ],
+   [
+    5.651736,
+    -0.187633
+   ],
+   [
+    5.651963,
+    -0.187633
+   ],
+   [
+    5.651963,
+    -0.187771
+   ],
+   [
+    5.652096,
+    -0.187771
+   ],
+   [
+    5.652096,
+    -0.187633
+   ],
+   [
+    5.652327,
+    -0.187633
+   ],
+   [
+    5.652327,
+    -0.187506
+   ],
+   [
+    5.652309,
+    -0.187506
+   ],
+   [
+    5.652309,
+    -0.187316
+   ],
+   [
+    5.652327,
+    -0.187316
+   ],
+   [
+    5.652327,
+    -0.187183
+   ],
+   [
+    5.652327,
+    -0.186789
+   ],
+   [
+    5.652309,
+    -0.186789
+   ],
+   [
+    5.652309,
+    -0.186584
+   ],
+   [
+    5.652327,
+    -0.186584
+   ],
+   [
+    5.652327,
+    -0.186458
+   ],
+   [
+    5.652277,
+    -0.186458
+   ],
+   [
+    5.652277,
+    -0.186406
+   ],
+   [
+    5.652198,
+    -0.186406
+   ],
+   [
+    5.652198,
+    -0.186458
+   ],
+   [
+    5.652096,
+    -0.186458
+   ],
+   [
+    5.652096,
+    -0.186324
+   ],
+   [
+    5.651963,
+    -0.186324
+   ],
+   [
+    5.651963,
+    -0.186458
+   ],
+   [
+    5.651736,
+    -0.186458
+   ],
+   [
+    5.651736,
+    -0.186584
+   ],
+   [
+    5.651963,
+    -0.186584
+   ]
+  ],
+  "description": "The University of Ghana's main library, named after David Balme, the university's first Principal.",
+  "photo": null
+ },
+ {
+  "id": "jqb",
+  "name": "Jones Quartey Building",
+  "aliases": [
+   "JQB",
+   "Jones-Quartey Building",
+   "Jones Quartey",
+   "James Quartey Building, JQB"
+  ],
+  "category": "lecture",
+  "lat": 5.652324,
+  "lng": -0.181968,
+  "outline": [
+   [
+    5.652547,
+    -0.182195
+   ],
+   [
+    5.652545,
+    -0.181751
+   ],
+   [
+    5.65211,
+    -0.181745
+   ],
+   [
+    5.652112,
+    -0.181907
+   ],
+   [
+    5.652063,
+    -0.18191
+   ],
+   [
+    5.652063,
+    -0.182025
+   ],
+   [
+    5.65212,
+    -0.182023
+   ],
+   [
+    5.652123,
+    -0.182186
+   ]
+  ],
+  "description": "Jones Quartey Building (JQB), a large block of lecture rooms and classrooms.",
+  "photo": null
+ },
+ {
+  "id": "great-hall",
+  "name": "Great Hall",
+  "aliases": [
+   "UG Great Hall"
+  ],
+  "category": "admin",
+  "lat": 5.650641,
+  "lng": -0.196216,
+  "outline": [
+   [
+    5.650791,
+    -0.196058
+   ],
+   [
+    5.650809,
+    -0.1962
+   ],
+   [
+    5.650805,
+    -0.196368
+   ],
+   [
+    5.650555,
+    -0.196375
+   ],
+   [
+    5.650517,
+    -0.196353
+   ],
+   [
+    5.650517,
+    -0.196312
+   ],
+   [
+    5.650458,
+    -0.196311
+   ],
+   [
+    5.65046,
+    -0.196095
+   ],
+   [
+    5.65053,
+    -0.196096
+   ],
+   [
+    5.650565,
+    -0.196062
+   ]
+  ],
+  "description": "The main assembly hall on Legon Hill, used for congregations and major ceremonies.",
+  "photo": null
+ },
+ {
+  "id": "night-market",
+  "name": "Night Market",
+  "aliases": [
+   "Legon Night Market"
+  ],
+  "category": "eatery",
+  "lat": 5.642112,
+  "lng": -0.185589,
+  "outline": [
+   [
+    5.642447,
+    -0.185962
+   ],
+   [
+    5.642449,
+    -0.185582
+   ],
+   [
+    5.641855,
+    -0.185245
+   ],
+   [
+    5.641705,
+    -0.185543
+   ]
+  ],
+  "description": "Open-air food market popular with students for evening meals.",
+  "photo": null
+ },
+ {
+  "id": "commonwealth-hall",
+  "name": "Commonwealth Hall",
+  "aliases": [
+   "Vandal",
+   "Vandal City",
+   "Vandals",
+   "Commonwealth",
+   "Comm Hall"
+  ],
+  "category": "hall",
+  "lat": 5.65068,
+  "lng": -0.19292,
+  "outline": [],
+  "description": "All-male hall of residence on Legon Hill; its residents are known as Vandals.",
+  "photo": null
+ },
+ {
+  "id": "legon-hall",
+  "name": "Legon Hall",
+  "aliases": [
+   "Legon"
+  ],
+  "category": "hall",
+  "lat": 5.64743,
+  "lng": -0.18858,
+  "outline": [],
+  "description": "Hall of residence; the oldest hall at the University of Ghana.",
+  "photo": null
+ },
+ {
+  "id": "akuafo-hall",
+  "name": "Akuafo Hall",
+  "aliases": [
+   "Akuafo"
+  ],
+  "category": "hall",
+  "lat": 5.64741,
+  "lng": -0.18554,
+  "outline": [],
+  "description": "Hall of residence; \"Akuafo\" means \"farmers\" in Twi.",
+  "photo": null
+ },
+ {
+  "id": "volta-hall",
+  "name": "Volta Hall",
+  "aliases": [
+   "Volta"
+  ],
+  "category": "hall",
+  "lat": 5.651813,
+  "lng": -0.189499,
+  "outline": [
+   [
+    5.652042,
+    -0.189444
+   ],
+   [
+    5.651501,
+    -0.18944
+   ],
+   [
+    5.6515,
+    -0.189518
+   ],
+   [
+    5.651957,
+    -0.189521
+   ],
+   [
+    5.651956,
+    -0.189633
+   ],
+   [
+    5.652041,
+    -0.189633
+   ]
+  ],
+  "description": "All-female hall of residence.",
+  "photo": null
+ },
+ {
+  "id": "mensah-sarbah-hall",
+  "name": "Mensah Sarbah Hall",
+  "aliases": [
+   "Sarbah",
+   "Mensah Sarbah"
+  ],
+  "category": "hall",
+  "lat": 5.64555,
+  "lng": -0.18687,
+  "outline": [],
+  "description": "Hall of residence named after the Gold Coast lawyer and nationalist John Mensah Sarbah.",
+  "photo": null
+ },
+ {
+  "id": "business-school",
+  "name": "University of Ghana Business School",
+  "aliases": [
+   "Business School",
+   "UGBS"
+  ],
+  "category": "lecture",
+  "lat": 5.652809,
+  "lng": -0.188627,
+  "outline": [],
+  "description": "University of Ghana Business School (UGBS).",
+  "photo": null
+ },
+ {
+  "id": "central-cafeteria",
+  "name": "Central Cafeteria",
+  "aliases": [
+   "Central Caf",
+   "CC",
+   "Caf",
+   "Central Cafeteria, CC"
+  ],
+  "category": "eatery",
+  "lat": 5.646969,
+  "lng": -0.187085,
+  "outline": [
+   [
+    5.647135,
+    -0.187336
+   ],
+   [
+    5.647137,
+    -0.186835
+   ],
+   [
+    5.646802,
+    -0.186834
+   ],
+   [
+    5.6468,
+    -0.187335
+   ]
+  ],
+  "description": "Central campus cafeteria serving meals to students and staff.",
+  "photo": null
+ },
+ {
+  "id": "ug-hospital",
+  "name": "University of Ghana Hospital",
+  "aliases": [
+   "UG Hospital",
+   "Legon Hospital",
+   "University Hospital"
+  ],
+  "category": "health",
+  "lat": 5.651783,
+  "lng": -0.178096,
+  "outline": [
+   [
+    5.65274,
+    -0.177436
+   ],
+   [
+    5.650947,
+    -0.177502
+   ],
+   [
+    5.650863,
+    -0.177455
+   ],
+   [
+    5.65069,
+    -0.177452
+   ],
+   [
+    5.650709,
+    -0.178778
+   ],
+   [
+    5.652759,
+    -0.178728
+   ],
+   [
+    5.65275,
+    -0.178101
+   ],
+   [
+    5.653014,
+    -0.178097
+   ],
+   [
+    5.653006,
+    -0.177558
+   ],
+   [
+    5.652742,
+    -0.177562
+   ]
+  ],
+  "description": "The university hospital (Legon Hospital), serving students, staff and the public.",
+  "photo": null
+ },
+ {
+  "id": "main-gate",
+  "name": "Main Gate",
+  "aliases": [
+   "Legon Main Entrance",
+   "Main Entrance",
+   "Legon Gate",
+   "UG Main Gate",
+   "Legon Main Gate",
+   "Front Gate"
+  ],
+  "category": "gate",
+  "lat": 5.650643,
+  "lng": -0.181145,
+  "outline": [
+   [
+    5.650733,
+    -0.181099
+   ],
+   [
+    5.650635,
+    -0.1811
+   ],
+   [
+    5.650552,
+    -0.1811
+   ],
+   [
+    5.650552,
+    -0.181191
+   ],
+   [
+    5.650637,
+    -0.18119
+   ],
+   [
+    5.650733,
+    -0.18119
+   ]
+  ],
+  "description": "Main entrance to the University of Ghana campus.",
+  "photo": null
+ },
+ {
+  "id": "main-bank",
+  "name": "Banking Square",
+  "aliases": [
+   "Main Bank",
+   "Bank",
+   "Banks",
+   "University of Ghana Banking Square",
+   "University of Ghana banking square"
+  ],
+  "category": "bank",
+  "lat": 5.64278,
+  "lng": -0.185666,
+  "outline": [
+   [
+    5.642655,
+    -0.185376
+   ],
+   [
+    5.642654,
+    -0.185461
+   ],
+   [
+    5.642915,
+    -0.185464
+   ],
+   [
+    5.642916,
+    -0.185381
+   ],
+   [
+    5.642984,
+    -0.185382
+   ],
+   [
+    5.642983,
+    -0.185466
+   ],
+   [
+    5.643013,
+    -0.185466
+   ],
+   [
+    5.643012,
+    -0.185557
+   ],
+   [
+    5.642985,
+    -0.185557
+   ],
+   [
+    5.642982,
+    -0.185772
+   ],
+   [
+    5.643008,
+    -0.185772
+   ],
+   [
+    5.643007,
+    -0.185865
+   ],
+   [
+    5.642978,
+    -0.185865
+   ],
+   [
+    5.642977,
+    -0.185965
+   ],
+   [
+    5.642904,
+    -0.185964
+   ],
+   [
+    5.642906,
+    -0.185862
+   ],
+   [
+    5.64265,
+    -0.185859
+   ],
+   [
+    5.642648,
+    -0.185971
+   ],
+   [
+    5.642576,
+    -0.18597
+   ],
+   [
+    5.642577,
+    -0.185862
+   ],
+   [
+    5.642554,
+    -0.185862
+   ],
+   [
+    5.642556,
+    -0.185769
+   ],
+   [
+    5.642575,
+    -0.18577
+   ],
+   [
+    5.642577,
+    -0.18554
+   ],
+   [
+    5.642552,
+    -0.18554
+   ],
+   [
+    5.642553,
+    -0.185458
+   ],
+   [
+    5.642578,
+    -0.185458
+   ],
+   [
+    5.642579,
+    -0.185375
+   ]
+  ],
+  "description": "Cluster of bank branches and ATMs near the Night Market.",
+  "photo": null
+ },
+ {
+  "id": "main-bus-stop",
+  "name": "Legon Hospital Bus Station",
+  "aliases": [
+   "Main Bus Stop",
+   "Bus Stop",
+   "Bus Station"
+  ],
+  "category": "transport",
+  "lat": 5.649524,
+  "lng": -0.17918,
+  "outline": [
+   [
+    5.64915,
+    -0.179337
+   ],
+   [
+    5.649193,
+    -0.178868
+   ],
+   [
+    5.649344,
+    -0.178806
+   ],
+   [
+    5.649915,
+    -0.179131
+   ],
+   [
+    5.649908,
+    -0.179521
+   ]
+  ],
+  "description": "Bus station on the eastern edge of campus beside the University Hospital.",
+  "photo": null
+ },
+ {
+  "id": "18",
+  "name": "18",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.640998,
+  "lng": -0.195342,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "absa",
+  "name": "Absa",
+  "aliases": [
+   "Absa - Legon Campus Branch",
+   "Barclays"
+  ],
+  "category": "bank",
+  "lat": 5.650886,
+  "lng": -0.186387,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "absa-2",
+  "name": "Absa",
+  "aliases": [
+   "Absa - Legon Main Branch"
+  ],
+  "category": "bank",
+  "lat": 5.654021,
+  "lng": -0.179038,
+  "outline": [
+   [
+    5.654122,
+    -0.179088
+   ],
+   [
+    5.654122,
+    -0.178992
+   ],
+   [
+    5.653922,
+    -0.178987
+   ],
+   [
+    5.653919,
+    -0.179086
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "academic-registry-public-relation-department",
+  "name": "Academic Registry Public Relation Department",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.635918,
+  "lng": -0.199888,
+  "outline": [
+   [
+    5.636078,
+    -0.199834
+   ],
+   [
+    5.635756,
+    -0.199837
+   ],
+   [
+    5.635757,
+    -0.199941
+   ],
+   [
+    5.636078,
+    -0.199939
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "accential",
+  "name": "Accential",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.641557,
+  "lng": -0.177981,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "access-bank",
+  "name": "Access Bank",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.64295,
+  "lng": -0.18581,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "access-bank-2",
+  "name": "Access Bank",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.647178,
+  "lng": -0.187503,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "adb",
+  "name": "ADB",
+  "aliases": [
+   "Agricultural Development Bank"
+  ],
+  "category": "bank",
+  "lat": 5.643196,
+  "lng": -0.184896,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "administration-and-porters-lodge",
+  "name": "Administration and Porters' Lodge",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.64623,
+  "lng": -0.187056,
+  "outline": [
+   [
+    5.646169,
+    -0.186975
+   ],
+   [
+    5.646171,
+    -0.187139
+   ],
+   [
+    5.646292,
+    -0.187137
+   ],
+   [
+    5.646289,
+    -0.186973
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "adminstration-block",
+  "name": "Adminstration Block",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.662545,
+  "lng": -0.176155,
+  "outline": [
+   [
+    5.662641,
+    -0.176261
+   ],
+   [
+    5.662641,
+    -0.176049
+   ],
+   [
+    5.662449,
+    -0.176049
+   ],
+   [
+    5.662449,
+    -0.176261
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "african-studies-dept",
+  "name": "African Studies Dept",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651116,
+  "lng": -0.181894,
+  "outline": [
+   [
+    5.651295,
+    -0.181726
+   ],
+   [
+    5.651203,
+    -0.181725
+   ],
+   [
+    5.651203,
+    -0.181804
+   ],
+   [
+    5.651032,
+    -0.181802
+   ],
+   [
+    5.651033,
+    -0.181727
+   ],
+   [
+    5.650944,
+    -0.181726
+   ],
+   [
+    5.650943,
+    -0.181799
+   ],
+   [
+    5.650915,
+    -0.181798
+   ],
+   [
+    5.650914,
+    -0.181863
+   ],
+   [
+    5.650942,
+    -0.181864
+   ],
+   [
+    5.650976,
+    -0.181943
+   ],
+   [
+    5.650975,
+    -0.182075
+   ],
+   [
+    5.651085,
+    -0.182076
+   ],
+   [
+    5.651086,
+    -0.181944
+   ],
+   [
+    5.651143,
+    -0.181944
+   ],
+   [
+    5.651142,
+    -0.182068
+   ],
+   [
+    5.651243,
+    -0.182069
+   ],
+   [
+    5.651244,
+    -0.18194
+   ],
+   [
+    5.651293,
+    -0.181941
+   ],
+   [
+    5.651294,
+    -0.181859
+   ],
+   [
+    5.651322,
+    -0.181859
+   ],
+   [
+    5.651323,
+    -0.181809
+   ],
+   [
+    5.651294,
+    -0.181808
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "agric-science-extension",
+  "name": "Agric Science Extension",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.649702,
+  "lng": -0.184224,
+  "outline": [
+   [
+    5.649819,
+    -0.18431
+   ],
+   [
+    5.649586,
+    -0.184311
+   ],
+   [
+    5.649585,
+    -0.184137
+   ],
+   [
+    5.649818,
+    -0.184136
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "akuafo-hall-annex-a",
+  "name": "Akuafo Hall Annex A",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.647917,
+  "lng": -0.18569,
+  "outline": [
+   [
+    5.64809,
+    -0.185732
+   ],
+   [
+    5.648089,
+    -0.185639
+   ],
+   [
+    5.647939,
+    -0.185641
+   ],
+   [
+    5.647937,
+    -0.185411
+   ],
+   [
+    5.647841,
+    -0.185412
+   ],
+   [
+    5.647846,
+    -0.185972
+   ],
+   [
+    5.647942,
+    -0.185971
+   ],
+   [
+    5.647939,
+    -0.185734
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "akuafo-hall-annex-b",
+  "name": "Akuafo Hall Annex B",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.646907,
+  "lng": -0.185668,
+  "outline": [
+   [
+    5.647056,
+    -0.185711
+   ],
+   [
+    5.647055,
+    -0.185633
+   ],
+   [
+    5.646918,
+    -0.185634
+   ],
+   [
+    5.646916,
+    -0.18539
+   ],
+   [
+    5.646847,
+    -0.185391
+   ],
+   [
+    5.646852,
+    -0.185864
+   ],
+   [
+    5.646853,
+    -0.185948
+   ],
+   [
+    5.646919,
+    -0.185948
+   ],
+   [
+    5.646918,
+    -0.185865
+   ],
+   [
+    5.646916,
+    -0.185712
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "akuafo-hall-annex-c",
+  "name": "Akuafo Hall Annex C",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.647411,
+  "lng": -0.185246,
+  "outline": [
+   [
+    5.647706,
+    -0.185325
+   ],
+   [
+    5.647706,
+    -0.185229
+   ],
+   [
+    5.647458,
+    -0.18523
+   ],
+   [
+    5.647458,
+    -0.185106
+   ],
+   [
+    5.647283,
+    -0.185106
+   ],
+   [
+    5.647283,
+    -0.18523
+   ],
+   [
+    5.647149,
+    -0.185231
+   ],
+   [
+    5.64715,
+    -0.185326
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "akuafo-hall-annex-d",
+  "name": "Akuafo Hall Annex D",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.647391,
+  "lng": -0.185897,
+  "outline": [
+   [
+    5.647655,
+    -0.185916
+   ],
+   [
+    5.647654,
+    -0.185817
+   ],
+   [
+    5.647114,
+    -0.185819
+   ],
+   [
+    5.647115,
+    -0.185925
+   ],
+   [
+    5.64733,
+    -0.185924
+   ],
+   [
+    5.64733,
+    -0.186032
+   ],
+   [
+    5.647507,
+    -0.186032
+   ],
+   [
+    5.647507,
+    -0.185917
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "alexander-kwapong-hall",
+  "name": "Alexander Kwapong Hall",
+  "aliases": [
+   "Kwapong"
+  ],
+  "category": "hall",
+  "lat": 5.636876,
+  "lng": -0.185734,
+  "outline": [
+   [
+    5.637667,
+    -0.185782
+   ],
+   [
+    5.63644,
+    -0.185068
+   ],
+   [
+    5.636084,
+    -0.185685
+   ],
+   [
+    5.637311,
+    -0.1864
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "all-needs-supermarket",
+  "name": "All Needs Supermarket",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.642822,
+  "lng": -0.186122,
+  "outline": [
+   [
+    5.642983,
+    -0.186175
+   ],
+   [
+    5.642985,
+    -0.186077
+   ],
+   [
+    5.642661,
+    -0.18607
+   ],
+   [
+    5.642659,
+    -0.186168
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "altectic-oval-basket-ball-court",
+  "name": "Altectic Oval Basket ball court",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.64791,
+  "lng": -0.186324,
+  "outline": [
+   [
+    5.648038,
+    -0.186395
+   ],
+   [
+    5.64804,
+    -0.186257
+   ],
+   [
+    5.647781,
+    -0.186254
+   ],
+   [
+    5.64778,
+    -0.186392
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "alumni-office",
+  "name": "Alumni Office",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.6464,
+  "lng": -0.187291,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "amphitheatre-grounds",
+  "name": "Amphitheatre Grounds",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.65064,
+  "lng": -0.19371,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "anglican-church-legon-hall",
+  "name": "Anglican Church Legon Hall",
+  "aliases": [],
+  "category": "religious",
+  "lat": 5.656414,
+  "lng": -0.190718,
+  "outline": [
+   [
+    5.656147,
+    -0.19082
+   ],
+   [
+    5.656638,
+    -0.190917
+   ],
+   [
+    5.656651,
+    -0.190587
+   ],
+   [
+    5.656205,
+    -0.190533
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "anglican-church-main-church",
+  "name": "Anglican Church- Main Church",
+  "aliases": [],
+  "category": "religious",
+  "lat": 5.6565,
+  "lng": -0.190356,
+  "outline": [
+   [
+    5.656598,
+    -0.190406
+   ],
+   [
+    5.656533,
+    -0.19054
+   ],
+   [
+    5.656444,
+    -0.190543
+   ],
+   [
+    5.656405,
+    -0.190527
+   ],
+   [
+    5.656394,
+    -0.190362
+   ],
+   [
+    5.656394,
+    -0.190247
+   ],
+   [
+    5.656416,
+    -0.190246
+   ],
+   [
+    5.656417,
+    -0.190212
+   ],
+   [
+    5.656472,
+    -0.190214
+   ],
+   [
+    5.65649,
+    -0.19019
+   ],
+   [
+    5.656631,
+    -0.190198
+   ],
+   [
+    5.656612,
+    -0.190337
+   ],
+   [
+    5.656584,
+    -0.190337
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "archeology-lecturers-offices",
+  "name": "Archeology Lecturers Offices",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.652838,
+  "lng": -0.181148,
+  "outline": [
+   [
+    5.652881,
+    -0.18134
+   ],
+   [
+    5.652877,
+    -0.180955
+   ],
+   [
+    5.652796,
+    -0.180956
+   ],
+   [
+    5.6528,
+    -0.181341
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "athletic-oval-basketball-court",
+  "name": "Athletic Oval Basketball Court",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.648381,
+  "lng": -0.186325,
+  "outline": [
+   [
+    5.648507,
+    -0.186397
+   ],
+   [
+    5.648506,
+    -0.186252
+   ],
+   [
+    5.648256,
+    -0.186252
+   ],
+   [
+    5.648256,
+    -0.186397
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "aunty-nancy-s-shop",
+  "name": "Aunty Nancy's shop",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.637178,
+  "lng": -0.184242,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ayido",
+  "name": "Ayido",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.640705,
+  "lng": -0.193736,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ayido-2",
+  "name": "Ayido",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.641348,
+  "lng": -0.192444,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ayido-valley-flat-block-a",
+  "name": "Ayido Valley Flat Block A",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.642893,
+  "lng": -0.19079,
+  "outline": [
+   [
+    5.643004,
+    -0.190948
+   ],
+   [
+    5.642848,
+    -0.190602
+   ],
+   [
+    5.642783,
+    -0.190632
+   ],
+   [
+    5.642939,
+    -0.190978
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ayido-valley-flat-block-b",
+  "name": "Ayido Valley Flat Block B",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.642561,
+  "lng": -0.191394,
+  "outline": [
+   [
+    5.642672,
+    -0.191553
+   ],
+   [
+    5.642516,
+    -0.191206
+   ],
+   [
+    5.642451,
+    -0.191236
+   ],
+   [
+    5.642607,
+    -0.191582
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ayido-valley-flat-block-c",
+  "name": "Ayido Valley Flat Block C",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.642222,
+  "lng": -0.191988,
+  "outline": [
+   [
+    5.642333,
+    -0.192147
+   ],
+   [
+    5.642177,
+    -0.1918
+   ],
+   [
+    5.642112,
+    -0.19183
+   ],
+   [
+    5.642268,
+    -0.192176
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ayido-valley-flat-block-d",
+  "name": "Ayido Valley Flat Block D",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.64208,
+  "lng": -0.19304,
+  "outline": [
+   [
+    5.642191,
+    -0.193198
+   ],
+   [
+    5.642034,
+    -0.192852
+   ],
+   [
+    5.641969,
+    -0.192881
+   ],
+   [
+    5.642126,
+    -0.193228
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ayido-valley-flat-block-e",
+  "name": "Ayido Valley Flat Block E",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.642718,
+  "lng": -0.192822,
+  "outline": [
+   [
+    5.642829,
+    -0.192981
+   ],
+   [
+    5.642672,
+    -0.192634
+   ],
+   [
+    5.642607,
+    -0.192664
+   ],
+   [
+    5.642764,
+    -0.19301
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "baba-s-special-kebab",
+  "name": "Baba's Special Kebab",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.64211,
+  "lng": -0.18572,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "balme-library-extension",
+  "name": "Balme Library extension",
+  "aliases": [],
+  "category": "library",
+  "lat": 5.651797,
+  "lng": -0.187767,
+  "outline": [
+   [
+    5.651829,
+    -0.187736
+   ],
+   [
+    5.651766,
+    -0.187736
+   ],
+   [
+    5.651766,
+    -0.187799
+   ],
+   [
+    5.651829,
+    -0.187799
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "balme-library-fountain",
+  "name": "Balme Library Fountain",
+  "aliases": [],
+  "category": "library",
+  "lat": 5.651095,
+  "lng": -0.187027,
+  "outline": [
+   [
+    5.650946,
+    -0.187088
+   ],
+   [
+    5.651245,
+    -0.187085
+   ],
+   [
+    5.651244,
+    -0.186967
+   ],
+   [
+    5.650944,
+    -0.18697
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "banking-square-parking",
+  "name": "Banking Square Parking",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.643215,
+  "lng": -0.185705,
+  "outline": [
+   [
+    5.643381,
+    -0.185885
+   ],
+   [
+    5.643386,
+    -0.18553
+   ],
+   [
+    5.643049,
+    -0.185526
+   ],
+   [
+    5.643044,
+    -0.185881
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "benzola-supermarket-and-mini-restaurant",
+  "name": "Benzola Supermarket and Mini Restaurant",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.647889,
+  "lng": -0.185441,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "bervels",
+  "name": "bervels",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.636615,
+  "lng": -0.185956,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "bin-area",
+  "name": "Bin Area",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.663814,
+  "lng": -0.176364,
+  "outline": [
+   [
+    5.663899,
+    -0.176381
+   ],
+   [
+    5.663891,
+    -0.176321
+   ],
+   [
+    5.66382,
+    -0.176313
+   ],
+   [
+    5.663734,
+    -0.176327
+   ],
+   [
+    5.663743,
+    -0.17641
+   ],
+   [
+    5.663825,
+    -0.176421
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "biotechnology-centre",
+  "name": "Biotechnology Centre",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.648947,
+  "lng": -0.183717,
+  "outline": [
+   [
+    5.649103,
+    -0.183827
+   ],
+   [
+    5.6491,
+    -0.183726
+   ],
+   [
+    5.648971,
+    -0.183729
+   ],
+   [
+    5.648966,
+    -0.183551
+   ],
+   [
+    5.648849,
+    -0.183554
+   ],
+   [
+    5.648857,
+    -0.183834
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "block-a",
+  "name": "Block A",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.663014,
+  "lng": -0.175068,
+  "outline": [
+   [
+    5.663068,
+    -0.175567
+   ],
+   [
+    5.663074,
+    -0.175092
+   ],
+   [
+    5.663083,
+    -0.174806
+   ],
+   [
+    5.66308,
+    -0.174577
+   ],
+   [
+    5.662959,
+    -0.174575
+   ],
+   [
+    5.662957,
+    -0.174806
+   ],
+   [
+    5.662953,
+    -0.175093
+   ],
+   [
+    5.662947,
+    -0.175565
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "block-b",
+  "name": "Block B",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.664042,
+  "lng": -0.17587,
+  "outline": [
+   [
+    5.664108,
+    -0.176111
+   ],
+   [
+    5.664099,
+    -0.175639
+   ],
+   [
+    5.663996,
+    -0.175642
+   ],
+   [
+    5.663987,
+    -0.175815
+   ],
+   [
+    5.663933,
+    -0.175816
+   ],
+   [
+    5.663936,
+    -0.175895
+   ],
+   [
+    5.663989,
+    -0.175894
+   ],
+   [
+    5.664003,
+    -0.176095
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "block-b-2",
+  "name": "Block B",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.646249,
+  "lng": -0.187503,
+  "outline": [
+   [
+    5.645979,
+    -0.187719
+   ],
+   [
+    5.646197,
+    -0.187719
+   ],
+   [
+    5.646196,
+    -0.18778
+   ],
+   [
+    5.6463,
+    -0.18778
+   ],
+   [
+    5.6463,
+    -0.187723
+   ],
+   [
+    5.646394,
+    -0.187723
+   ],
+   [
+    5.646394,
+    -0.187634
+   ],
+   [
+    5.646297,
+    -0.187634
+   ],
+   [
+    5.646298,
+    -0.187351
+   ],
+   [
+    5.646485,
+    -0.187351
+   ],
+   [
+    5.646486,
+    -0.187256
+   ],
+   [
+    5.646303,
+    -0.187255
+   ],
+   [
+    5.646303,
+    -0.187228
+   ],
+   [
+    5.646203,
+    -0.187228
+   ],
+   [
+    5.646203,
+    -0.187257
+   ],
+   [
+    5.646135,
+    -0.187257
+   ],
+   [
+    5.646135,
+    -0.187352
+   ],
+   [
+    5.646204,
+    -0.187352
+   ],
+   [
+    5.646203,
+    -0.187636
+   ],
+   [
+    5.64598,
+    -0.187635
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "block-c",
+  "name": "Block C",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.64571,
+  "lng": -0.187524,
+  "outline": [
+   [
+    5.64598,
+    -0.187635
+   ],
+   [
+    5.645751,
+    -0.187634
+   ],
+   [
+    5.645752,
+    -0.187367
+   ],
+   [
+    5.645816,
+    -0.187368
+   ],
+   [
+    5.645816,
+    -0.1873
+   ],
+   [
+    5.645762,
+    -0.187299
+   ],
+   [
+    5.645762,
+    -0.187261
+   ],
+   [
+    5.645654,
+    -0.187261
+   ],
+   [
+    5.645654,
+    -0.187283
+   ],
+   [
+    5.645478,
+    -0.187283
+   ],
+   [
+    5.645478,
+    -0.187372
+   ],
+   [
+    5.645658,
+    -0.187372
+   ],
+   [
+    5.645657,
+    -0.18764
+   ],
+   [
+    5.645562,
+    -0.187639
+   ],
+   [
+    5.645561,
+    -0.187721
+   ],
+   [
+    5.645651,
+    -0.187722
+   ],
+   [
+    5.645651,
+    -0.187779
+   ],
+   [
+    5.645754,
+    -0.18778
+   ],
+   [
+    5.645755,
+    -0.187718
+   ],
+   [
+    5.645979,
+    -0.187719
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "block-c-2",
+  "name": "Block C",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.664036,
+  "lng": -0.175368,
+  "outline": [
+   [
+    5.664091,
+    -0.175583
+   ],
+   [
+    5.664093,
+    -0.17515
+   ],
+   [
+    5.66399,
+    -0.175149
+   ],
+   [
+    5.663988,
+    -0.175337
+   ],
+   [
+    5.663947,
+    -0.175337
+   ],
+   [
+    5.663946,
+    -0.1754
+   ],
+   [
+    5.663988,
+    -0.1754
+   ],
+   [
+    5.663987,
+    -0.175588
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "block-e",
+  "name": "Block E",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.664829,
+  "lng": -0.175874,
+  "outline": [
+   [
+    5.664888,
+    -0.176108
+   ],
+   [
+    5.664887,
+    -0.175643
+   ],
+   [
+    5.66478,
+    -0.175643
+   ],
+   [
+    5.66478,
+    -0.17585
+   ],
+   [
+    5.664733,
+    -0.17585
+   ],
+   [
+    5.664733,
+    -0.175925
+   ],
+   [
+    5.664785,
+    -0.175925
+   ],
+   [
+    5.664785,
+    -0.176108
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "block-f",
+  "name": "Block F",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.646268,
+  "lng": -0.186608,
+  "outline": [
+   [
+    5.645991,
+    -0.186393
+   ],
+   [
+    5.646218,
+    -0.186391
+   ],
+   [
+    5.646217,
+    -0.186331
+   ],
+   [
+    5.646321,
+    -0.186331
+   ],
+   [
+    5.646321,
+    -0.186388
+   ],
+   [
+    5.646415,
+    -0.186388
+   ],
+   [
+    5.646415,
+    -0.186477
+   ],
+   [
+    5.646317,
+    -0.186478
+   ],
+   [
+    5.646319,
+    -0.186761
+   ],
+   [
+    5.646506,
+    -0.18676
+   ],
+   [
+    5.646507,
+    -0.186857
+   ],
+   [
+    5.646319,
+    -0.186858
+   ],
+   [
+    5.646319,
+    -0.186888
+   ],
+   [
+    5.646222,
+    -0.186889
+   ],
+   [
+    5.646221,
+    -0.186855
+   ],
+   [
+    5.646156,
+    -0.186855
+   ],
+   [
+    5.646156,
+    -0.18676
+   ],
+   [
+    5.646226,
+    -0.186759
+   ],
+   [
+    5.646224,
+    -0.186475
+   ],
+   [
+    5.645992,
+    -0.186476
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "blocke",
+  "name": "BlockE",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.645727,
+  "lng": -0.186587,
+  "outline": [
+   [
+    5.645992,
+    -0.186476
+   ],
+   [
+    5.645772,
+    -0.186478
+   ],
+   [
+    5.645774,
+    -0.186744
+   ],
+   [
+    5.645837,
+    -0.186744
+   ],
+   [
+    5.645837,
+    -0.186812
+   ],
+   [
+    5.645783,
+    -0.186812
+   ],
+   [
+    5.645783,
+    -0.18685
+   ],
+   [
+    5.645675,
+    -0.186851
+   ],
+   [
+    5.645675,
+    -0.186828
+   ],
+   [
+    5.645499,
+    -0.186829
+   ],
+   [
+    5.645499,
+    -0.18674
+   ],
+   [
+    5.645679,
+    -0.186739
+   ],
+   [
+    5.645678,
+    -0.186471
+   ],
+   [
+    5.645572,
+    -0.186472
+   ],
+   [
+    5.645572,
+    -0.186436
+   ],
+   [
+    5.645571,
+    -0.186389
+   ],
+   [
+    5.645672,
+    -0.186389
+   ],
+   [
+    5.645672,
+    -0.186332
+   ],
+   [
+    5.645775,
+    -0.186332
+   ],
+   [
+    5.645776,
+    -0.186394
+   ],
+   [
+    5.645991,
+    -0.186393
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "bush-canteen",
+  "name": "Bush Canteen",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.64807,
+  "lng": -0.180922,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "bush-canteen-2",
+  "name": "Bush Canteen",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.645597,
+  "lng": -0.18006,
+  "outline": [
+   [
+    5.645855,
+    -0.179875
+   ],
+   [
+    5.645413,
+    -0.179801
+   ],
+   [
+    5.645339,
+    -0.180244
+   ],
+   [
+    5.645781,
+    -0.180319
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "business-department",
+  "name": "Business Department",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.636053,
+  "lng": -0.199457,
+  "outline": [
+   [
+    5.636222,
+    -0.199547
+   ],
+   [
+    5.636223,
+    -0.19937
+   ],
+   [
+    5.635885,
+    -0.199367
+   ],
+   [
+    5.635884,
+    -0.199544
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "cafeteria",
+  "name": "Cafeteria",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.662584,
+  "lng": -0.176627,
+  "outline": [
+   [
+    5.662693,
+    -0.176709
+   ],
+   [
+    5.662683,
+    -0.176533
+   ],
+   [
+    5.662476,
+    -0.176546
+   ],
+   [
+    5.662486,
+    -0.176722
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "calbank",
+  "name": "CalBank",
+  "aliases": [
+   "CalBank - Legon Branch"
+  ],
+  "category": "bank",
+  "lat": 5.642595,
+  "lng": -0.185778,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "career-and-councelling-dept",
+  "name": "Career and councelling dept",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.649429,
+  "lng": -0.190261,
+  "outline": [
+   [
+    5.649594,
+    -0.190298
+   ],
+   [
+    5.649519,
+    -0.190156
+   ],
+   [
+    5.649469,
+    -0.190183
+   ],
+   [
+    5.64945,
+    -0.190146
+   ],
+   [
+    5.649337,
+    -0.190206
+   ],
+   [
+    5.649357,
+    -0.190243
+   ],
+   [
+    5.649301,
+    -0.190273
+   ],
+   [
+    5.649375,
+    -0.190413
+   ],
+   [
+    5.649433,
+    -0.190382
+   ],
+   [
+    5.649376,
+    -0.190274
+   ],
+   [
+    5.649495,
+    -0.19021
+   ],
+   [
+    5.649553,
+    -0.19032
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "cash-office",
+  "name": "Cash office",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.650179,
+  "lng": -0.195425,
+  "outline": [
+   [
+    5.650224,
+    -0.195525
+   ],
+   [
+    5.650225,
+    -0.195386
+   ],
+   [
+    5.650226,
+    -0.195325
+   ],
+   [
+    5.650135,
+    -0.195324
+   ],
+   [
+    5.650132,
+    -0.195524
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "cedi-conference",
+  "name": "Cedi Conference",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.651694,
+  "lng": -0.187931,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "cedi-conference-centre",
+  "name": "Cedi Conference Centre",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651567,
+  "lng": -0.188272,
+  "outline": [
+   [
+    5.651785,
+    -0.188474
+   ],
+   [
+    5.65136,
+    -0.188485
+   ],
+   [
+    5.65135,
+    -0.18807
+   ],
+   [
+    5.651775,
+    -0.18806
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "centre-for-biodiversity-conservation-research",
+  "name": "Centre for Biodiversity Conservation Research",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.654246,
+  "lng": -0.187723,
+  "outline": [
+   [
+    5.65431,
+    -0.188122
+   ],
+   [
+    5.654181,
+    -0.188122
+   ],
+   [
+    5.654182,
+    -0.187325
+   ],
+   [
+    5.654311,
+    -0.187325
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "centre-for-climate-change-and-sustainability-studies-c3ss",
+  "name": "Centre for Climate Change and Sustainability Studies, C3SS",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.656527,
+  "lng": -0.187969,
+  "outline": [
+   [
+    5.656673,
+    -0.188072
+   ],
+   [
+    5.656566,
+    -0.188083
+   ],
+   [
+    5.656564,
+    -0.188111
+   ],
+   [
+    5.656467,
+    -0.188106
+   ],
+   [
+    5.656462,
+    -0.188085
+   ],
+   [
+    5.656426,
+    -0.188086
+   ],
+   [
+    5.656416,
+    -0.188034
+   ],
+   [
+    5.656374,
+    -0.188026
+   ],
+   [
+    5.65637,
+    -0.187928
+   ],
+   [
+    5.656405,
+    -0.187924
+   ],
+   [
+    5.656409,
+    -0.187861
+   ],
+   [
+    5.656462,
+    -0.187855
+   ],
+   [
+    5.656463,
+    -0.187826
+   ],
+   [
+    5.656561,
+    -0.187822
+   ],
+   [
+    5.656559,
+    -0.187854
+   ],
+   [
+    5.656629,
+    -0.187861
+   ],
+   [
+    5.656652,
+    -0.187887
+   ],
+   [
+    5.656668,
+    -0.187901
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "centre-for-remote-sensing-and-geographic-information-service",
+  "name": "Centre for Remote Sensing and Geographic Information Services",
+  "aliases": [
+   "CERSGIS"
+  ],
+  "category": "admin",
+  "lat": 5.651383,
+  "lng": -0.182928,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "chambers-forex-bureau",
+  "name": "Chambers Forex Bureau",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.641223,
+  "lng": -0.175124,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "chemistry-department-extension",
+  "name": "Chemistry Department Extension",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.652986,
+  "lng": -0.185788,
+  "outline": [
+   [
+    5.652704,
+    -0.185685
+   ],
+   [
+    5.652787,
+    -0.185684
+   ],
+   [
+    5.652791,
+    -0.186048
+   ],
+   [
+    5.653046,
+    -0.186046
+   ],
+   [
+    5.653039,
+    -0.185233
+   ],
+   [
+    5.653146,
+    -0.185232
+   ],
+   [
+    5.653154,
+    -0.186121
+   ],
+   [
+    5.652688,
+    -0.186125
+   ],
+   [
+    5.652687,
+    -0.186045
+   ],
+   [
+    5.652707,
+    -0.186045
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "chemistry-department-university-of-ghana",
+  "name": "Chemistry Department, University of Ghana",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.652003,
+  "lng": -0.185689,
+  "outline": [
+   [
+    5.652233,
+    -0.185752
+   ],
+   [
+    5.652234,
+    -0.185627
+   ],
+   [
+    5.651772,
+    -0.185625
+   ],
+   [
+    5.651771,
+    -0.18575
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "christ-the-good-shepherd-church",
+  "name": "Christ the Good Shepherd Church",
+  "aliases": [],
+  "category": "religious",
+  "lat": 5.642143,
+  "lng": -0.175099,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "cirrus-networks",
+  "name": "Cirrus Networks",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.648013,
+  "lng": -0.180703,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "citiveg",
+  "name": "CitiVeg",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.649693,
+  "lng": -0.184745,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "college-of-agric-and-consumer-science-legon",
+  "name": "College of Agric and Consumer Science, Legon",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.650143,
+  "lng": -0.18376,
+  "outline": [
+   [
+    5.650194,
+    -0.183991
+   ],
+   [
+    5.650194,
+    -0.183843
+   ],
+   [
+    5.650214,
+    -0.183843
+   ],
+   [
+    5.650213,
+    -0.183684
+   ],
+   [
+    5.650194,
+    -0.183684
+   ],
+   [
+    5.650194,
+    -0.183527
+   ],
+   [
+    5.65009,
+    -0.183527
+   ],
+   [
+    5.65009,
+    -0.183686
+   ],
+   [
+    5.650073,
+    -0.183686
+   ],
+   [
+    5.650074,
+    -0.183838
+   ],
+   [
+    5.650088,
+    -0.183838
+   ],
+   [
+    5.650089,
+    -0.183991
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "college-of-education",
+  "name": "college of education",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.653075,
+  "lng": -0.18113,
+  "outline": [
+   [
+    5.653118,
+    -0.181322
+   ],
+   [
+    5.653114,
+    -0.180937
+   ],
+   [
+    5.653033,
+    -0.180938
+   ],
+   [
+    5.653037,
+    -0.181323
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "college-of-health-sciences",
+  "name": "College of Health Sciences",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.637016,
+  "lng": -0.182907,
+  "outline": [
+   [
+    5.637302,
+    -0.183513
+   ],
+   [
+    5.637663,
+    -0.182744
+   ],
+   [
+    5.636731,
+    -0.1823
+   ],
+   [
+    5.636369,
+    -0.183069
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "commonwealth-dinning-hall",
+  "name": "Commonwealth Dinning hall",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.65131,
+  "lng": -0.192583,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "commonwealth-hall-chapel",
+  "name": "Commonwealth Hall Chapel",
+  "aliases": [],
+  "category": "religious",
+  "lat": 5.650079,
+  "lng": -0.19261,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "commonwealth-hall-library",
+  "name": "Commonwealth Hall Library",
+  "aliases": [],
+  "category": "library",
+  "lat": 5.650654,
+  "lng": -0.193563,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "communication-dept",
+  "name": "communication dept",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651448,
+  "lng": -0.18098,
+  "outline": [
+   [
+    5.651639,
+    -0.181019
+   ],
+   [
+    5.651639,
+    -0.180943
+   ],
+   [
+    5.651258,
+    -0.180941
+   ],
+   [
+    5.651258,
+    -0.181017
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "computer-science-dept",
+  "name": "Computer Science Dept",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.654442,
+  "lng": -0.183745,
+  "outline": [
+   [
+    5.654486,
+    -0.183903
+   ],
+   [
+    5.654401,
+    -0.183898
+   ],
+   [
+    5.654396,
+    -0.183592
+   ],
+   [
+    5.654486,
+    -0.183592
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "confucius-institute",
+  "name": "Confucius Institute",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.649044,
+  "lng": -0.189732,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "consolidated-bank-ghana",
+  "name": "Consolidated Bank Ghana",
+  "aliases": [
+   "CBG",
+   "Unibank"
+  ],
+  "category": "bank",
+  "lat": 5.643055,
+  "lng": -0.185661,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "credit-union",
+  "name": "CREDIT UNION",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.662961,
+  "lng": -0.175797,
+  "outline": [
+   [
+    5.662871,
+    -0.175697
+   ],
+   [
+    5.662868,
+    -0.175894
+   ],
+   [
+    5.663051,
+    -0.175896
+   ],
+   [
+    5.663053,
+    -0.175699
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "dance-office",
+  "name": "Dance office",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.649494,
+  "lng": -0.181182,
+  "outline": [
+   [
+    5.649515,
+    -0.181251
+   ],
+   [
+    5.649519,
+    -0.181121
+   ],
+   [
+    5.649472,
+    -0.18112
+   ],
+   [
+    5.649468,
+    -0.181237
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "dance-practical-room",
+  "name": "Dance practical room",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.649323,
+  "lng": -0.181209,
+  "outline": [
+   [
+    5.649391,
+    -0.181367
+   ],
+   [
+    5.649395,
+    -0.181054
+   ],
+   [
+    5.649255,
+    -0.181052
+   ],
+   [
+    5.649252,
+    -0.181365
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "dance-practical-venue",
+  "name": "Dance practical venue",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.648853,
+  "lng": -0.18079,
+  "outline": [
+   [
+    5.648917,
+    -0.18086
+   ],
+   [
+    5.648917,
+    -0.180721
+   ],
+   [
+    5.648789,
+    -0.180721
+   ],
+   [
+    5.648789,
+    -0.180859
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "dance-washroom-and-store-room",
+  "name": "Dance washroom and store room",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.649622,
+  "lng": -0.18107,
+  "outline": [
+   [
+    5.649721,
+    -0.18109
+   ],
+   [
+    5.649722,
+    -0.181052
+   ],
+   [
+    5.649515,
+    -0.18105
+   ],
+   [
+    5.649529,
+    -0.181088
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "dep-t-of-history",
+  "name": "Dep't of History",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.650354,
+  "lng": -0.189701,
+  "outline": [
+   [
+    5.650303,
+    -0.189847
+   ],
+   [
+    5.650408,
+    -0.189845
+   ],
+   [
+    5.650405,
+    -0.189556
+   ],
+   [
+    5.6503,
+    -0.189557
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "dep-t-of-sociology",
+  "name": "Dep't of Sociology",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.6501,
+  "lng": -0.190124,
+  "outline": [
+   [
+    5.649986,
+    -0.190169
+   ],
+   [
+    5.649986,
+    -0.190077
+   ],
+   [
+    5.650215,
+    -0.190079
+   ],
+   [
+    5.650214,
+    -0.190171
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-agriculture-economics-and-agribusiness",
+  "name": "Department of Agriculture Economics and Agribusiness",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.649606,
+  "lng": -0.183472,
+  "outline": [
+   [
+    5.649711,
+    -0.183512
+   ],
+   [
+    5.649711,
+    -0.183432
+   ],
+   [
+    5.649501,
+    -0.183432
+   ],
+   [
+    5.649501,
+    -0.183512
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-animal-biology-and-conservation-science",
+  "name": "Department of Animal Biology and Conservation Science",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.653714,
+  "lng": -0.187783,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-archaelogy",
+  "name": "Department of Archaelogy",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.652033,
+  "lng": -0.181141,
+  "outline": [
+   [
+    5.652206,
+    -0.181335
+   ],
+   [
+    5.652207,
+    -0.181018
+   ],
+   [
+    5.651849,
+    -0.181017
+   ],
+   [
+    5.651848,
+    -0.18134
+   ],
+   [
+    5.65191,
+    -0.18134
+   ],
+   [
+    5.65191,
+    -0.181115
+   ],
+   [
+    5.652129,
+    -0.181116
+   ],
+   [
+    5.652128,
+    -0.181335
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-economics-university-of-ghana",
+  "name": "Department of Economics, University of Ghana",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651106,
+  "lng": -0.187412,
+  "outline": [
+   [
+    5.651387,
+    -0.187471
+   ],
+   [
+    5.651386,
+    -0.187354
+   ],
+   [
+    5.651213,
+    -0.187356
+   ],
+   [
+    5.651213,
+    -0.187325
+   ],
+   [
+    5.650999,
+    -0.187328
+   ],
+   [
+    5.650999,
+    -0.18735
+   ],
+   [
+    5.650828,
+    -0.187352
+   ],
+   [
+    5.65083,
+    -0.187471
+   ],
+   [
+    5.650993,
+    -0.187469
+   ],
+   [
+    5.650993,
+    -0.187497
+   ],
+   [
+    5.65121,
+    -0.187494
+   ],
+   [
+    5.65121,
+    -0.187473
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-family-and-consumer-sciences-annex-fcos",
+  "name": "Department of Family and Consumer Sciences Annex, FCOS",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.652828,
+  "lng": -0.18453,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-geography-and-resource-development-legon",
+  "name": "Department of Geography and Resource Development, Legon",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.650977,
+  "lng": -0.183303,
+  "outline": [
+   [
+    5.650936,
+    -0.183025
+   ],
+   [
+    5.650935,
+    -0.183261
+   ],
+   [
+    5.650913,
+    -0.183261
+   ],
+   [
+    5.650913,
+    -0.183409
+   ],
+   [
+    5.650935,
+    -0.183409
+   ],
+   [
+    5.650935,
+    -0.183574
+   ],
+   [
+    5.651014,
+    -0.183574
+   ],
+   [
+    5.651015,
+    -0.183422
+   ],
+   [
+    5.651042,
+    -0.183422
+   ],
+   [
+    5.651042,
+    -0.183265
+   ],
+   [
+    5.651018,
+    -0.183265
+   ],
+   [
+    5.651018,
+    -0.183025
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-mathematics",
+  "name": "Department of Mathematics",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.653876,
+  "lng": -0.184413,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-nutrition-and-food-sciences",
+  "name": "Department of Nutrition and Food Sciences",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.653647,
+  "lng": -0.188764,
+  "outline": [
+   [
+    5.653561,
+    -0.188649
+   ],
+   [
+    5.653559,
+    -0.188867
+   ],
+   [
+    5.653632,
+    -0.188868
+   ],
+   [
+    5.653632,
+    -0.188891
+   ],
+   [
+    5.653695,
+    -0.188892
+   ],
+   [
+    5.653695,
+    -0.188868
+   ],
+   [
+    5.653732,
+    -0.188869
+   ],
+   [
+    5.653734,
+    -0.188651
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-physics",
+  "name": "Department of Physics",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651437,
+  "lng": -0.186052,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-plant-and-environmental-biology",
+  "name": "Department of Plant and Environmental Biology",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.65369,
+  "lng": -0.186553,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "department-of-plant-biology",
+  "name": "Department of Plant Biology",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.654645,
+  "lng": -0.183433,
+  "outline": [
+   [
+    5.654762,
+    -0.1834
+   ],
+   [
+    5.654526,
+    -0.183389
+   ],
+   [
+    5.654522,
+    -0.183464
+   ],
+   [
+    5.654734,
+    -0.183473
+   ],
+   [
+    5.654733,
+    -0.183492
+   ],
+   [
+    5.654758,
+    -0.183493
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "dhl",
+  "name": "DHL",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.648088,
+  "lng": -0.179026,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "diamed-diagnostical-and-treatment-center",
+  "name": "Diamed Diagnostical and Treatment Center",
+  "aliases": [],
+  "category": "health",
+  "lat": 5.639097,
+  "lng": -0.177408,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "diana-spot",
+  "name": "Diana Spot",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.64101,
+  "lng": -0.176119,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "diaspora",
+  "name": "Diaspora",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.637996,
+  "lng": -0.185649,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "didi-jollof",
+  "name": "Didi Jollof",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.640278,
+  "lng": -0.186304,
+  "outline": [
+   [
+    5.640303,
+    -0.186337
+   ],
+   [
+    5.640318,
+    -0.186293
+   ],
+   [
+    5.640254,
+    -0.186272
+   ],
+   [
+    5.640239,
+    -0.186316
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "distance-education-center",
+  "name": "Distance Education Center",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651098,
+  "lng": -0.181273,
+  "outline": [
+   [
+    5.651239,
+    -0.18131
+   ],
+   [
+    5.651238,
+    -0.181234
+   ],
+   [
+    5.650957,
+    -0.181236
+   ],
+   [
+    5.650958,
+    -0.181312
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "dr-hilla-limann-hall",
+  "name": "Dr. Hilla Limann Hall",
+  "aliases": [
+   "HIlla Limann",
+   "Limann",
+   "Hilla Limann"
+  ],
+  "category": "hall",
+  "lat": 5.637486,
+  "lng": -0.184647,
+  "outline": [
+   [
+    5.638277,
+    -0.184696
+   ],
+   [
+    5.63705,
+    -0.183982
+   ],
+   [
+    5.636694,
+    -0.184599
+   ],
+   [
+    5.637922,
+    -0.185313
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "e-library",
+  "name": "E-Library",
+  "aliases": [],
+  "category": "library",
+  "lat": 5.662537,
+  "lng": -0.175727,
+  "outline": [
+   [
+    5.662453,
+    -0.175895
+   ],
+   [
+    5.662618,
+    -0.175897
+   ],
+   [
+    5.66262,
+    -0.175559
+   ],
+   [
+    5.662456,
+    -0.175557
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "earth-science",
+  "name": "Earth Science",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.651106,
+  "lng": -0.184638,
+  "outline": [
+   [
+    5.651149,
+    -0.184818
+   ],
+   [
+    5.651149,
+    -0.184457
+   ],
+   [
+    5.651062,
+    -0.184457
+   ],
+   [
+    5.651062,
+    -0.184818
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "earth-science-department-legon",
+  "name": "Earth Science Department, Legon",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651209,
+  "lng": -0.184422,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "east-legon",
+  "name": "East Legon",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.647196,
+  "lng": -0.184286,
+  "outline": [
+   [
+    5.647253,
+    -0.184349
+   ],
+   [
+    5.647251,
+    -0.184289
+   ],
+   [
+    5.647218,
+    -0.184286
+   ],
+   [
+    5.64722,
+    -0.184206
+   ],
+   [
+    5.647157,
+    -0.184205
+   ],
+   [
+    5.647156,
+    -0.184352
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "east-legon-11",
+  "name": "East Legon 11",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.647852,
+  "lng": -0.183715,
+  "outline": [
+   [
+    5.64796,
+    -0.18384
+   ],
+   [
+    5.647831,
+    -0.183841
+   ],
+   [
+    5.647815,
+    -0.183796
+   ],
+   [
+    5.647768,
+    -0.183797
+   ],
+   [
+    5.647766,
+    -0.183648
+   ],
+   [
+    5.647811,
+    -0.183647
+   ],
+   [
+    5.64781,
+    -0.183596
+   ],
+   [
+    5.647966,
+    -0.183593
+   ],
+   [
+    5.647967,
+    -0.18364
+   ],
+   [
+    5.64783,
+    -0.183642
+   ],
+   [
+    5.647832,
+    -0.183795
+   ],
+   [
+    5.647959,
+    -0.183793
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "east-legon-20",
+  "name": "East Legon 20",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.646676,
+  "lng": -0.184667,
+  "outline": [
+   [
+    5.646733,
+    -0.184796
+   ],
+   [
+    5.646579,
+    -0.184785
+   ],
+   [
+    5.646584,
+    -0.184716
+   ],
+   [
+    5.64665,
+    -0.184721
+   ],
+   [
+    5.64666,
+    -0.184598
+   ],
+   [
+    5.646585,
+    -0.184592
+   ],
+   [
+    5.646589,
+    -0.184535
+   ],
+   [
+    5.646752,
+    -0.184548
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "east-legon-21",
+  "name": "East Legon 21",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.644808,
+  "lng": -0.184483,
+  "outline": [
+   [
+    5.644877,
+    -0.184585
+   ],
+   [
+    5.644758,
+    -0.184596
+   ],
+   [
+    5.64474,
+    -0.184381
+   ],
+   [
+    5.644858,
+    -0.184371
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "east-legon-22",
+  "name": "East Legon 22",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.644303,
+  "lng": -0.184696,
+  "outline": [
+   [
+    5.644272,
+    -0.184589
+   ],
+   [
+    5.644268,
+    -0.184803
+   ],
+   [
+    5.644334,
+    -0.184804
+   ],
+   [
+    5.644338,
+    -0.18459
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "east-legon-6",
+  "name": "East Legon 6",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.647182,
+  "lng": -0.183294,
+  "outline": [
+   [
+    5.647259,
+    -0.183428
+   ],
+   [
+    5.647043,
+    -0.183361
+   ],
+   [
+    5.647102,
+    -0.183158
+   ],
+   [
+    5.647326,
+    -0.183233
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "east-legon-8",
+  "name": "East Legon 8",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.646022,
+  "lng": -0.184478,
+  "outline": [
+   [
+    5.645983,
+    -0.184569
+   ],
+   [
+    5.645987,
+    -0.184386
+   ],
+   [
+    5.646062,
+    -0.184388
+   ],
+   [
+    5.646058,
+    -0.18457
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "east-legon-9",
+  "name": "East Legon 9",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.645631,
+  "lng": -0.183932,
+  "outline": [
+   [
+    5.645564,
+    -0.184092
+   ],
+   [
+    5.645639,
+    -0.18409
+   ],
+   [
+    5.645635,
+    -0.183924
+   ],
+   [
+    5.64574,
+    -0.183921
+   ],
+   [
+    5.645737,
+    -0.183804
+   ],
+   [
+    5.645686,
+    -0.183805
+   ],
+   [
+    5.645687,
+    -0.183838
+   ],
+   [
+    5.645557,
+    -0.183841
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "east-legon-veteinary-centre",
+  "name": "East Legon Veteinary Centre",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.641238,
+  "lng": -0.175634,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ecobank",
+  "name": "Ecobank",
+  "aliases": [
+   "Ecobank - Okponglo Branch"
+  ],
+  "category": "bank",
+  "lat": 5.641231,
+  "lng": -0.175026,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ecobank-2",
+  "name": "Ecobank",
+  "aliases": [
+   "Ecobank - Legon Branch"
+  ],
+  "category": "bank",
+  "lat": 5.642546,
+  "lng": -0.184892,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "economics-department",
+  "name": "Economics Department",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651166,
+  "lng": -0.187473,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ecowas-coastal-and-marine-resources",
+  "name": "ECOWAS Coastal & Marine Resources",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.652796,
+  "lng": -0.183951,
+  "outline": [
+   [
+    5.652988,
+    -0.184076
+   ],
+   [
+    5.652987,
+    -0.183949
+   ],
+   [
+    5.652921,
+    -0.183949
+   ],
+   [
+    5.65292,
+    -0.183765
+   ],
+   [
+    5.652794,
+    -0.183766
+   ],
+   [
+    5.652794,
+    -0.183825
+   ],
+   [
+    5.652602,
+    -0.183827
+   ],
+   [
+    5.652603,
+    -0.183953
+   ],
+   [
+    5.652674,
+    -0.183952
+   ],
+   [
+    5.652675,
+    -0.184142
+   ],
+   [
+    5.652789,
+    -0.184141
+   ],
+   [
+    5.652788,
+    -0.184077
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "elizabeth-frances-sey-hall",
+  "name": "Elizabeth Frances Sey Hall",
+  "aliases": [
+   "Sey",
+   "Sey Hall"
+  ],
+  "category": "hall",
+  "lat": 5.635937,
+  "lng": -0.187372,
+  "outline": [
+   [
+    5.636729,
+    -0.18742
+   ],
+   [
+    5.635501,
+    -0.186706
+   ],
+   [
+    5.635146,
+    -0.187323
+   ],
+   [
+    5.636373,
+    -0.188037
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "elizabeth-sey-pharmacy",
+  "name": "Elizabeth Sey Pharmacy",
+  "aliases": [],
+  "category": "health",
+  "lat": 5.635414,
+  "lng": -0.187468,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "eloise",
+  "name": "Eloise",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.638545,
+  "lng": -0.175878,
+  "outline": [
+   [
+    5.638596,
+    -0.175935
+   ],
+   [
+    5.63862,
+    -0.175809
+   ],
+   [
+    5.638505,
+    -0.175788
+   ],
+   [
+    5.638473,
+    -0.175958
+   ],
+   [
+    5.638528,
+    -0.175968
+   ],
+   [
+    5.638571,
+    -0.175954
+   ],
+   [
+    5.638576,
+    -0.175939
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "emporium-pharmacy",
+  "name": "Emporium Pharmacy",
+  "aliases": [],
+  "category": "health",
+  "lat": 5.641307,
+  "lng": -0.177262,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "energy-building",
+  "name": "Energy building",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.646574,
+  "lng": -0.188084,
+  "outline": [
+   [
+    5.646601,
+    -0.188135
+   ],
+   [
+    5.646539,
+    -0.18813
+   ],
+   [
+    5.646546,
+    -0.188033
+   ],
+   [
+    5.646608,
+    -0.188038
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "epp-books",
+  "name": "EPP Books",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.65363,
+  "lng": -0.178994,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ernest-chemist",
+  "name": "Ernest Chemist",
+  "aliases": [],
+  "category": "health",
+  "lat": 5.653181,
+  "lng": -0.179179,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "faculty-of-arts-languages",
+  "name": "Faculty of Arts, Languages",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.650956,
+  "lng": -0.188337,
+  "outline": [
+   [
+    5.651086,
+    -0.188691
+   ],
+   [
+    5.650799,
+    -0.188688
+   ],
+   [
+    5.6508,
+    -0.188575
+   ],
+   [
+    5.650909,
+    -0.188576
+   ],
+   [
+    5.650914,
+    -0.188089
+   ],
+   [
+    5.650812,
+    -0.188088
+   ],
+   [
+    5.650813,
+    -0.187981
+   ],
+   [
+    5.651101,
+    -0.187984
+   ],
+   [
+    5.6511,
+    -0.188096
+   ],
+   [
+    5.651016,
+    -0.188095
+   ],
+   [
+    5.651011,
+    -0.188578
+   ],
+   [
+    5.651087,
+    -0.188579
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "family-health-shio",
+  "name": "family health shio",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.648046,
+  "lng": -0.178809,
+  "outline": [
+   [
+    5.648151,
+    -0.179044
+   ],
+   [
+    5.648161,
+    -0.178969
+   ],
+   [
+    5.648174,
+    -0.178971
+   ],
+   [
+    5.648185,
+    -0.178883
+   ],
+   [
+    5.648126,
+    -0.178876
+   ],
+   [
+    5.648164,
+    -0.178581
+   ],
+   [
+    5.647965,
+    -0.178556
+   ],
+   [
+    5.647908,
+    -0.178996
+   ],
+   [
+    5.647973,
+    -0.179004
+   ],
+   [
+    5.647971,
+    -0.179021
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "florence-a-dolphyne-charlets",
+  "name": "Florence A.Dolphyne Charlets",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.641221,
+  "lng": -0.198053,
+  "outline": [
+   [
+    5.641366,
+    -0.198045
+   ],
+   [
+    5.641337,
+    -0.197921
+   ],
+   [
+    5.641095,
+    -0.197979
+   ],
+   [
+    5.64115,
+    -0.198212
+   ],
+   [
+    5.641277,
+    -0.198182
+   ],
+   [
+    5.641252,
+    -0.198073
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "food-vendors",
+  "name": "Food vendors",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.651066,
+  "lng": -0.192115,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "frank-torto-chemistry-building",
+  "name": "Frank Torto Chemistry Building",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.6529,
+  "lng": -0.185536,
+  "outline": [
+   [
+    5.653009,
+    -0.185896
+   ],
+   [
+    5.652845,
+    -0.1859
+   ],
+   [
+    5.652835,
+    -0.185424
+   ],
+   [
+    5.65269,
+    -0.185427
+   ],
+   [
+    5.652687,
+    -0.18527
+   ],
+   [
+    5.653018,
+    -0.185263
+   ],
+   [
+    5.653027,
+    -0.185708
+   ],
+   [
+    5.653006,
+    -0.185721
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ft-tawakalatu-allah-lah",
+  "name": "FT Tawakalatu Allah Lah",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.641129,
+  "lng": -0.175875,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "gcb-bank",
+  "name": "GCB Bank",
+  "aliases": [
+   "GCB Legon"
+  ],
+  "category": "bank",
+  "lat": 5.651999,
+  "lng": -0.179593,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "gcb-bank-2",
+  "name": "GCB Bank",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.646781,
+  "lng": -0.187573,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "gcb-lecture-building",
+  "name": "GCB Lecture Building",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.654964,
+  "lng": -0.188356,
+  "outline": [
+   [
+    5.655328,
+    -0.188472
+   ],
+   [
+    5.655317,
+    -0.188212
+   ],
+   [
+    5.655228,
+    -0.188216
+   ],
+   [
+    5.655227,
+    -0.188177
+   ],
+   [
+    5.655053,
+    -0.188185
+   ],
+   [
+    5.655054,
+    -0.188218
+   ],
+   [
+    5.654901,
+    -0.188225
+   ],
+   [
+    5.6549,
+    -0.188193
+   ],
+   [
+    5.654732,
+    -0.188201
+   ],
+   [
+    5.654733,
+    -0.188234
+   ],
+   [
+    5.654594,
+    -0.188241
+   ],
+   [
+    5.654606,
+    -0.188502
+   ],
+   [
+    5.654735,
+    -0.188496
+   ],
+   [
+    5.654737,
+    -0.188531
+   ],
+   [
+    5.654915,
+    -0.188523
+   ],
+   [
+    5.654913,
+    -0.188493
+   ],
+   [
+    5.655068,
+    -0.188486
+   ],
+   [
+    5.655069,
+    -0.188517
+   ],
+   [
+    5.655241,
+    -0.188509
+   ],
+   [
+    5.65524,
+    -0.188476
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "geography-lecturers-office",
+  "name": "Geography Lecturers office",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651152,
+  "lng": -0.182637,
+  "outline": [
+   [
+    5.651316,
+    -0.182673
+   ],
+   [
+    5.651315,
+    -0.182594
+   ],
+   [
+    5.650988,
+    -0.1826
+   ],
+   [
+    5.650989,
+    -0.18268
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ghana-dance-ensemble",
+  "name": "Ghana Dance Ensemble",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.650409,
+  "lng": -0.181134,
+  "outline": [
+   [
+    5.650443,
+    -0.181315
+   ],
+   [
+    5.650452,
+    -0.180955
+   ],
+   [
+    5.650376,
+    -0.180953
+   ],
+   [
+    5.650367,
+    -0.181314
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ghana-immigration-service-legon-satellite-office",
+  "name": "Ghana Immigration Service - Legon Satellite Office",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.653674,
+  "lng": -0.181976,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ghana-water-company-limited",
+  "name": "Ghana Water Company Limited",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.660231,
+  "lng": -0.175353,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "gis-lab-a2",
+  "name": "GIS Lab A2",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.650986,
+  "lng": -0.183497,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "gmi-motors",
+  "name": "GMI Motors",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.653347,
+  "lng": -0.179798,
+  "outline": [
+   [
+    5.653041,
+    -0.179612
+   ],
+   [
+    5.653026,
+    -0.179955
+   ],
+   [
+    5.65365,
+    -0.179987
+   ],
+   [
+    5.653665,
+    -0.179636
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "goil",
+  "name": "Goil",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.660313,
+  "lng": -0.177469,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "gonja-park",
+  "name": "Gonja Park",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.64634,
+  "lng": -0.185498,
+  "outline": [
+   [
+    5.646609,
+    -0.185789
+   ],
+   [
+    5.646067,
+    -0.185785
+   ],
+   [
+    5.646071,
+    -0.185208
+   ],
+   [
+    5.646614,
+    -0.185212
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "government-block",
+  "name": "Government Block",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.663378,
+  "lng": -0.175949,
+  "outline": [
+   [
+    5.663318,
+    -0.176177
+   ],
+   [
+    5.663534,
+    -0.176165
+   ],
+   [
+    5.663528,
+    -0.176062
+   ],
+   [
+    5.663421,
+    -0.176067
+   ],
+   [
+    5.663398,
+    -0.175655
+   ],
+   [
+    5.66329,
+    -0.175661
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "graduate-block-c-legon-annex",
+  "name": "Graduate Block C Legon Annex",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.646891,
+  "lng": -0.188826,
+  "outline": [
+   [
+    5.64703,
+    -0.188783
+   ],
+   [
+    5.647031,
+    -0.188863
+   ],
+   [
+    5.646753,
+    -0.188869
+   ],
+   [
+    5.646751,
+    -0.188789
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "graduate-school-legon",
+  "name": "Graduate School, Legon",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.653238,
+  "lng": -0.190721,
+  "outline": [
+   [
+    5.65318,
+    -0.190908
+   ],
+   [
+    5.653182,
+    -0.190818
+   ],
+   [
+    5.653246,
+    -0.190819
+   ],
+   [
+    5.653247,
+    -0.190753
+   ],
+   [
+    5.653328,
+    -0.190754
+   ],
+   [
+    5.653326,
+    -0.190896
+   ],
+   [
+    5.653413,
+    -0.190897
+   ],
+   [
+    5.653418,
+    -0.190537
+   ],
+   [
+    5.653335,
+    -0.190535
+   ],
+   [
+    5.653333,
+    -0.190709
+   ],
+   [
+    5.653248,
+    -0.190708
+   ],
+   [
+    5.653251,
+    -0.19053
+   ],
+   [
+    5.653151,
+    -0.190528
+   ],
+   [
+    5.65315,
+    -0.190629
+   ],
+   [
+    5.653086,
+    -0.190628
+   ],
+   [
+    5.653086,
+    -0.19069
+   ],
+   [
+    5.653051,
+    -0.190689
+   ],
+   [
+    5.653049,
+    -0.190812
+   ],
+   [
+    5.65308,
+    -0.190812
+   ],
+   [
+    5.653079,
+    -0.190907
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "hall-library",
+  "name": "Hall Library",
+  "aliases": [],
+  "category": "library",
+  "lat": 5.646432,
+  "lng": -0.18729,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "hilla-limann-basketball-court",
+  "name": "Hilla Limann Basketball Court",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.637773,
+  "lng": -0.184829,
+  "outline": [
+   [
+    5.63786,
+    -0.184985
+   ],
+   [
+    5.637951,
+    -0.184828
+   ],
+   [
+    5.637687,
+    -0.184672
+   ],
+   [
+    5.637595,
+    -0.18483
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "home-science-annex",
+  "name": "Home Science Annex",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.652807,
+  "lng": -0.184518,
+  "outline": [
+   [
+    5.653002,
+    -0.184611
+   ],
+   [
+    5.653003,
+    -0.184434
+   ],
+   [
+    5.652868,
+    -0.184433
+   ],
+   [
+    5.652868,
+    -0.184329
+   ],
+   [
+    5.652726,
+    -0.184328
+   ],
+   [
+    5.652726,
+    -0.184429
+   ],
+   [
+    5.652619,
+    -0.184429
+   ],
+   [
+    5.652618,
+    -0.184608
+   ],
+   [
+    5.652736,
+    -0.184609
+   ],
+   [
+    5.652735,
+    -0.184706
+   ],
+   [
+    5.652873,
+    -0.184706
+   ],
+   [
+    5.652874,
+    -0.18461
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "information-studies-department",
+  "name": "Information Studies Department",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.655262,
+  "lng": -0.187049,
+  "outline": [
+   [
+    5.655214,
+    -0.187259
+   ],
+   [
+    5.65531,
+    -0.187259
+   ],
+   [
+    5.655311,
+    -0.186839
+   ],
+   [
+    5.655215,
+    -0.186838
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "information-studies-labs",
+  "name": "Information Studies Labs",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.655384,
+  "lng": -0.187405,
+  "outline": [
+   [
+    5.65543,
+    -0.187196
+   ],
+   [
+    5.655345,
+    -0.187194
+   ],
+   [
+    5.655338,
+    -0.187614
+   ],
+   [
+    5.655423,
+    -0.187616
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "institute-for-environment-and-sanitation-studies",
+  "name": "Institute For Environment & Sanitation Studies",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.653515,
+  "lng": -0.181987,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "institute-of-statistical-and-social-and-economic-research-is",
+  "name": "Institute of Statistical and Social and Economic Research (ISSER) Annex",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.655258,
+  "lng": -0.184689,
+  "outline": [
+   [
+    5.655117,
+    -0.184746
+   ],
+   [
+    5.655116,
+    -0.184746
+   ],
+   [
+    5.655113,
+    -0.184898
+   ],
+   [
+    5.655177,
+    -0.184899
+   ],
+   [
+    5.655177,
+    -0.184931
+   ],
+   [
+    5.655461,
+    -0.184938
+   ],
+   [
+    5.655462,
+    -0.184905
+   ],
+   [
+    5.65551,
+    -0.184906
+   ],
+   [
+    5.655514,
+    -0.184755
+   ],
+   [
+    5.655466,
+    -0.184753
+   ],
+   [
+    5.655467,
+    -0.184723
+   ],
+   [
+    5.655198,
+    -0.184717
+   ],
+   [
+    5.655197,
+    -0.184573
+   ],
+   [
+    5.655246,
+    -0.184573
+   ],
+   [
+    5.655245,
+    -0.184466
+   ],
+   [
+    5.655197,
+    -0.184466
+   ],
+   [
+    5.655196,
+    -0.184352
+   ],
+   [
+    5.655244,
+    -0.184352
+   ],
+   [
+    5.655243,
+    -0.184244
+   ],
+   [
+    5.655196,
+    -0.184244
+   ],
+   [
+    5.655114,
+    -0.184245
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "internal-audit-directorate",
+  "name": "Internal Audit Directorate",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.650939,
+  "lng": -0.194273,
+  "outline": [
+   [
+    5.650975,
+    -0.194237
+   ],
+   [
+    5.650985,
+    -0.194251
+   ],
+   [
+    5.650989,
+    -0.194267
+   ],
+   [
+    5.650989,
+    -0.194283
+   ],
+   [
+    5.650983,
+    -0.194299
+   ],
+   [
+    5.650972,
+    -0.194312
+   ],
+   [
+    5.650958,
+    -0.19432
+   ],
+   [
+    5.650941,
+    -0.194324
+   ],
+   [
+    5.650924,
+    -0.194322
+   ],
+   [
+    5.650909,
+    -0.194314
+   ],
+   [
+    5.650897,
+    -0.194302
+   ],
+   [
+    5.65089,
+    -0.194287
+   ],
+   [
+    5.650888,
+    -0.19427
+   ],
+   [
+    5.650892,
+    -0.194253
+   ],
+   [
+    5.650901,
+    -0.194239
+   ],
+   [
+    5.650914,
+    -0.194228
+   ],
+   [
+    5.650929,
+    -0.194222
+   ],
+   [
+    5.650946,
+    -0.194222
+   ],
+   [
+    5.650962,
+    -0.194227
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "international-house",
+  "name": "International House",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.653619,
+  "lng": -0.181949,
+  "outline": [
+   [
+    5.653797,
+    -0.181758
+   ],
+   [
+    5.653438,
+    -0.181759
+   ],
+   [
+    5.65344,
+    -0.182126
+   ],
+   [
+    5.653593,
+    -0.182125
+   ],
+   [
+    5.653593,
+    -0.182189
+   ],
+   [
+    5.65366,
+    -0.182189
+   ],
+   [
+    5.65366,
+    -0.182125
+   ],
+   [
+    5.653799,
+    -0.182125
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "international-students-hostel-1-ish-1",
+  "name": "International Students Hostel 1, ISH 1",
+  "aliases": [
+   "ISH"
+  ],
+  "category": "hall",
+  "lat": 5.639761,
+  "lng": -0.185147,
+  "outline": [
+   [
+    5.640073,
+    -0.184944
+   ],
+   [
+    5.639972,
+    -0.184908
+   ],
+   [
+    5.639924,
+    -0.185047
+   ],
+   [
+    5.639706,
+    -0.184969
+   ],
+   [
+    5.639755,
+    -0.18483
+   ],
+   [
+    5.639657,
+    -0.184795
+   ],
+   [
+    5.639465,
+    -0.185339
+   ],
+   [
+    5.639712,
+    -0.185427
+   ],
+   [
+    5.639749,
+    -0.185323
+   ],
+   [
+    5.639602,
+    -0.185271
+   ],
+   [
+    5.639666,
+    -0.18509
+   ],
+   [
+    5.639886,
+    -0.185168
+   ],
+   [
+    5.639789,
+    -0.185445
+   ],
+   [
+    5.639885,
+    -0.185479
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "international-students-hostel-2-ish-2",
+  "name": "International Students Hostel 2, ISH 2",
+  "aliases": [
+   "ISH"
+  ],
+  "category": "hall",
+  "lat": 5.641541,
+  "lng": -0.186094,
+  "outline": [
+   [
+    5.64185,
+    -0.185906
+   ],
+   [
+    5.641746,
+    -0.185869
+   ],
+   [
+    5.641705,
+    -0.185989
+   ],
+   [
+    5.641485,
+    -0.185911
+   ],
+   [
+    5.641532,
+    -0.185779
+   ],
+   [
+    5.64143,
+    -0.185743
+   ],
+   [
+    5.641244,
+    -0.186278
+   ],
+   [
+    5.641502,
+    -0.186369
+   ],
+   [
+    5.641534,
+    -0.186276
+   ],
+   [
+    5.641381,
+    -0.186222
+   ],
+   [
+    5.641447,
+    -0.186034
+   ],
+   [
+    5.641665,
+    -0.186111
+   ],
+   [
+    5.641566,
+    -0.186395
+   ],
+   [
+    5.641666,
+    -0.186431
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "international-students-hostel-car-park-1",
+  "name": "International Students Hostel Car Park 1",
+  "aliases": [
+   "ISH"
+  ],
+  "category": "other",
+  "lat": 5.641108,
+  "lng": -0.185669,
+  "outline": [
+   [
+    5.641444,
+    -0.18557
+   ],
+   [
+    5.640916,
+    -0.185375
+   ],
+   [
+    5.640772,
+    -0.185769
+   ],
+   [
+    5.6413,
+    -0.185964
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "international-students-hostel-car-park-2",
+  "name": "International Students Hostel Car Park 2",
+  "aliases": [
+   "ISH"
+  ],
+  "category": "other",
+  "lat": 5.640314,
+  "lng": -0.185387,
+  "outline": [
+   [
+    5.640646,
+    -0.185222
+   ],
+   [
+    5.640154,
+    -0.185051
+   ],
+   [
+    5.639982,
+    -0.185551
+   ],
+   [
+    5.640474,
+    -0.185722
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "isser-annex-pagoda-3",
+  "name": "ISSER Annex Pagoda 3",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.655675,
+  "lng": -0.184379,
+  "outline": [
+   [
+    5.655715,
+    -0.184422
+   ],
+   [
+    5.655716,
+    -0.184337
+   ],
+   [
+    5.655634,
+    -0.184337
+   ],
+   [
+    5.655633,
+    -0.184421
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "isser-main-building",
+  "name": "ISSER MAIN BUILDING",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.654407,
+  "lng": -0.184434,
+  "outline": [
+   [
+    5.654365,
+    -0.184244
+   ],
+   [
+    5.654372,
+    -0.184625
+   ],
+   [
+    5.65445,
+    -0.184623
+   ],
+   [
+    5.654443,
+    -0.184243
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "j-h-kwabena-nketia-archives",
+  "name": "J.H. Kwabena Nketia Archives",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.650191,
+  "lng": -0.181278,
+  "outline": [
+   [
+    5.650328,
+    -0.181318
+   ],
+   [
+    5.650327,
+    -0.181236
+   ],
+   [
+    5.650055,
+    -0.181238
+   ],
+   [
+    5.650056,
+    -0.181321
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "jean-nelson-aka-hall",
+  "name": "Jean Nelson Aka Hall",
+  "aliases": [
+   "Jean Nelson",
+   "Nelson"
+  ],
+  "category": "hall",
+  "lat": 5.63534,
+  "lng": -0.188475,
+  "outline": [
+   [
+    5.636131,
+    -0.188524
+   ],
+   [
+    5.634904,
+    -0.187809
+   ],
+   [
+    5.634548,
+    -0.188427
+   ],
+   [
+    5.635776,
+    -0.189141
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "jean-nelson-volleyball-court",
+  "name": "Jean Nelson Volleyball Court",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.635099,
+  "lng": -0.188366,
+  "outline": [
+   [
+    5.634985,
+    -0.188416
+   ],
+   [
+    5.635085,
+    -0.188242
+   ],
+   [
+    5.635213,
+    -0.188317
+   ],
+   [
+    5.635113,
+    -0.188491
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "jeason-nelson-basketball-court",
+  "name": "Jeason Nelson Basketball Court",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.63561,
+  "lng": -0.188645,
+  "outline": [
+   [
+    5.635798,
+    -0.188641
+   ],
+   [
+    5.635512,
+    -0.188483
+   ],
+   [
+    5.635422,
+    -0.188649
+   ],
+   [
+    5.635708,
+    -0.188807
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "job-house",
+  "name": "Job House",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.64128,
+  "lng": -0.176134,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "joepharma-pharmacy",
+  "name": "Joepharma Pharmacy",
+  "aliases": [],
+  "category": "health",
+  "lat": 5.650415,
+  "lng": -0.191517,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "jubilee-hall",
+  "name": "Jubilee Hall",
+  "aliases": [
+   "Jubilee"
+  ],
+  "category": "hall",
+  "lat": 5.640468,
+  "lng": -0.186241,
+  "outline": [
+   [
+    5.641072,
+    -0.186096
+   ],
+   [
+    5.640138,
+    -0.185768
+   ],
+   [
+    5.64009,
+    -0.185907
+   ],
+   [
+    5.640005,
+    -0.185878
+   ],
+   [
+    5.63985,
+    -0.186323
+   ],
+   [
+    5.639996,
+    -0.186374
+   ],
+   [
+    5.63998,
+    -0.186421
+   ],
+   [
+    5.640729,
+    -0.186684
+   ],
+   [
+    5.640747,
+    -0.186633
+   ],
+   [
+    5.640849,
+    -0.186668
+   ],
+   [
+    5.640829,
+    -0.186726
+   ],
+   [
+    5.640912,
+    -0.186755
+   ],
+   [
+    5.640945,
+    -0.186658
+   ],
+   [
+    5.640907,
+    -0.186645
+   ],
+   [
+    5.640929,
+    -0.18658
+   ],
+   [
+    5.640906,
+    -0.186572
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "k-folson-building",
+  "name": "K Folson Building",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.655447,
+  "lng": -0.18666,
+  "outline": [
+   [
+    5.655546,
+    -0.186965
+   ],
+   [
+    5.655541,
+    -0.186471
+   ],
+   [
+    5.655229,
+    -0.186474
+   ],
+   [
+    5.65523,
+    -0.18657
+   ],
+   [
+    5.655444,
+    -0.186568
+   ],
+   [
+    5.655448,
+    -0.186966
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "k-a-busia-building-kab",
+  "name": "K. A. Busia Building, KAB",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.652885,
+  "lng": -0.182953,
+  "outline": [
+   [
+    5.652974,
+    -0.183121
+   ],
+   [
+    5.652974,
+    -0.182784
+   ],
+   [
+    5.652796,
+    -0.182784
+   ],
+   [
+    5.652795,
+    -0.183121
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "kampala-courts",
+  "name": "Kampala Courts",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.656523,
+  "lng": -0.181036,
+  "outline": [
+   [
+    5.656634,
+    -0.181199
+   ],
+   [
+    5.656387,
+    -0.181195
+   ],
+   [
+    5.656415,
+    -0.180869
+   ],
+   [
+    5.65666,
+    -0.180882
+   ],
+   [
+    5.656648,
+    -0.181022
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "koko-joint",
+  "name": "Koko Joint",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.651282,
+  "lng": -0.179642,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "kuffour-quadrangle",
+  "name": "Kuffour Quadrangle",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.652928,
+  "lng": -0.187048,
+  "outline": [
+   [
+    5.653086,
+    -0.187202
+   ],
+   [
+    5.653084,
+    -0.186893
+   ],
+   [
+    5.652771,
+    -0.186894
+   ],
+   [
+    5.652773,
+    -0.187204
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "kwapong-basketball-court",
+  "name": "Kwapong Basketball Court",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.637136,
+  "lng": -0.185919,
+  "outline": [
+   [
+    5.637224,
+    -0.186062
+   ],
+   [
+    5.636955,
+    -0.185919
+   ],
+   [
+    5.63705,
+    -0.185772
+   ],
+   [
+    5.637319,
+    -0.185926
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "language-center",
+  "name": "Language Center",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.649866,
+  "lng": -0.189507,
+  "outline": [
+   [
+    5.65001,
+    -0.189583
+   ],
+   [
+    5.65001,
+    -0.189432
+   ],
+   [
+    5.649723,
+    -0.189432
+   ],
+   [
+    5.649722,
+    -0.189582
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "lanmma-nss-district-office",
+  "name": "LANMMA NSS District Office",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.662521,
+  "lng": -0.175348,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "laptop-repairs-and-mobile-shop-infront-of-src",
+  "name": "Laptop repairs and mobile shop infront of SRC",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.646929,
+  "lng": -0.187518,
+  "outline": [
+   [
+    5.646978,
+    -0.187539
+   ],
+   [
+    5.64688,
+    -0.187541
+   ],
+   [
+    5.64688,
+    -0.187497
+   ],
+   [
+    5.646977,
+    -0.187495
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "larway-oraca-building",
+  "name": "Larway Oraca Building",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.653555,
+  "lng": -0.18947,
+  "outline": [
+   [
+    5.653371,
+    -0.189545
+   ],
+   [
+    5.653459,
+    -0.189546
+   ],
+   [
+    5.653457,
+    -0.189663
+   ],
+   [
+    5.653644,
+    -0.189665
+   ],
+   [
+    5.653645,
+    -0.189548
+   ],
+   [
+    5.65374,
+    -0.189549
+   ],
+   [
+    5.653742,
+    -0.189411
+   ],
+   [
+    5.653646,
+    -0.18941
+   ],
+   [
+    5.653648,
+    -0.189272
+   ],
+   [
+    5.653462,
+    -0.18927
+   ],
+   [
+    5.65346,
+    -0.189408
+   ],
+   [
+    5.653372,
+    -0.189407
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "laundry-hub",
+  "name": "Laundry Hub",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.637263,
+  "lng": -0.18559,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "leasafric",
+  "name": "Leasafric",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.640342,
+  "lng": -0.177604,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "leciad-legon",
+  "name": "LECIAD, Legon",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.652144,
+  "lng": -0.184279,
+  "outline": [
+   [
+    5.652391,
+    -0.184378
+   ],
+   [
+    5.652392,
+    -0.184171
+   ],
+   [
+    5.652393,
+    -0.184037
+   ],
+   [
+    5.652238,
+    -0.184036
+   ],
+   [
+    5.652237,
+    -0.18416
+   ],
+   [
+    5.652219,
+    -0.18416
+   ],
+   [
+    5.652219,
+    -0.184121
+   ],
+   [
+    5.652146,
+    -0.184121
+   ],
+   [
+    5.652146,
+    -0.184159
+   ],
+   [
+    5.652095,
+    -0.184159
+   ],
+   [
+    5.652096,
+    -0.184039
+   ],
+   [
+    5.651939,
+    -0.184038
+   ],
+   [
+    5.651935,
+    -0.184545
+   ],
+   [
+    5.652123,
+    -0.184546
+   ],
+   [
+    5.652123,
+    -0.184528
+   ],
+   [
+    5.652263,
+    -0.184529
+   ],
+   [
+    5.652264,
+    -0.184408
+   ],
+   [
+    5.652119,
+    -0.184407
+   ],
+   [
+    5.65212,
+    -0.184395
+   ],
+   [
+    5.652098,
+    -0.184395
+   ],
+   [
+    5.652099,
+    -0.184299
+   ],
+   [
+    5.65224,
+    -0.1843
+   ],
+   [
+    5.65224,
+    -0.184377
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon",
+  "name": "Legon",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.640701,
+  "lng": -0.179035,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-2",
+  "name": "Legon",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.651247,
+  "lng": -0.179007,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-2nd-bus-stop",
+  "name": "Legon 2nd Bus Stop",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.651711,
+  "lng": -0.180031,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-barrier",
+  "name": "Legon Barrier",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.641584,
+  "lng": -0.197913,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-city-mall",
+  "name": "Legon City Mall",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.653492,
+  "lng": -0.178802,
+  "outline": [
+   [
+    5.653843,
+    -0.179222
+   ],
+   [
+    5.653841,
+    -0.178414
+   ],
+   [
+    5.653489,
+    -0.178415
+   ],
+   [
+    5.653489,
+    -0.178442
+   ],
+   [
+    5.653437,
+    -0.178442
+   ],
+   [
+    5.653438,
+    -0.178494
+   ],
+   [
+    5.653223,
+    -0.178494
+   ],
+   [
+    5.653224,
+    -0.178623
+   ],
+   [
+    5.653088,
+    -0.178624
+   ],
+   [
+    5.653088,
+    -0.178643
+   ],
+   [
+    5.653042,
+    -0.178643
+   ],
+   [
+    5.653043,
+    -0.178856
+   ],
+   [
+    5.653145,
+    -0.178856
+   ],
+   [
+    5.653145,
+    -0.179072
+   ],
+   [
+    5.653114,
+    -0.179072
+   ],
+   [
+    5.653115,
+    -0.179204
+   ],
+   [
+    5.653275,
+    -0.179203
+   ],
+   [
+    5.653274,
+    -0.17908
+   ],
+   [
+    5.65366,
+    -0.179079
+   ],
+   [
+    5.653661,
+    -0.179223
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-first",
+  "name": "Legon First",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.653608,
+  "lng": -0.180708,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-first-2",
+  "name": "Legon First",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.648929,
+  "lng": -0.179502,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-hall-annex-a",
+  "name": "Legon Hall Annex A",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.647957,
+  "lng": -0.188402,
+  "outline": [
+   [
+    5.647883,
+    -0.188673
+   ],
+   [
+    5.647889,
+    -0.188146
+   ],
+   [
+    5.647957,
+    -0.188147
+   ],
+   [
+    5.647956,
+    -0.188273
+   ],
+   [
+    5.648078,
+    -0.188275
+   ],
+   [
+    5.648076,
+    -0.188454
+   ],
+   [
+    5.647969,
+    -0.188453
+   ],
+   [
+    5.647967,
+    -0.188674
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-hall-annex-b",
+  "name": "Legon Hall Annex B",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.646927,
+  "lng": -0.188432,
+  "outline": [
+   [
+    5.646852,
+    -0.188687
+   ],
+   [
+    5.646933,
+    -0.188687
+   ],
+   [
+    5.646933,
+    -0.188554
+   ],
+   [
+    5.647061,
+    -0.188554
+   ],
+   [
+    5.647061,
+    -0.188387
+   ],
+   [
+    5.646933,
+    -0.188387
+   ],
+   [
+    5.646933,
+    -0.188141
+   ],
+   [
+    5.646852,
+    -0.188141
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-hall-annex-c-graduate-hostel",
+  "name": "Legon Hall Annex C (Graduate Hostel)",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.647401,
+  "lng": -0.188915,
+  "outline": [
+   [
+    5.647613,
+    -0.188798
+   ],
+   [
+    5.647498,
+    -0.188798
+   ],
+   [
+    5.647498,
+    -0.188927
+   ],
+   [
+    5.647308,
+    -0.188927
+   ],
+   [
+    5.647308,
+    -0.188803
+   ],
+   [
+    5.647194,
+    -0.188803
+   ],
+   [
+    5.647194,
+    -0.188977
+   ],
+   [
+    5.647305,
+    -0.188977
+   ],
+   [
+    5.647305,
+    -0.189025
+   ],
+   [
+    5.647503,
+    -0.189025
+   ],
+   [
+    5.647503,
+    -0.188963
+   ],
+   [
+    5.647613,
+    -0.188963
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-hall-barbeque-joint",
+  "name": "Legon Hall Barbeque Joint",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.648735,
+  "lng": -0.189529,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-interdenominational-church",
+  "name": "Legon Interdenominational Church",
+  "aliases": [],
+  "category": "religious",
+  "lat": 5.655644,
+  "lng": -0.190497,
+  "outline": [
+   [
+    5.65551,
+    -0.190694
+   ],
+   [
+    5.65573,
+    -0.190719
+   ],
+   [
+    5.655777,
+    -0.190299
+   ],
+   [
+    5.655557,
+    -0.190274
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-medium-taxpayer-office",
+  "name": "Legon Medium Taxpayer Office",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.642483,
+  "lng": -0.177963,
+  "outline": [
+   [
+    5.642662,
+    -0.178189
+   ],
+   [
+    5.642661,
+    -0.177735
+   ],
+   [
+    5.642304,
+    -0.177736
+   ],
+   [
+    5.642305,
+    -0.17819
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-police-station",
+  "name": "Legon Police Station",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.650671,
+  "lng": -0.179585,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-pool-side-university-of-ghana",
+  "name": "Legon Pool Side (University of Ghana)",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.639737,
+  "lng": -0.18242,
+  "outline": [
+   [
+    5.639672,
+    -0.182635
+   ],
+   [
+    5.639803,
+    -0.182635
+   ],
+   [
+    5.639802,
+    -0.182204
+   ],
+   [
+    5.639671,
+    -0.182205
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-post-office",
+  "name": "Legon Post Office",
+  "aliases": [
+   "Ghana Post - Legon"
+  ],
+  "category": "admin",
+  "lat": 5.650899,
+  "lng": -0.187634,
+  "outline": [
+   [
+    5.650952,
+    -0.187715
+   ],
+   [
+    5.650952,
+    -0.187553
+   ],
+   [
+    5.650847,
+    -0.187553
+   ],
+   [
+    5.650847,
+    -0.187715
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-primary-school",
+  "name": "Legon Primary School",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.642692,
+  "lng": -0.189944,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-primary-school-2",
+  "name": "Legon Primary School",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.643778,
+  "lng": -0.188,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-second",
+  "name": "Legon Second",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.651884,
+  "lng": -0.179991,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-second-2",
+  "name": "Legon Second",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.648158,
+  "lng": -0.179869,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-second-gate",
+  "name": "Legon Second Gate",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.635763,
+  "lng": -0.177461,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-station",
+  "name": "Legon Station",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.650168,
+  "lng": -0.178963,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-taxi-rank",
+  "name": "Legon Taxi Rank",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.640896,
+  "lng": -0.178963,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "legon-traffic-light",
+  "name": "Legon Traffic Light",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.640553,
+  "lng": -0.179247,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "library-pub",
+  "name": "Library Pub",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.640743,
+  "lng": -0.176141,
+  "outline": [
+   [
+    5.640768,
+    -0.176106
+   ],
+   [
+    5.640716,
+    -0.176107
+   ],
+   [
+    5.640718,
+    -0.176176
+   ],
+   [
+    5.640771,
+    -0.176175
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "lic-legon-interdenominatinal-church",
+  "name": "LIC legon interdenominatinal church",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.655525,
+  "lng": -0.19011,
+  "outline": [
+   [
+    5.655795,
+    -0.190249
+   ],
+   [
+    5.655808,
+    -0.19
+   ],
+   [
+    5.655281,
+    -0.189953
+   ],
+   [
+    5.65525,
+    -0.190125
+   ],
+   [
+    5.655266,
+    -0.190182
+   ],
+   [
+    5.655337,
+    -0.190252
+   ],
+   [
+    5.655534,
+    -0.190275
+   ],
+   [
+    5.655541,
+    -0.190221
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "lizalex",
+  "name": "lizalex",
+  "aliases": [],
+  "category": "religious",
+  "lat": 5.636465,
+  "lng": -0.186631,
+  "outline": [
+   [
+    5.63699,
+    -0.187211
+   ],
+   [
+    5.637208,
+    -0.186754
+   ],
+   [
+    5.635892,
+    -0.18607
+   ],
+   [
+    5.635696,
+    -0.186446
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "maison-francais",
+  "name": "Maison Francais",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.649314,
+  "lng": -0.187567,
+  "outline": [
+   [
+    5.649432,
+    -0.187746
+   ],
+   [
+    5.649432,
+    -0.187613
+   ],
+   [
+    5.649524,
+    -0.187612
+   ],
+   [
+    5.649524,
+    -0.187467
+   ],
+   [
+    5.649432,
+    -0.187468
+   ],
+   [
+    5.64942,
+    -0.187336
+   ],
+   [
+    5.649249,
+    -0.187353
+   ],
+   [
+    5.649249,
+    -0.187486
+   ],
+   [
+    5.649147,
+    -0.187486
+   ],
+   [
+    5.649147,
+    -0.187583
+   ],
+   [
+    5.649114,
+    -0.187583
+   ],
+   [
+    5.649115,
+    -0.187747
+   ],
+   [
+    5.649268,
+    -0.187747
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mathematics-dept",
+  "name": "Mathematics Dept",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.65388,
+  "lng": -0.18443,
+  "outline": [
+   [
+    5.653898,
+    -0.184622
+   ],
+   [
+    5.653899,
+    -0.184369
+   ],
+   [
+    5.65402,
+    -0.184369
+   ],
+   [
+    5.65402,
+    -0.184299
+   ],
+   [
+    5.653814,
+    -0.184298
+   ],
+   [
+    5.653813,
+    -0.184622
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "maths-dept",
+  "name": "Maths Dept",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.653857,
+  "lng": -0.18384,
+  "outline": [
+   [
+    5.653901,
+    -0.184042
+   ],
+   [
+    5.653899,
+    -0.183637
+   ],
+   [
+    5.653813,
+    -0.183637
+   ],
+   [
+    5.653815,
+    -0.184042
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "max-mart",
+  "name": "Max Mart",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.653338,
+  "lng": -0.179041,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "maxi-catering-services",
+  "name": "Maxi Catering Services",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.639323,
+  "lng": -0.182577,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mcdan-astroturf",
+  "name": "McDan AstroTurf",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.635707,
+  "lng": -0.176349,
+  "outline": [
+   [
+    5.635723,
+    -0.176516
+   ],
+   [
+    5.635857,
+    -0.176273
+   ],
+   [
+    5.635695,
+    -0.17618
+   ],
+   [
+    5.635556,
+    -0.176424
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mcdan-group",
+  "name": "McDan Group",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.63729,
+  "lng": -0.176496,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "meko",
+  "name": "Meko",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.640982,
+  "lng": -0.177713,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mellow-foods-accra",
+  "name": "Mellow Foods, Accra",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.662804,
+  "lng": -0.179577,
+  "outline": [
+   [
+    5.662695,
+    -0.179499
+   ],
+   [
+    5.662698,
+    -0.179658
+   ],
+   [
+    5.662913,
+    -0.179655
+   ],
+   [
+    5.66291,
+    -0.179496
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mensah-sarbah-annex-a",
+  "name": "Mensah Sarbah Annex A",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.645878,
+  "lng": -0.185474,
+  "outline": [
+   [
+    5.646052,
+    -0.185516
+   ],
+   [
+    5.646051,
+    -0.185423
+   ],
+   [
+    5.645901,
+    -0.185425
+   ],
+   [
+    5.645898,
+    -0.185195
+   ],
+   [
+    5.645802,
+    -0.185196
+   ],
+   [
+    5.645808,
+    -0.185756
+   ],
+   [
+    5.645903,
+    -0.185755
+   ],
+   [
+    5.6459,
+    -0.185518
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mensah-sarbah-annex-b",
+  "name": "Mensah Sarbah Annex B",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.64485,
+  "lng": -0.185468,
+  "outline": [
+   [
+    5.645024,
+    -0.18551
+   ],
+   [
+    5.645023,
+    -0.185417
+   ],
+   [
+    5.644873,
+    -0.185419
+   ],
+   [
+    5.644871,
+    -0.185189
+   ],
+   [
+    5.644774,
+    -0.18519
+   ],
+   [
+    5.64478,
+    -0.18575
+   ],
+   [
+    5.644875,
+    -0.185749
+   ],
+   [
+    5.644873,
+    -0.185512
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mensah-sarbah-annex-c",
+  "name": "Mensah Sarbah Annex C",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.645363,
+  "lng": -0.185286,
+  "outline": [
+   [
+    5.645669,
+    -0.185363
+   ],
+   [
+    5.645668,
+    -0.18527
+   ],
+   [
+    5.645425,
+    -0.185271
+   ],
+   [
+    5.645424,
+    -0.185149
+   ],
+   [
+    5.645232,
+    -0.185151
+   ],
+   [
+    5.645233,
+    -0.185269
+   ],
+   [
+    5.645092,
+    -0.18527
+   ],
+   [
+    5.645093,
+    -0.185368
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mensah-sarbah-annex-d",
+  "name": "Mensah Sarbah Annex D",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.645401,
+  "lng": -0.185674,
+  "outline": [
+   [
+    5.645665,
+    -0.185693
+   ],
+   [
+    5.645664,
+    -0.185593
+   ],
+   [
+    5.645124,
+    -0.185595
+   ],
+   [
+    5.645125,
+    -0.185701
+   ],
+   [
+    5.64534,
+    -0.1857
+   ],
+   [
+    5.64534,
+    -0.185808
+   ],
+   [
+    5.645517,
+    -0.185808
+   ],
+   [
+    5.645517,
+    -0.185693
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mensah-sarbah-dining-hall",
+  "name": "Mensah Sarbah Dining Hall",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.64538,
+  "lng": -0.187083,
+  "outline": [
+   [
+    5.645476,
+    -0.187246
+   ],
+   [
+    5.645442,
+    -0.187246
+   ],
+   [
+    5.645441,
+    -0.1874
+   ],
+   [
+    5.645337,
+    -0.187399
+   ],
+   [
+    5.645339,
+    -0.187246
+   ],
+   [
+    5.645276,
+    -0.187246
+   ],
+   [
+    5.645279,
+    -0.186893
+   ],
+   [
+    5.645338,
+    -0.186894
+   ],
+   [
+    5.64534,
+    -0.186753
+   ],
+   [
+    5.645418,
+    -0.186753
+   ],
+   [
+    5.645417,
+    -0.18689
+   ],
+   [
+    5.64548,
+    -0.18689
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mensah-sarbah-hall-ict-centre",
+  "name": "Mensah Sarbah Hall ICT Centre",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.6454,
+  "lng": -0.18732,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mensah-sarbah-hall-mosque",
+  "name": "Mensah Sarbah Hall Mosque",
+  "aliases": [],
+  "category": "religious",
+  "lat": 5.645491,
+  "lng": -0.186456,
+  "outline": [
+   [
+    5.645433,
+    -0.186488
+   ],
+   [
+    5.645436,
+    -0.186419
+   ],
+   [
+    5.645549,
+    -0.186424
+   ],
+   [
+    5.645546,
+    -0.186492
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mensah-sarbah-main-hall-females-laundromat",
+  "name": "Mensah Sarbah Main Hall Females' Laundromat",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.645944,
+  "lng": -0.186602,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "michelin",
+  "name": "Michelin",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.657575,
+  "lng": -0.179999,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "mishvet-veterinary-home-call-services",
+  "name": "Mishvet Veterinary Home Call Services",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.646829,
+  "lng": -0.185516,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "modern-language-department",
+  "name": "Modern language department",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.649461,
+  "lng": -0.189844,
+  "outline": [
+   [
+    5.649635,
+    -0.190024
+   ],
+   [
+    5.649635,
+    -0.189664
+   ],
+   [
+    5.649288,
+    -0.189664
+   ],
+   [
+    5.649288,
+    -0.190024
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "muslim-prayer-lounge",
+  "name": "Muslim Prayer Lounge",
+  "aliases": [],
+  "category": "religious",
+  "lat": 5.650779,
+  "lng": -0.193381,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "n-block",
+  "name": "N Block",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.654707,
+  "lng": -0.187038,
+  "outline": [
+   [
+    5.654784,
+    -0.187403
+   ],
+   [
+    5.654785,
+    -0.187169
+   ],
+   [
+    5.654829,
+    -0.187169
+   ],
+   [
+    5.65483,
+    -0.186915
+   ],
+   [
+    5.654786,
+    -0.186915
+   ],
+   [
+    5.654786,
+    -0.186672
+   ],
+   [
+    5.654613,
+    -0.186671
+   ],
+   [
+    5.654611,
+    -0.187403
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "nailcanta",
+  "name": "Nailcanta",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.658611,
+  "lng": -0.181041,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "nairobi-courts",
+  "name": "Nairobi Courts",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.65656,
+  "lng": -0.180585,
+  "outline": [
+   [
+    5.65667,
+    -0.180758
+   ],
+   [
+    5.656425,
+    -0.180743
+   ],
+   [
+    5.65645,
+    -0.180412
+   ],
+   [
+    5.656696,
+    -0.180429
+   ],
+   [
+    5.656686,
+    -0.180556
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "narnia-fc-park",
+  "name": "Narnia FC Park",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.645951,
+  "lng": -0.182193,
+  "outline": [
+   [
+    5.645459,
+    -0.182496
+   ],
+   [
+    5.64645,
+    -0.182483
+   ],
+   [
+    5.646443,
+    -0.18189
+   ],
+   [
+    5.645451,
+    -0.181903
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "nature-and-food-development-foundatiom",
+  "name": "Nature and Food Development Foundatiom",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.654083,
+  "lng": -0.188074,
+  "outline": [
+   [
+    5.653993,
+    -0.188122
+   ],
+   [
+    5.653992,
+    -0.188027
+   ],
+   [
+    5.654174,
+    -0.188027
+   ],
+   [
+    5.654174,
+    -0.188121
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "new-assembly-hall",
+  "name": "New Assembly Hall",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.661821,
+  "lng": -0.175223,
+  "outline": [
+   [
+    5.661982,
+    -0.175475
+   ],
+   [
+    5.661978,
+    -0.174969
+   ],
+   [
+    5.66166,
+    -0.174971
+   ],
+   [
+    5.661664,
+    -0.175478
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "new-goase",
+  "name": "New Goase",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.664848,
+  "lng": -0.176641,
+  "outline": [
+   [
+    5.664703,
+    -0.176646
+   ],
+   [
+    5.664881,
+    -0.176782
+   ],
+   [
+    5.664992,
+    -0.176636
+   ],
+   [
+    5.664815,
+    -0.176499
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "new-labs",
+  "name": "New Labs",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.664825,
+  "lng": -0.175387,
+  "outline": [
+   [
+    5.664883,
+    -0.175607
+   ],
+   [
+    5.664882,
+    -0.175166
+   ],
+   [
+    5.664774,
+    -0.175166
+   ],
+   [
+    5.664774,
+    -0.175359
+   ],
+   [
+    5.664739,
+    -0.175359
+   ],
+   [
+    5.664739,
+    -0.175437
+   ],
+   [
+    5.664775,
+    -0.175437
+   ],
+   [
+    5.664775,
+    -0.175607
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "new-n-block-nnb",
+  "name": "New N Block, NNB",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.655943,
+  "lng": -0.187961,
+  "outline": [
+   [
+    5.656038,
+    -0.188382
+   ],
+   [
+    5.655821,
+    -0.188381
+   ],
+   [
+    5.65582,
+    -0.187546
+   ],
+   [
+    5.656039,
+    -0.187536
+   ],
+   [
+    5.656045,
+    -0.187806
+   ],
+   [
+    5.656091,
+    -0.187807
+   ],
+   [
+    5.656103,
+    -0.188073
+   ],
+   [
+    5.656087,
+    -0.188106
+   ],
+   [
+    5.656048,
+    -0.188107
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "nnb-washroom",
+  "name": "NNB Washroom",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.656162,
+  "lng": -0.187951,
+  "outline": [
+   [
+    5.65621,
+    -0.188027
+   ],
+   [
+    5.656115,
+    -0.188028
+   ],
+   [
+    5.656114,
+    -0.187874
+   ],
+   [
+    5.656209,
+    -0.187874
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "oando",
+  "name": "Oando",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.657288,
+  "lng": -0.18025,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "office",
+  "name": "office",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.649681,
+  "lng": -0.180956,
+  "outline": [
+   [
+    5.650027,
+    -0.181006
+   ],
+   [
+    5.650029,
+    -0.180913
+   ],
+   [
+    5.649335,
+    -0.180905
+   ],
+   [
+    5.649333,
+    -0.180998
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "office-of-the-dean-of-students",
+  "name": "Office of The Dean of Students",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.65132,
+  "lng": -0.187604,
+  "outline": [
+   [
+    5.651372,
+    -0.187685
+   ],
+   [
+    5.651372,
+    -0.187523
+   ],
+   [
+    5.651268,
+    -0.187523
+   ],
+   [
+    5.651267,
+    -0.187685
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "offices",
+  "name": "Offices",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.662521,
+  "lng": -0.175162,
+  "outline": [
+   [
+    5.662588,
+    -0.175349
+   ],
+   [
+    5.662588,
+    -0.174974
+   ],
+   [
+    5.662454,
+    -0.174974
+   ],
+   [
+    5.662454,
+    -0.175349
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "okponglo",
+  "name": "Okponglo",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.641341,
+  "lng": -0.178091,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "okponglo-2",
+  "name": "Okponglo",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.639494,
+  "lng": -0.1781,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "okponglo-3",
+  "name": "Okponglo",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.640899,
+  "lng": -0.176393,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "okponglo-roundabout",
+  "name": "Okponglo Roundabout",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.640365,
+  "lng": -0.183759,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "okponglo-second-gate",
+  "name": "Okponglo Second Gate",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.637734,
+  "lng": -0.177375,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "old-labs-1",
+  "name": "Old Labs 1",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.663363,
+  "lng": -0.175202,
+  "outline": [
+   [
+    5.66341,
+    -0.175364
+   ],
+   [
+    5.663421,
+    -0.175042
+   ],
+   [
+    5.663315,
+    -0.175039
+   ],
+   [
+    5.663304,
+    -0.175361
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "old-labs-2",
+  "name": "Old Labs 2",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.663631,
+  "lng": -0.175323,
+  "outline": [
+   [
+    5.663674,
+    -0.175485
+   ],
+   [
+    5.663678,
+    -0.175162
+   ],
+   [
+    5.663587,
+    -0.175161
+   ],
+   [
+    5.663584,
+    -0.175484
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "old-law-faculty",
+  "name": "Old law faculty",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.652855,
+  "lng": -0.181517,
+  "outline": [
+   [
+    5.653043,
+    -0.181566
+   ],
+   [
+    5.652668,
+    -0.181566
+   ],
+   [
+    5.652665,
+    -0.18147
+   ],
+   [
+    5.653041,
+    -0.181468
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "p-e-department",
+  "name": "P.E Department",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.661755,
+  "lng": -0.176691,
+  "outline": [
+   [
+    5.661716,
+    -0.176806
+   ],
+   [
+    5.661868,
+    -0.176648
+   ],
+   [
+    5.661793,
+    -0.176576
+   ],
+   [
+    5.661642,
+    -0.176733
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "pent-food-court",
+  "name": "Pent Food Court",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.656204,
+  "lng": -0.180673,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "pentagon-block-a",
+  "name": "Pentagon Block A",
+  "aliases": [
+   "Pent",
+   "Pentagon"
+  ],
+  "category": "hall",
+  "lat": 5.657229,
+  "lng": -0.182208,
+  "outline": [
+   [
+    5.657327,
+    -0.182277
+   ],
+   [
+    5.65715,
+    -0.182273
+   ],
+   [
+    5.657154,
+    -0.182116
+   ],
+   [
+    5.657242,
+    -0.182118
+   ],
+   [
+    5.65724,
+    -0.18218
+   ],
+   [
+    5.65733,
+    -0.182183
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "pentagon-block-b",
+  "name": "Pentagon Block B",
+  "aliases": [
+   "Pent",
+   "Pentagon"
+  ],
+  "category": "hall",
+  "lat": 5.659123,
+  "lng": -0.182107,
+  "outline": [
+   [
+    5.659162,
+    -0.182142
+   ],
+   [
+    5.659163,
+    -0.182074
+   ],
+   [
+    5.659085,
+    -0.182072
+   ],
+   [
+    5.659083,
+    -0.18214
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "pentagon-ghl-admin-office",
+  "name": "Pentagon GHL Admin Office",
+  "aliases": [
+   "Pent",
+   "Pentagon"
+  ],
+  "category": "admin",
+  "lat": 5.656526,
+  "lng": -0.181475,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "physics",
+  "name": "Physics",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.651989,
+  "lng": -0.185895,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "physics-department-university-of-ghana",
+  "name": "Physics Department, University of Ghana",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651073,
+  "lng": -0.185744,
+  "outline": [
+   [
+    5.651323,
+    -0.186139
+   ],
+   [
+    5.650848,
+    -0.186141
+   ],
+   [
+    5.650858,
+    -0.185239
+   ],
+   [
+    5.651019,
+    -0.185239
+   ],
+   [
+    5.651019,
+    -0.185324
+   ],
+   [
+    5.650974,
+    -0.185326
+   ],
+   [
+    5.650972,
+    -0.185601
+   ],
+   [
+    5.651047,
+    -0.185601
+   ],
+   [
+    5.651049,
+    -0.185676
+   ],
+   [
+    5.650976,
+    -0.185676
+   ],
+   [
+    5.650978,
+    -0.18603
+   ],
+   [
+    5.65121,
+    -0.186028
+   ],
+   [
+    5.65121,
+    -0.185312
+   ],
+   [
+    5.65132,
+    -0.185316
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "pilosoft-services",
+  "name": "Pilosoft Services",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651186,
+  "lng": -0.179488,
+  "outline": [
+   [
+    5.651214,
+    -0.179549
+   ],
+   [
+    5.651212,
+    -0.179426
+   ],
+   [
+    5.651159,
+    -0.179427
+   ],
+   [
+    5.651161,
+    -0.17955
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "political-science-department",
+  "name": "Political Science Department",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.65487,
+  "lng": -0.186395,
+  "outline": [
+   [
+    5.655127,
+    -0.186445
+   ],
+   [
+    5.655128,
+    -0.186346
+   ],
+   [
+    5.654613,
+    -0.186344
+   ],
+   [
+    5.654613,
+    -0.186444
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "power-house",
+  "name": "Power House",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.656064,
+  "lng": -0.180148,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "presec",
+  "name": "Presec",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.661759,
+  "lng": -0.17836,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "printing-shop",
+  "name": "Printing Shop",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.649965,
+  "lng": -0.186851,
+  "outline": [
+   [
+    5.649987,
+    -0.186815
+   ],
+   [
+    5.649944,
+    -0.186814
+   ],
+   [
+    5.649943,
+    -0.186887
+   ],
+   [
+    5.649986,
+    -0.186888
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "prudential-bank",
+  "name": "Prudential Bank",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.642948,
+  "lng": -0.185919,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "psychology-department",
+  "name": "Psychology Department",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.655083,
+  "lng": -0.186734,
+  "outline": [
+   [
+    5.655037,
+    -0.186943
+   ],
+   [
+    5.655127,
+    -0.186943
+   ],
+   [
+    5.655128,
+    -0.186696
+   ],
+   [
+    5.655146,
+    -0.186696
+   ],
+   [
+    5.655146,
+    -0.18667
+   ],
+   [
+    5.655128,
+    -0.18667
+   ],
+   [
+    5.655128,
+    -0.186527
+   ],
+   [
+    5.655038,
+    -0.186526
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "public-affairs-directorate",
+  "name": "Public Affairs Directorate",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651065,
+  "lng": -0.19542,
+  "outline": [
+   [
+    5.651117,
+    -0.195518
+   ],
+   [
+    5.651116,
+    -0.195322
+   ],
+   [
+    5.651014,
+    -0.195322
+   ],
+   [
+    5.651015,
+    -0.195519
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "radio-univers",
+  "name": "Radio Univers",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.651792,
+  "lng": -0.180996,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "republic-bank",
+  "name": "Republic Bank",
+  "aliases": [
+   "hfc bank"
+  ],
+  "category": "bank",
+  "lat": 5.643231,
+  "lng": -0.184978,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "republic-bank-2",
+  "name": "Republic Bank",
+  "aliases": [
+   "hfc bank"
+  ],
+  "category": "bank",
+  "lat": 5.649337,
+  "lng": -0.187053,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "rest-station",
+  "name": "Rest station",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.651749,
+  "lng": -0.189034,
+  "outline": [
+   [
+    5.651804,
+    -0.18905
+   ],
+   [
+    5.651804,
+    -0.18902
+   ],
+   [
+    5.651695,
+    -0.189019
+   ],
+   [
+    5.651695,
+    -0.189049
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "rips-building",
+  "name": "RIPS building",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.654512,
+  "lng": -0.184125,
+  "outline": [
+   [
+    5.654557,
+    -0.184007
+   ],
+   [
+    5.654462,
+    -0.184009
+   ],
+   [
+    5.654467,
+    -0.184242
+   ],
+   [
+    5.654562,
+    -0.18424
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "royal-emperor",
+  "name": "Royal Emperor",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.639969,
+  "lng": -0.175975,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "rsgis-lab-legon",
+  "name": "RSGIS Lab, Legon",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.651309,
+  "lng": -0.183539,
+  "outline": [
+   [
+    5.651517,
+    -0.183586
+   ],
+   [
+    5.651517,
+    -0.183492
+   ],
+   [
+    5.651445,
+    -0.183492
+   ],
+   [
+    5.651101,
+    -0.183491
+   ],
+   [
+    5.651101,
+    -0.183585
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "saint-thomas-acquinas",
+  "name": "saint thomas acquinas",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.654653,
+  "lng": -0.190039,
+  "outline": [
+   [
+    5.654381,
+    -0.190097
+   ],
+   [
+    5.654399,
+    -0.189924
+   ],
+   [
+    5.654926,
+    -0.189982
+   ],
+   [
+    5.654907,
+    -0.190154
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "samsung-shop",
+  "name": "Samsung shop",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.637651,
+  "lng": -0.18445,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "sarbah-field",
+  "name": "Sarbah field",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.645575,
+  "lng": -0.18861,
+  "outline": [
+   [
+    5.645916,
+    -0.188969
+   ],
+   [
+    5.645223,
+    -0.188959
+   ],
+   [
+    5.645234,
+    -0.188251
+   ],
+   [
+    5.645927,
+    -0.188261
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "school-of-communication-studies",
+  "name": "School of Communication Studies",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.651751,
+  "lng": -0.181291,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "school-of-engineering-sciences",
+  "name": "School of Engineering Sciences",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.655617,
+  "lng": -0.183014,
+  "outline": [
+   [
+    5.655882,
+    -0.183127
+   ],
+   [
+    5.655882,
+    -0.182899
+   ],
+   [
+    5.65563,
+    -0.182899
+   ],
+   [
+    5.655629,
+    -0.182827
+   ],
+   [
+    5.655816,
+    -0.182827
+   ],
+   [
+    5.655816,
+    -0.182665
+   ],
+   [
+    5.655514,
+    -0.182666
+   ],
+   [
+    5.655514,
+    -0.182809
+   ],
+   [
+    5.655479,
+    -0.182809
+   ],
+   [
+    5.655479,
+    -0.182925
+   ],
+   [
+    5.655294,
+    -0.182925
+   ],
+   [
+    5.655294,
+    -0.182969
+   ],
+   [
+    5.655236,
+    -0.182969
+   ],
+   [
+    5.655236,
+    -0.183057
+   ],
+   [
+    5.655298,
+    -0.183057
+   ],
+   [
+    5.655298,
+    -0.183094
+   ],
+   [
+    5.655479,
+    -0.183094
+   ],
+   [
+    5.655479,
+    -0.183216
+   ],
+   [
+    5.655507,
+    -0.183216
+   ],
+   [
+    5.655507,
+    -0.183359
+   ],
+   [
+    5.655823,
+    -0.183359
+   ],
+   [
+    5.655823,
+    -0.183202
+   ],
+   [
+    5.655626,
+    -0.183202
+   ],
+   [
+    5.655625,
+    -0.183127
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "school-of-law",
+  "name": "School of Law",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.654211,
+  "lng": -0.183161,
+  "outline": [
+   [
+    5.654279,
+    -0.183456
+   ],
+   [
+    5.654271,
+    -0.182865
+   ],
+   [
+    5.654143,
+    -0.182867
+   ],
+   [
+    5.654151,
+    -0.183457
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "school-of-nursing-and-midwifery",
+  "name": "School Of Nursing and Midwifery",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.653519,
+  "lng": -0.190093,
+  "outline": [
+   [
+    5.653599,
+    -0.190305
+   ],
+   [
+    5.653602,
+    -0.189881
+   ],
+   [
+    5.65351,
+    -0.189883
+   ],
+   [
+    5.653439,
+    -0.18988
+   ],
+   [
+    5.653436,
+    -0.190304
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "school-of-performing-arts",
+  "name": "School of Performing Arts",
+  "aliases": [
+   "School of Performing Art"
+  ],
+  "category": "lecture",
+  "lat": 5.649726,
+  "lng": -0.181338,
+  "outline": [
+   [
+    5.649922,
+    -0.181368
+   ],
+   [
+    5.649922,
+    -0.181306
+   ],
+   [
+    5.649531,
+    -0.181308
+   ],
+   [
+    5.649531,
+    -0.181371
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "school-of-social-science",
+  "name": "School of Social Science",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.655082,
+  "lng": -0.187305,
+  "outline": [
+   [
+    5.655126,
+    -0.187148
+   ],
+   [
+    5.655036,
+    -0.187148
+   ],
+   [
+    5.655035,
+    -0.187463
+   ],
+   [
+    5.655125,
+    -0.187464
+   ],
+   [
+    5.655126,
+    -0.187256
+   ],
+   [
+    5.655145,
+    -0.187256
+   ],
+   [
+    5.655145,
+    -0.18723
+   ],
+   [
+    5.655126,
+    -0.18723
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "secretary-s-office",
+  "name": "Secretary's office",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.651051,
+  "lng": -0.184044,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "sey-frontage",
+  "name": "Sey frontage",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.635733,
+  "lng": -0.187834,
+  "outline": [
+   [
+    5.636393,
+    -0.188108
+   ],
+   [
+    5.636327,
+    -0.188232
+   ],
+   [
+    5.635098,
+    -0.187576
+   ],
+   [
+    5.635122,
+    -0.187531
+   ],
+   [
+    5.635083,
+    -0.18751
+   ],
+   [
+    5.635124,
+    -0.18743
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "sg-ssb",
+  "name": "SG-SSB",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.647846,
+  "lng": -0.178964,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "small-food-vendor",
+  "name": "small food vendor",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.648404,
+  "lng": -0.18545,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "social-work-department",
+  "name": "Social Work Department",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.654963,
+  "lng": -0.187595,
+  "outline": [
+   [
+    5.65462,
+    -0.187544
+   ],
+   [
+    5.65462,
+    -0.187643
+   ],
+   [
+    5.655306,
+    -0.187645
+   ],
+   [
+    5.655306,
+    -0.187546
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "soil-science",
+  "name": "Soil Science",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.650128,
+  "lng": -0.184798,
+  "outline": [
+   [
+    5.64987,
+    -0.184837
+   ],
+   [
+    5.649871,
+    -0.184756
+   ],
+   [
+    5.650062,
+    -0.184757
+   ],
+   [
+    5.650062,
+    -0.184773
+   ],
+   [
+    5.650188,
+    -0.184774
+   ],
+   [
+    5.650188,
+    -0.184756
+   ],
+   [
+    5.650377,
+    -0.184757
+   ],
+   [
+    5.650377,
+    -0.184843
+   ],
+   [
+    5.650189,
+    -0.184842
+   ],
+   [
+    5.650189,
+    -0.184826
+   ],
+   [
+    5.650059,
+    -0.184825
+   ],
+   [
+    5.650059,
+    -0.184838
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "soil-science-2",
+  "name": "Soil Science",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.650148,
+  "lng": -0.182703,
+  "outline": [
+   [
+    5.64989,
+    -0.182741
+   ],
+   [
+    5.649891,
+    -0.182661
+   ],
+   [
+    5.650082,
+    -0.182661
+   ],
+   [
+    5.650082,
+    -0.182678
+   ],
+   [
+    5.650208,
+    -0.182678
+   ],
+   [
+    5.650208,
+    -0.18266
+   ],
+   [
+    5.650397,
+    -0.182661
+   ],
+   [
+    5.650397,
+    -0.182747
+   ],
+   [
+    5.650209,
+    -0.182746
+   ],
+   [
+    5.650209,
+    -0.18273
+   ],
+   [
+    5.650079,
+    -0.18273
+   ],
+   [
+    5.650079,
+    -0.182742
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "solutions-pharmaceuticals-limited",
+  "name": "Solutions Pharmaceuticals Limited",
+  "aliases": [],
+  "category": "health",
+  "lat": 5.64099,
+  "lng": -0.177423,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "src-union-building",
+  "name": "SRC Union Building",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.646965,
+  "lng": -0.187717,
+  "outline": [
+   [
+    5.647101,
+    -0.187862
+   ],
+   [
+    5.647103,
+    -0.187573
+   ],
+   [
+    5.646828,
+    -0.187571
+   ],
+   [
+    5.646826,
+    -0.18786
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "st-thomas-aquinas-catholic-church",
+  "name": "St. Thomas Aquinas Catholic Church",
+  "aliases": [],
+  "category": "religious",
+  "lat": 5.654759,
+  "lng": -0.190344,
+  "outline": [
+   [
+    5.654541,
+    -0.190348
+   ],
+   [
+    5.654638,
+    -0.190359
+   ],
+   [
+    5.654632,
+    -0.190459
+   ],
+   [
+    5.654864,
+    -0.190482
+   ],
+   [
+    5.654932,
+    -0.1904
+   ],
+   [
+    5.654937,
+    -0.190312
+   ],
+   [
+    5.654904,
+    -0.190239
+   ],
+   [
+    5.654647,
+    -0.190211
+   ],
+   [
+    5.654643,
+    -0.190274
+   ],
+   [
+    5.654551,
+    -0.19026
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "stanbic",
+  "name": "Stanbic",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.660082,
+  "lng": -0.17743,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "stanbic-bank",
+  "name": "Stanbic Bank",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.642956,
+  "lng": -0.185519,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "standard-chartered",
+  "name": "Standard Chartered",
+  "aliases": [
+   "Standard Chartered - Legon Branch",
+   "Standard Chartered Legon ATM",
+   "Standard Chartered ATM"
+  ],
+  "category": "bank",
+  "lat": 5.650892,
+  "lng": -0.186486,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "standard-chartered-atm",
+  "name": "Standard Chartered ATM",
+  "aliases": [
+   "Standard Chartered Presec Junction ATM"
+  ],
+  "category": "bank",
+  "lat": 5.660115,
+  "lng": -0.177415,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "statistics",
+  "name": "Statistics",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.654013,
+  "lng": -0.184086,
+  "outline": [
+   [
+    5.654063,
+    -0.183966
+   ],
+   [
+    5.653962,
+    -0.183965
+   ],
+   [
+    5.653962,
+    -0.184205
+   ],
+   [
+    5.654063,
+    -0.184206
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "the-baby-nest",
+  "name": "The Baby Nest",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.642175,
+  "lng": -0.197965,
+  "outline": [
+   [
+    5.641697,
+    -0.1977
+   ],
+   [
+    5.642428,
+    -0.197479
+   ],
+   [
+    5.642652,
+    -0.198229
+   ],
+   [
+    5.641921,
+    -0.19845
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "the-kufuor-centre-for-leadership-and-governance",
+  "name": "The Kufuor Centre For Leadership and Governance",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.655246,
+  "lng": -0.182146,
+  "outline": [
+   [
+    5.655166,
+    -0.182198
+   ],
+   [
+    5.655243,
+    -0.182203
+   ],
+   [
+    5.655241,
+    -0.182238
+   ],
+   [
+    5.655277,
+    -0.182241
+   ],
+   [
+    5.655292,
+    -0.182234
+   ],
+   [
+    5.655303,
+    -0.182222
+   ],
+   [
+    5.655313,
+    -0.182074
+   ],
+   [
+    5.655304,
+    -0.182062
+   ],
+   [
+    5.655289,
+    -0.182055
+   ],
+   [
+    5.655256,
+    -0.182053
+   ],
+   [
+    5.655254,
+    -0.182088
+   ],
+   [
+    5.655173,
+    -0.182083
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "the-office-of-the-provost-of-college-of-education-isser-anne",
+  "name": "The Office of the Provost of College of Education (ISSER Annex)",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.655353,
+  "lng": -0.184211,
+  "outline": [
+   [
+    5.655442,
+    -0.184243
+   ],
+   [
+    5.655443,
+    -0.184184
+   ],
+   [
+    5.655264,
+    -0.184179
+   ],
+   [
+    5.655263,
+    -0.184238
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "tickels-restaurant",
+  "name": "tickels restaurant",
+  "aliases": [],
+  "category": "eatery",
+  "lat": 5.638031,
+  "lng": -0.184794,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "total",
+  "name": "Total",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.647492,
+  "lng": -0.178974,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ug-pension-association",
+  "name": "UG Pension Association",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.643558,
+  "lng": -0.185653,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ugbs-car-parking-lot",
+  "name": "UGBS Car Parking Lot",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.652839,
+  "lng": -0.188993,
+  "outline": [
+   [
+    5.653023,
+    -0.189058
+   ],
+   [
+    5.65303,
+    -0.188932
+   ],
+   [
+    5.652656,
+    -0.188922
+   ],
+   [
+    5.65266,
+    -0.189062
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ugbs-graduate-campus",
+  "name": "UGBS Graduate Campus",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.658706,
+  "lng": -0.177594,
+  "outline": [
+   [
+    5.657869,
+    -0.176938
+   ],
+   [
+    5.657896,
+    -0.178301
+   ],
+   [
+    5.659455,
+    -0.17821
+   ],
+   [
+    5.659519,
+    -0.178006
+   ],
+   [
+    5.659604,
+    -0.177207
+   ],
+   [
+    5.659599,
+    -0.176971
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "umb",
+  "name": "UMB",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.642603,
+  "lng": -0.185476,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "university-fire-station-legon",
+  "name": "University Fire Station Legon",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.648457,
+  "lng": -0.181221,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "university-of-ghana-basic-school",
+  "name": "University of Ghana Basic School",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.642615,
+  "lng": -0.187807,
+  "outline": [
+   [
+    5.643449,
+    -0.18921
+   ],
+   [
+    5.641279,
+    -0.188936
+   ],
+   [
+    5.641839,
+    -0.186414
+   ],
+   [
+    5.643721,
+    -0.186488
+   ],
+   [
+    5.64367,
+    -0.188485
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "university-of-ghana-bookshop",
+  "name": "University of Ghana Bookshop",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.651118,
+  "lng": -0.186655,
+  "outline": [
+   [
+    5.651399,
+    -0.186715
+   ],
+   [
+    5.651397,
+    -0.186597
+   ],
+   [
+    5.651225,
+    -0.1866
+   ],
+   [
+    5.651224,
+    -0.186569
+   ],
+   [
+    5.651011,
+    -0.186571
+   ],
+   [
+    5.651011,
+    -0.186593
+   ],
+   [
+    5.65084,
+    -0.186595
+   ],
+   [
+    5.650841,
+    -0.186715
+   ],
+   [
+    5.651004,
+    -0.186713
+   ],
+   [
+    5.651005,
+    -0.186741
+   ],
+   [
+    5.651116,
+    -0.186739
+   ],
+   [
+    5.651221,
+    -0.186738
+   ],
+   [
+    5.651221,
+    -0.186717
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "university-of-ghana-botanical-gardens",
+  "name": "University of Ghana Botanical Gardens",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.662121,
+  "lng": -0.186271,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "university-of-ghana-computing-systems-ugcs",
+  "name": "University of Ghana Computing Systems (UGCS)",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.652187,
+  "lng": -0.188064,
+  "outline": [
+   [
+    5.652281,
+    -0.188233
+   ],
+   [
+    5.652099,
+    -0.188236
+   ],
+   [
+    5.652093,
+    -0.187896
+   ],
+   [
+    5.652276,
+    -0.187893
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "university-of-ghana-sports-directorate",
+  "name": "University of Ghana Sports Directorate",
+  "aliases": [],
+  "category": "sports",
+  "lat": 5.639756,
+  "lng": -0.181526,
+  "outline": [
+   [
+    5.639919,
+    -0.181585
+   ],
+   [
+    5.639919,
+    -0.181476
+   ],
+   [
+    5.639808,
+    -0.181477
+   ],
+   [
+    5.639807,
+    -0.181356
+   ],
+   [
+    5.639701,
+    -0.181357
+   ],
+   [
+    5.639702,
+    -0.181477
+   ],
+   [
+    5.639597,
+    -0.181478
+   ],
+   [
+    5.639597,
+    -0.181591
+   ],
+   [
+    5.639702,
+    -0.18159
+   ],
+   [
+    5.639703,
+    -0.18169
+   ],
+   [
+    5.639806,
+    -0.18169
+   ],
+   [
+    5.639805,
+    -0.181586
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "university-of-ghana-sports-stadium",
+  "name": "University of Ghana Sports Stadium",
+  "aliases": [
+   "UG Sports Stadium"
+  ],
+  "category": "sports",
+  "lat": 5.639029,
+  "lng": -0.180086,
+  "outline": [
+   [
+    5.639428,
+    -0.179405
+   ],
+   [
+    5.639558,
+    -0.179418
+   ],
+   [
+    5.639679,
+    -0.179449
+   ],
+   [
+    5.639797,
+    -0.179513
+   ],
+   [
+    5.639905,
+    -0.179607
+   ],
+   [
+    5.640008,
+    -0.179749
+   ],
+   [
+    5.640071,
+    -0.179898
+   ],
+   [
+    5.640102,
+    -0.180087
+   ],
+   [
+    5.640081,
+    -0.180273
+   ],
+   [
+    5.640011,
+    -0.180421
+   ],
+   [
+    5.639931,
+    -0.180545
+   ],
+   [
+    5.639837,
+    -0.180637
+   ],
+   [
+    5.639724,
+    -0.180703
+   ],
+   [
+    5.639603,
+    -0.180739
+   ],
+   [
+    5.639444,
+    -0.180762
+   ],
+   [
+    5.639314,
+    -0.180767
+   ],
+   [
+    5.638739,
+    -0.180771
+   ],
+   [
+    5.638628,
+    -0.180769
+   ],
+   [
+    5.638469,
+    -0.180746
+   ],
+   [
+    5.638347,
+    -0.180707
+   ],
+   [
+    5.638233,
+    -0.180644
+   ],
+   [
+    5.638137,
+    -0.180554
+   ],
+   [
+    5.638054,
+    -0.180431
+   ],
+   [
+    5.637982,
+    -0.180285
+   ],
+   [
+    5.637957,
+    -0.180099
+   ],
+   [
+    5.637984,
+    -0.17991
+   ],
+   [
+    5.638044,
+    -0.179759
+   ],
+   [
+    5.638144,
+    -0.179615
+   ],
+   [
+    5.63825,
+    -0.179519
+   ],
+   [
+    5.638367,
+    -0.179452
+   ],
+   [
+    5.638487,
+    -0.179419
+   ],
+   [
+    5.638618,
+    -0.179401
+   ],
+   [
+    5.63874,
+    -0.179403
+   ],
+   [
+    5.639315,
+    -0.1794
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "university-of-ghana-toyota-ghana-school-of-engineering-scien",
+  "name": "University of Ghana–Toyota Ghana School of Engineering Sciences Training Centre",
+  "aliases": [],
+  "category": "lecture",
+  "lat": 5.664627,
+  "lng": -0.194203,
+  "outline": [
+   [
+    5.664777,
+    -0.195198
+   ],
+   [
+    5.665523,
+    -0.193528
+   ],
+   [
+    5.664431,
+    -0.193233
+   ],
+   [
+    5.663755,
+    -0.194879
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "university-primary-roundabout",
+  "name": "University Primary Roundabout",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.643587,
+  "lng": -0.189373,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ups",
+  "name": "UPS",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.660702,
+  "lng": -0.17824,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "ups-2",
+  "name": "UPS",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.659093,
+  "lng": -0.178952,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "upsa-taxi-rank",
+  "name": "UPSA Taxi Rank",
+  "aliases": [],
+  "category": "transport",
+  "lat": 5.66019,
+  "lng": -0.177988,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "valco-trust-hostel-phase-1",
+  "name": "Valco Trust Hostel Phase 1",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.644756,
+  "lng": -0.186884,
+  "outline": [
+   [
+    5.644825,
+    -0.186524
+   ],
+   [
+    5.644678,
+    -0.186526
+   ],
+   [
+    5.644687,
+    -0.187243
+   ],
+   [
+    5.644834,
+    -0.187241
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "valco-trust-hostel-phase-2",
+  "name": "Valco Trust Hostel Phase 2",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.644214,
+  "lng": -0.186852,
+  "outline": [
+   [
+    5.644283,
+    -0.186493
+   ],
+   [
+    5.644136,
+    -0.186495
+   ],
+   [
+    5.644145,
+    -0.187211
+   ],
+   [
+    5.644292,
+    -0.18721
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "vice-chancellor-s-residence",
+  "name": "Vice Chancellor's Residence",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.649576,
+  "lng": -0.197091,
+  "outline": [
+   [
+    5.649749,
+    -0.197074
+   ],
+   [
+    5.649654,
+    -0.197211
+   ],
+   [
+    5.649625,
+    -0.197191
+   ],
+   [
+    5.649603,
+    -0.197223
+   ],
+   [
+    5.649468,
+    -0.197129
+   ],
+   [
+    5.649483,
+    -0.197108
+   ],
+   [
+    5.649435,
+    -0.197074
+   ],
+   [
+    5.649544,
+    -0.196917
+   ],
+   [
+    5.649598,
+    -0.196955
+   ],
+   [
+    5.649525,
+    -0.197061
+   ],
+   [
+    5.649632,
+    -0.197136
+   ],
+   [
+    5.6497,
+    -0.197039
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "vikings-hostel",
+  "name": "Vikings Hostel",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.644375,
+  "lng": -0.185684,
+  "outline": [
+   [
+    5.644646,
+    -0.185854
+   ],
+   [
+    5.644646,
+    -0.185691
+   ],
+   [
+    5.644421,
+    -0.185691
+   ],
+   [
+    5.644421,
+    -0.185396
+   ],
+   [
+    5.644271,
+    -0.185396
+   ],
+   [
+    5.644271,
+    -0.185552
+   ],
+   [
+    5.644199,
+    -0.185552
+   ],
+   [
+    5.644199,
+    -0.185691
+   ],
+   [
+    5.644175,
+    -0.185691
+   ],
+   [
+    5.644175,
+    -0.185854
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "volta-cafe",
+  "name": "Volta Café",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.651661,
+  "lng": -0.189454,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "volta-car-park",
+  "name": "Volta Car Park",
+  "aliases": [],
+  "category": "other",
+  "lat": 5.651225,
+  "lng": -0.188925,
+  "outline": [
+   [
+    5.651576,
+    -0.189048
+   ],
+   [
+    5.651576,
+    -0.188771
+   ],
+   [
+    5.651154,
+    -0.188771
+   ],
+   [
+    5.651154,
+    -0.18886
+   ],
+   [
+    5.650802,
+    -0.18886
+   ],
+   [
+    5.650802,
+    -0.189047
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "volta-hall-annex",
+  "name": "Volta Hall Annex",
+  "aliases": [],
+  "category": "hall",
+  "lat": 5.652365,
+  "lng": -0.189548,
+  "outline": [
+   [
+    5.652461,
+    -0.189852
+   ],
+   [
+    5.652578,
+    -0.189852
+   ],
+   [
+    5.652578,
+    -0.189297
+   ],
+   [
+    5.652153,
+    -0.189296
+   ],
+   [
+    5.652152,
+    -0.189853
+   ],
+   [
+    5.652264,
+    -0.189854
+   ],
+   [
+    5.652265,
+    -0.189714
+   ],
+   [
+    5.652462,
+    -0.189715
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "west-africa-centre-for-crop-improvement",
+  "name": "West Africa Centre for Crop Improvement",
+  "aliases": [
+   "WACCI"
+  ],
+  "category": "admin",
+  "lat": 5.649111,
+  "lng": -0.184131,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "west-african-centre-for-cell-biology-of-infectious-pathogens",
+  "name": "West African Centre for Cell Biology of Infectious Pathogens, WACCBIP",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.654767,
+  "lng": -0.189556,
+  "outline": [
+   [
+    5.655075,
+    -0.189353
+   ],
+   [
+    5.655075,
+    -0.189485
+   ],
+   [
+    5.655124,
+    -0.189485
+   ],
+   [
+    5.655124,
+    -0.189609
+   ],
+   [
+    5.655079,
+    -0.189609
+   ],
+   [
+    5.655078,
+    -0.189711
+   ],
+   [
+    5.654959,
+    -0.189711
+   ],
+   [
+    5.654959,
+    -0.189625
+   ],
+   [
+    5.654855,
+    -0.189625
+   ],
+   [
+    5.654855,
+    -0.189712
+   ],
+   [
+    5.654721,
+    -0.189711
+   ],
+   [
+    5.654722,
+    -0.189639
+   ],
+   [
+    5.654594,
+    -0.189638
+   ],
+   [
+    5.654594,
+    -0.189735
+   ],
+   [
+    5.654445,
+    -0.189735
+   ],
+   [
+    5.654446,
+    -0.189381
+   ],
+   [
+    5.654601,
+    -0.189382
+   ],
+   [
+    5.6546,
+    -0.189502
+   ],
+   [
+    5.654708,
+    -0.189502
+   ],
+   [
+    5.654708,
+    -0.189445
+   ],
+   [
+    5.65485,
+    -0.189445
+   ],
+   [
+    5.65485,
+    -0.189509
+   ],
+   [
+    5.654952,
+    -0.18951
+   ],
+   [
+    5.654952,
+    -0.189353
+   ]
+  ],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "wsloop",
+  "name": "WSLoop",
+  "aliases": [],
+  "category": "admin",
+  "lat": 5.657324,
+  "lng": -0.181862,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "zenith",
+  "name": "Zenith",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.651621,
+  "lng": -0.189188,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "zenith-bank",
+  "name": "Zenith Bank",
+  "aliases": [],
+  "category": "bank",
+  "lat": 5.646834,
+  "lng": -0.187503,
+  "outline": [],
+  "description": "",
+  "photo": null
+ },
+ {
+  "id": "zewnic",
+  "name": "Zewnic",
+  "aliases": [],
+  "category": "shop",
+  "lat": 5.641226,
+  "lng": -0.175073,
+  "outline": [],
+  "description": "",
+  "photo": null
+ }
+]

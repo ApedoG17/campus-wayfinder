@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "campus-wayfinder/places.schema.json",
+  "title": "Campus Wayfinder places.json",
+  "description": "data/places.json: every named building and place on UG Legon. Shape from the charter's shared contract: [{id, name, aliases, category, lat, lng, outline: [[lat,lng],…], description, photo}].",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "name", "aliases", "category", "lat", "lng", "outline", "description", "photo"],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "Stable kebab-case id, unique. Also the reference photo filename: data/photos/<id>.jpg"
+      },
+      "name": { "type": "string", "minLength": 1, "description": "Official display name, e.g. 'Balme Library'" },
+      "aliases": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Nicknames and alternative names, e.g. ['JQB', 'Jones Quartey Building']. May be empty."
+      },
+      "category": {
+        "type": "string",
+        "enum": ["hall", "lecture", "library", "admin", "eatery", "bank", "health", "transport", "gate", "religious", "sports", "shop", "other"],
+        "description": "Used by search (by category) and by the 3D view for block height (hall = 20 m; eatery/bank/shop/transport/gate = 8 m small amenities; everything else 12 m)."
+      },
+      "lat": { "type": "number", "minimum": -90, "maximum": 90, "description": "Centroid latitude (WGS84)" },
+      "lng": { "type": "number", "minimum": -180, "maximum": 180, "description": "Centroid longitude (WGS84)" },
+      "outline": {
+        "type": "array",
+        "description": "Building footprint as [[lat, lng], ...] with 3+ points (not closed; first point is not repeated), or [] if unknown.",
+        "items": {
+          "type": "array",
+          "prefixItems": [{ "type": "number" }, { "type": "number" }],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "description": {
+        "type": "string",
+        "description": "One-line description shown on the result card. Written by hand for the 15 key places; may be '' for others."
+      },
+      "photo": {
+        "type": ["string", "null"],
+        "description": "Reference photo path relative to the site root, e.g. 'data/photos/balme-library.jpg', or null if none."
+      }
+    }
+  }
+}
