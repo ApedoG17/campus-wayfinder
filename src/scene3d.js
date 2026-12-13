@@ -55,6 +55,37 @@ export function project(lat, lng, origin) {
   };
 }
 
+// Ribbon along a polyline of local points ({x, z} metres, z = -north). One quad
+// per segment (so sharp corners never collapse), u running along the cumulative
+// length so the dot texture repeats every 2.2 * width metres, v across the width.
+export function buildRibbon(pts, width) {
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  const hw = width / 2;
+  const period = 2.2 * width;
+  let cum = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.01) continue;
+    const nx = (-dz / len) * hw;
+    const nz = (dx / len) * hw;
+    const base = positions.length / 3;
+    positions.push(a.x + nx, 0, a.z + nz, a.x - nx, 0, a.z - nz, b.x + nx, 0, b.z + nz, b.x - nx, 0, b.z - nz);
+    const u0 = cum / period;
+    const u1 = (cum + len) / period;
+    uvs.push(u0, 1, u0, 0, u1, 1, u1, 0);
+    // Wound so the face points up (+y) for the x/z layout above.
+    indices.push(base, base + 2, base + 1, base + 2, base + 3, base + 1);
+    cum += len;
+  }
+  return { positions, uvs, indices, length: cum };
+}
+
 export function polygonArea(pts) {
   let a = 0;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -374,7 +405,14 @@ function makeRoute() {
   );
   mesh.renderOrder = 9;
   mesh.visible = false;
-  return { mesh, tex };
+  // Merged ribbon along state.route.points; shares the material (one draw call
+  // is visible at a time). Rebuilt only when the points, world or width change.
+  const ribbon = new THREE.Mesh(new THREE.BufferGeometry(), mesh.material);
+  ribbon.renderOrder = 9;
+  ribbon.position.y = 0.2;
+  ribbon.frustumCulled = false;
+  ribbon.visible = false;
+  return { mesh, tex, ribbon, built: { points: null, origin: null, width: 0 } };
 }
 
 function initRenderer() {
@@ -403,6 +441,7 @@ function initRenderer() {
   scene.add(user.mesh);
   const route = makeRoute();
   scene.add(route.mesh);
+  scene.add(route.ribbon);
 
   ctx = { renderer, labelRenderer, scene, camera, user, route, frame: { w: 1, h: 1, H: 1, V: 1 } };
 
@@ -903,6 +942,7 @@ function updateCamera(dt) {
     if (dirty) {
       user.mesh.visible = false;
       route.mesh.visible = false;
+      route.ribbon.visible = false;
       // No fix yet: look at the destination (or the campus centre) at an angle.
       if (dest) {
         placeCamera(dest.x, dest.z, 0, 380);
@@ -952,16 +992,42 @@ function updateCamera(dt) {
   user.mesh.scale.setScalar(k);
   user.mesh.geometry.setDrawRange(motion.headingKnown ? 0 : user.coneIndexCount, Infinity);
 
-  const span = dest ? Math.hypot(dest.x - sx, dest.z - sz) : 0;
-  const len = dest ? span - dest.reach : 0; // stop at the building, not its centre
-  if (dest && len > 1) {
-    const width = 1.3 * k;
-    route.mesh.visible = true;
-    route.mesh.position.set(sx, 0.2, sz);
-    route.mesh.rotation.y = Math.atan2(-(dest.z - sz), dest.x - sx);
-    route.mesh.scale.set(len, 1, width);
-    route.tex.repeat.x = len / (2.2 * width);
-  } else route.mesh.visible = false;
+  const width = 1.3 * k;
+  const rt = get().route;
+  const followRoute =
+    dest && rt && !rt.fallback && rt.destId === builtDestId && Array.isArray(rt.points) && rt.points.length > 1;
+  if (followRoute) {
+    const b = route.built;
+    const ratio = b.width ? width / b.width : 0;
+    if (b.points !== rt.points || b.origin !== world.origin || ratio < 0.8 || ratio > 1.25) {
+      const local = rt.points.map((p) => {
+        const q = project(p.lat, p.lng, world.origin);
+        return { x: q.x, z: -q.n };
+      });
+      const r = buildRibbon(local, width);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(r.positions, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(r.uvs, 2));
+      g.setIndex(r.indices);
+      route.ribbon.geometry.dispose();
+      route.ribbon.geometry = g;
+      route.built = { points: rt.points, origin: world.origin, width };
+    }
+    route.tex.repeat.x = 1;
+    route.mesh.visible = false;
+    route.ribbon.visible = route.ribbon.geometry.index?.count > 0;
+  } else {
+    route.ribbon.visible = false;
+    const span = dest ? Math.hypot(dest.x - sx, dest.z - sz) : 0;
+    const len = dest ? span - dest.reach : 0; // stop at the building, not its centre
+    if (dest && len > 1) {
+      route.mesh.visible = true;
+      route.mesh.position.set(sx, 0.2, sz);
+      route.mesh.rotation.y = Math.atan2(-(dest.z - sz), dest.x - sx);
+      route.mesh.scale.set(len, 1, width);
+      route.tex.repeat.x = len / (2.2 * width);
+    } else route.mesh.visible = false;
+  }
 
   placeDestLabel(sx, sz);
   updateLabels(sx, sz);
@@ -1057,6 +1123,7 @@ function init() {
       syncDestination();
       if (!Number.isFinite(state.user?.heading)) syncUser(state.user);
     }
+    if ('route' in patch) dirty = true;
     if ('current' in patch) {
       labelFocus = null;
       dirty = true;
