@@ -131,15 +131,27 @@ const WINDOW_MAX_OFF_M = 25; // windowed projection farther off than this: searc
 
 const geomCache = new WeakMap(); // route.points -> cumulative distances
 
-// Nearest point on segments overlapping [lo, hi] m along: { i, point, distM, alongM } or null.
+// Nearest point on the part of the route between lo and hi m along:
+// { i, point, distM, alongM } or null. Each segment's parameter is clamped to the
+// sub-range inside [lo, hi], so the result never lies outside the window.
 function project(pts, cum, pos, lo, hi) {
   let best = null;
   for (let i = 0; i < pts.length - 1; i++) {
     if (cum[i + 1] < lo || cum[i] > hi) continue;
+    const segLen = cum[i + 1] - cum[i];
     const s = nearestOnSegment(pos, pts[i], pts[i + 1]);
-    if (!best || s.distM < best.distM) {
-      best = { i, point: s.point, distM: s.distM, alongM: cum[i] + s.t * (cum[i + 1] - cum[i]) };
+    let { t, point, distM } = s;
+    if (segLen > 0) {
+      const tLo = Math.max(0, (lo - cum[i]) / segLen);
+      const tHi = Math.min(1, (hi - cum[i]) / segLen);
+      const tc = Math.max(tLo, Math.min(tHi, t));
+      if (tc !== t) {
+        t = tc;
+        point = interpolate(pts[i], pts[i + 1], t);
+        distM = distance(pos, point);
+      }
     }
+    if (!best || distM < best.distM) best = { i, point, distM, alongM: cum[i] + t * segLen };
   }
   return best;
 }

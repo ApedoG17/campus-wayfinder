@@ -491,3 +491,19 @@ test('R12: moves never merge into start or arrive', () => {
   const legs = legsXY([[0, -40], [0, 0], [10, 0], [10, 100], [20, 100]], 40);
   assert.deepEqual(legs.map((m) => m.kind), ['start', 'turn', 'turn', 'arrive']);
 });
+
+test('jitter near a hairpin: the window clamps within segments, no jump to the other leg', () => {
+  // prevAlongM 15 m into the return leg; the outbound segment overlaps the window only at its end.
+  for (const xy of [
+    [[0, 0], [200, 0], [200, 10], [0, 10]],
+    [[0, 0], [100, 0], [200, 0], [200, 10], [0, 10]],
+  ]) {
+    const r = routeOf(xy);
+    for (const prev of [215, 225, 235]) {
+      const p = progressOn(r, at(165, 4), prev);
+      near(p.alongM, 245, 0.5, `prev ${prev}: stays on the return leg`);
+      near(p.next.bearingDeg, 270, 1);
+      near(p.offM, 6, 0.5);
+    }
+  }
+});
