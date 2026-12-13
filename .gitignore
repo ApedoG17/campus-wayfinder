@@ -13,3 +13,6 @@ env.local
 *.docx
 *.pdf
 Campus Wayfinder mockup.html
+
+# Brainstorm mockups (local)
+.superpowers/
