@@ -46,7 +46,7 @@ Response 200: `{ "ok": true }`. The server logs one JSON line `{place_id, correc
 
 ```js
 state = {
-  user: { lat, lng, heading, accuracy },   // heading: degrees from north, or null
+  user: { lat, lng, heading, headingAccuracy, accuracy },   // heading: degrees from north, or null; headingAccuracy: 'good' | 'fair' | 'poor' | null (null whenever heading is null)
   current: null,       // place object: where the student is (set by B's flow)
   destination: null,   // place object: where they are going (set by B's search)
   candidates: [],      // place objects: top-3 pins when unsure (set by B, drawn by C)

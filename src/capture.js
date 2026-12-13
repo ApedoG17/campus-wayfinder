@@ -5,6 +5,7 @@
 // which flow.js turns into a POST /api/locate.
 
 import { get, set, subscribe } from './state.js';
+import { createHeadingFilter, classifyAccuracy } from './heading.js';
 
 const MAX_EDGE = 1024;
 const JPEG_QUALITY = 0.7;
@@ -147,16 +148,18 @@ let compassWorking = false;
 let compassWaiting = false;
 let lastHeadingSet = 0;
 let lastHeading = null;
+const headingFilter = createHeadingFilter({});
 
 function screenAngle() {
   const a = (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
   return Number(a) || 0;
 }
 
-function writeHeading(h) {
-  if (h == null || Number.isNaN(h)) return;
-  h = (((h + screenAngle()) % 360) + 360) % 360;
+function writeHeading(raw, iosAccuracy) {
+  if (raw == null || Number.isNaN(raw)) return;
   const now = Date.now();
+  const smoothed = headingFilter.push(raw, now);
+  const h = (((smoothed + screenAngle()) % 360) + 360) % 360;
   // Throttle: every state.set notifies every module (map, 3D, arrow).
   const delta = lastHeading == null ? 360 : Math.abs(((h - lastHeading + 540) % 360) - 180);
   if (now - lastHeadingSet < 150 && delta < 10) return;
@@ -167,11 +170,12 @@ function writeHeading(h) {
     compassWorking = true;
     compassWaiting = false;
   }
-  set({ user: { ...get().user, heading: Math.round(h) } });
+  const headingAccuracy = classifyAccuracy({ iosAccuracy, spreadDeg: headingFilter.spreadDeg() });
+  set({ user: { ...get().user, heading: Math.round(h), headingAccuracy } });
 }
 
 function onIOSOrientation(e) {
-  if (typeof e.webkitCompassHeading === 'number') writeHeading(e.webkitCompassHeading);
+  if (typeof e.webkitCompassHeading === 'number') writeHeading(e.webkitCompassHeading, e.webkitCompassAccuracy);
 }
 
 function onAbsoluteOrientation(e) {
@@ -241,7 +245,7 @@ function checkCompassArrives(fromTap) {
       renderCompassButton();
       return; // someone else (e.g. the simulated walk) owns heading right now
     }
-    set({ user: { ...get().user, heading: null } });
+    set({ user: { ...get().user, heading: null, headingAccuracy: null } });
     renderCompassButton();
     if (fromTap) {
       showCaptureStatus(
@@ -273,7 +277,7 @@ async function enableCompass() {
     }
     if (result !== 'granted') {
       compassWaiting = false;
-      set({ user: { ...get().user, heading: null } });
+      set({ user: { ...get().user, heading: null, headingAccuracy: null } });
       renderCompassButton();
       showCaptureStatus(
         'Compass access was not allowed. To turn it on, close and reopen this page, then tap "Enable compass" and choose Allow.',
