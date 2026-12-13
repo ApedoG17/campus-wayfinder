@@ -555,7 +555,7 @@ function renderGuide(force = false) {
     // nomatch
     content = [
       pin,
-      el('p', { class: 'banner-text', text: `This does not look like ${shortName(dest)} yet. Keep following the arrow.` }),
+      el('p', { class: 'banner-text', text: `This does not look like ${shortName(dest)} yet. Keep following the path.` }),
       el(
         'div',
         { class: 'banner-actions' },
