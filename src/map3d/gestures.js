@@ -2,6 +2,7 @@
 // The pure maths (two-point state, pinch/twist/tilt diff, twist gate, wheel
 // factor) is exported for Node tests; attachGestures is a thin DOM binder that
 // only routes events through it. No DOM access happens at import time.
+// The element passed to attachGestures must have `touch-action: none` (set by the integrator).
 //
 // Callback conventions (screen px, y down; the caller maps them to the rig):
 //   pan(dx, dy)          finger/mouse moved by (dx, dy) px
@@ -9,13 +10,16 @@
 //                        anchored at (cx, cy) px relative to el
 //   rotate(deg)          twist / horizontal orbit; positive = clockwise on screen
 //   tilt(deg)            positive = fingers / mouse moved down the screen
-//   start()              once per gesture, before the first other callback
+//   start()              once per gesture, just before its first pan/zoom/
+//                        rotate/tilt; a tap or long-press with no movement
+//                        never calls it
 
 export const TILT_DEG_PER_PX = 0.25;
 export const ORBIT_DEG_PER_PX = 0.3;
 const WHEEL_BASE = 1.0015;
 const TILT_MAX_TWIST = 5; // degrees: a twist this large is not a tilt
 const TWIST_THRESHOLD = 8; // degrees of accumulated twist before rotating starts
+export const TAP_SLOP_PX = 6; // a pointer must move this far before a gesture is live
 const WHEEL_IDLE_MS = 250; // a wheel burst ends after this much quiet
 const LINE_PX = 16;
 const PAGE_PX = 800;
@@ -88,20 +92,60 @@ export function wheelFactor(deltaY, deltaMode = 0) {
   return Math.pow(WHEEL_BASE, px);
 }
 
+// One gesture's lifecycle. begin() opens a gesture (pointer down / wheel)
+// without announcing it; emit() is called just before every real callback and
+// fires onStart once per gesture, so a tap that never moves fires nothing.
+// begin() returns true when it opened a new gesture. live(from, to) says
+// whether a pointer move counts: always once started, otherwise only beyond
+// TAP_SLOP_PX from where the pointer went down (so tap jitter is ignored).
+export function createGestureSession(onStart, slopPx = TAP_SLOP_PX) {
+  let open = false;
+  let started = false;
+  return {
+    begin() {
+      if (open) return false;
+      open = true;
+      started = false;
+      return true;
+    },
+    emit() {
+      if (!open) {
+        open = true;
+        started = false;
+      }
+      if (started) return;
+      started = true;
+      onStart();
+    },
+    live(from, to) {
+      return started || Math.hypot(to.x - from.x, to.y - from.y) > slopPx;
+    },
+    end() {
+      open = false;
+      started = false;
+    },
+  };
+}
+
 // ---- DOM binder ------------------------------------------------------------
 
 export function attachGestures(el, handlers) {
   const noop = () => {};
-  const pan = handlers.pan || noop;
-  const zoom = handlers.zoom || noop;
-  const rotate = handlers.rotate || noop;
-  const tilt = handlers.tilt || noop;
-  const start = handlers.start || noop;
+  const session = createGestureSession(handlers.start || noop);
+  // every real callback announces the gesture first (start() at most once)
+  const announced = (fn) => (...args) => {
+    session.emit();
+    (fn || noop)(...args);
+  };
+  const pan = announced(handlers.pan);
+  const zoom = announced(handlers.zoom);
+  const rotate = announced(handlers.rotate);
+  const tilt = announced(handlers.tilt);
 
-  const pointers = new Map(); // pointerId -> { x, y } relative to el
+  const pointers = new Map(); // pointerId -> { x, y } relative to el (last emitted)
+  const downAt = new Map(); // pointerId -> { x, y } where it went down
   let orbit = false; // mouse right-drag or Ctrl/Cmd + left-drag
   let pair = null; // last twoPointState while two pointers are down
-  let active = false;
   let wheelTimer = null;
   const gate = createTwistGate();
 
@@ -110,13 +154,10 @@ export function attachGestures(el, handlers) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   const begin = () => {
-    if (active) return;
-    active = true;
-    gate.reset();
-    start();
+    if (session.begin()) gate.reset();
   };
   const maybeEnd = () => {
-    if (pointers.size === 0 && wheelTimer === null) active = false;
+    if (pointers.size === 0 && wheelTimer === null) session.end();
   };
   const firstTwo = () => {
     const it = pointers.values();
@@ -130,7 +171,9 @@ export function attachGestures(el, handlers) {
       orbit = isOrbit;
     }
     begin();
-    pointers.set(e.pointerId, local(e));
+    const at = local(e);
+    pointers.set(e.pointerId, at);
+    downAt.set(e.pointerId, at);
     try {
       el.setPointerCapture(e.pointerId);
     } catch {
@@ -144,6 +187,9 @@ export function attachGestures(el, handlers) {
     const last = pointers.get(e.pointerId);
     if (!last) return;
     const p = local(e);
+    // Not a gesture yet while within tap slop; `last` is kept so the first
+    // live move includes the distance swallowed here.
+    if (!session.live(downAt.get(e.pointerId), p)) return;
     pointers.set(e.pointerId, p);
     const dx = p.x - last.x;
     const dy = p.y - last.y;
@@ -170,6 +216,7 @@ export function attachGestures(el, handlers) {
   }
 
   function onUp(e) {
+    downAt.delete(e.pointerId);
     if (!pointers.delete(e.pointerId)) return;
     pair = pointers.size === 2 ? firstTwo() : null;
     if (pointers.size === 0) orbit = false;
@@ -209,6 +256,7 @@ export function attachGestures(el, handlers) {
     if (wheelTimer !== null) clearTimeout(wheelTimer);
     wheelTimer = null;
     pointers.clear();
-    active = false;
+    downAt.clear();
+    session.end();
   };
 }

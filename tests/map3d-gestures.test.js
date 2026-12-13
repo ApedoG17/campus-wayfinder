@@ -110,3 +110,40 @@ test('diffTwoPoint: a mostly sideways diagonal two-finger drag pans instead of t
   assert.equal(d.tiltDeg, 0);
   assert.ok(near(d.panDx, 60) && near(d.panDy, 40));
 });
+
+test('createGestureSession: a tap (down, no live move, up) never calls start', async () => {
+  const { createGestureSession, TAP_SLOP_PX } = await import('../src/map3d/gestures.js');
+  let starts = 0;
+  const s = createGestureSession(() => starts++);
+  // tap: pointer down, a couple of jittery moves inside the slop, pointer up
+  assert.equal(s.begin(), true);
+  assert.equal(s.live({ x: 10, y: 10 }, { x: 12, y: 11 }), false);
+  assert.equal(s.live({ x: 10, y: 10 }, { x: 10 + TAP_SLOP_PX, y: 10 }), false);
+  s.end();
+  assert.equal(starts, 0);
+  // long-press: down, nothing, up
+  s.begin();
+  s.end();
+  assert.equal(starts, 0);
+});
+
+test('createGestureSession: start fires once, just before the first real callback of each gesture', async () => {
+  const { createGestureSession } = await import('../src/map3d/gestures.js');
+  const log = [];
+  const s = createGestureSession(() => log.push('start'));
+  s.begin();
+  assert.equal(s.begin(), false); // second finger joins the same gesture
+  assert.equal(s.live({ x: 0, y: 0 }, { x: 0, y: 7 }), true); // beyond slop
+  s.emit();
+  log.push('pan');
+  s.emit();
+  log.push('zoom');
+  assert.deepEqual(log, ['start', 'pan', 'zoom']);
+  assert.equal(s.live({ x: 0, y: 0 }, { x: 0, y: 1 }), true); // once started every move counts
+  s.end();
+  // next gesture announces again; a wheel emits without an explicit begin
+  s.emit();
+  log.push('wheel-zoom');
+  s.emit();
+  assert.deepEqual(log, ['start', 'pan', 'zoom', 'start', 'wheel-zoom']);
+});
