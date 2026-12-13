@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fromLocal } from '../src/geo.js';
-import { createTravelTracker } from '../src/guide.js';
+import { createTravelTracker, arrivalWords } from '../src/guide.js';
 
 const origin = { lat: 5.6524, lng: -0.187 };
 const at = (x, y) => fromLocal({ x, y }, origin);
@@ -54,4 +54,25 @@ test('reset clears the course and the anchor', () => {
   assert.equal(tr.course, null);
   assert.equal(tr.update(at(10, 0)), null, 'first fix after reset only sets the anchor');
   assert.ok(tr.update(at(15, 0)) !== null);
+});
+
+test('arrivalWords: a short last bit keeps "is ahead"', () => {
+  assert.deepEqual(arrivalWords({ name: 'JQB', metres: 120, lastBitM: 25, compassOn: true, pt: 'north' }),
+    { metres: 120, dir: 'JQB is ahead' });
+  assert.deepEqual(arrivalWords({ name: 'JQB', metres: 120, lastBitM: 0, compassOn: false, pt: 'north' }),
+    { metres: 120, dir: 'Head north to JQB' });
+});
+
+test('arrivalWords: a last bit over 40 m is "no mapped path", counted to where the path ends', () => {
+  assert.deepEqual(arrivalWords({ name: 'Labs', metres: 200, lastBitM: 76, compassOn: true, pt: 'east' }),
+    { metres: 124, dir: 'then head straight to Labs (no mapped path)' });
+  assert.deepEqual(arrivalWords({ name: 'Labs', metres: 200, lastBitM: 76, compassOn: false, pt: 'east' }),
+    { metres: 124, dir: 'head east, then head straight to Labs (no mapped path)' });
+});
+
+test('arrivalWords: on the unmapped last bit itself', () => {
+  assert.deepEqual(arrivalWords({ name: 'Labs', metres: 50, lastBitM: 76, compassOn: true, pt: 'east' }),
+    { metres: 50, dir: 'Head straight to Labs (no mapped path)' });
+  assert.deepEqual(arrivalWords({ name: 'Labs', metres: 50, lastBitM: 76, compassOn: false, pt: 'east' }),
+    { metres: 50, dir: 'Head east straight to Labs (no mapped path)' });
 });

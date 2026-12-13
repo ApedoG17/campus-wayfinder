@@ -98,3 +98,25 @@ test('ticks: 24 lines, majors every 90 degrees', () => {
   assert.equal(t.filter((k) => k.major).length, 4);
   assertNoNaN(t, 'ticks');
 });
+
+test('dashFromM: the path splits into a solid and a dashed part at that distance', () => {
+  // route: 30 m east, then 40 m north; the last bit (dashed) starts 30 m along.
+  const g = dialGeometry({ ahead: route, user, upDeg: 90, size: 156, dashFromM: 30 });
+  const solid = points(g.solidD), dash = points(g.dashD), all = points(g.pathD);
+  assert.deepEqual(solid[0], all[0]);
+  assert.deepEqual(solid.at(-1), all[1], 'solid ends at the corner');
+  assert.deepEqual(dash[0], all[1], 'dash starts at the corner');
+  assert.deepEqual(dash.at(-1), all.at(-1), 'dash ends at the path end');
+  assertNoNaN(g);
+});
+
+test('dashFromM: 0 dashes everything, null or beyond 60 m dashes nothing', () => {
+  const on = dialGeometry({ ahead: route, user, upDeg: 90, size: 156, dashFromM: 0 });
+  assert.equal(on.solidD, '');
+  assert.equal(on.dashD, on.pathD);
+  for (const dashFromM of [null, undefined, 75]) {
+    const g = dialGeometry({ ahead: route, user, upDeg: 90, size: 156, dashFromM });
+    assert.equal(g.solidD, g.pathD);
+    assert.equal(g.dashD, '');
+  }
+});

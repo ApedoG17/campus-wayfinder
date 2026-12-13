@@ -9,6 +9,9 @@
 import { toLocal } from './geo.js';
 
 export const DIAL_AHEAD_M = 60;
+// A straight last bit (path to building) longer than this has no mapped path and is
+// drawn dashed (ruling R18; same rule in map.js).
+export const UNMAPPED_LAST_BIT_M = 40;
 const MARKER_DROP = 0.32; // student marker: c + 0.32·r
 const RING_INSET = 10;    // outer ring radius = size/2 - 10
 const PATH_INSET = 18;    // inner (path) radius = ring - 18
@@ -63,16 +66,39 @@ function truncate(local, maxM) {
   return out;
 }
 
+// Split a local polyline at `m` metres along: [before, after], sharing the split point.
+function splitAt(local, m) {
+  if (!(m > 0)) return [[], local];
+  let acc = 0;
+  for (let i = 1; i < local.length; i++) {
+    const a = local[i - 1];
+    const b = local[i];
+    const seg = Math.hypot(b.x - a.x, b.y - a.y);
+    if (acc + seg > m) {
+      const t = seg > 0 ? (m - acc) / seg : 0;
+      const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      return [[...local.slice(0, i), p], [p, ...local.slice(i)]];
+    }
+    acc += seg;
+  }
+  return [local, []];
+}
+
 /**
- * @param {{ ahead: {lat,lng}[], user: {lat,lng}, upDeg: number|null, size?: number }} o
+ * @param {{ ahead: {lat,lng}[], user: {lat,lng}, upDeg: number|null, size?: number,
+ *   dashFromM?: number|null }} o
  *   ahead: the route ahead (route.progress.ahead), or one point (e.g. the destination)
  *   for a straight segment from the student toward it.
- * @returns {{ pathD: string, tip: {x,y,angleDeg}, ringRotationDeg: number,
- *   cardinals: {label,x,y}[], user: {x,y} }}
+ *   dashFromM: metres along `ahead` where an unmapped last bit starts (0: already on it;
+ *   null: none). The part from there on is returned as dashD.
+ * @returns {{ pathD: string, solidD: string, dashD: string, tip: {x,y,angleDeg},
+ *   ringRotationDeg: number, cardinals: {label,x,y}[], user: {x,y} }}
+ *   pathD: the whole path (for the casing); solidD + dashD: its solid and dashed parts
+ *   (solidD = pathD and dashD = '' without dashFromM).
  *   tip.angleDeg: screen direction of the path end, clockwise from up (-180..180).
  *   cardinals: label centres (text stays upright; set x/y, not a rotation).
  */
-export function dialGeometry({ ahead, user, upDeg, size = 156 }) {
+export function dialGeometry({ ahead, user, upDeg, size = 156, dashFromM = null }) {
   const { c, ring, r } = dialRadii(size);
   const up = Number.isFinite(upDeg) ? upDeg : 0;
   const th = rad(up);
@@ -90,11 +116,20 @@ export function dialGeometry({ ahead, user, upDeg, size = 156 }) {
   local = truncate(local, DIAL_AHEAD_M);
 
   // Rotate by -up so the up direction points to the top, then flip y for the screen.
-  const screen = local.map(({ x, y }) => ({
+  const toScreen = ({ x, y }) => ({
     x: fix(ox + (x * cos - y * sin) * scale),
     y: fix(oy - (x * sin + y * cos) * scale),
-  }));
-  const pathD = screen.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ');
+  });
+  const screen = local.map(toScreen);
+  const d = (pts) => (pts.length >= 2 ? pts.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ') : '');
+  const pathD = d(screen);
+  let solidD = pathD;
+  let dashD = '';
+  if (Number.isFinite(dashFromM) && dashFromM < DIAL_AHEAD_M) {
+    const [before, after] = splitAt(local, dashFromM);
+    solidD = d(before.map(toScreen));
+    dashD = d(after.map(toScreen));
+  }
 
   // Tip direction from the last segment with any length.
   const end = screen[screen.length - 1];
@@ -117,6 +152,8 @@ export function dialGeometry({ ahead, user, upDeg, size = 156 }) {
 
   return {
     pathD,
+    solidD,
+    dashD,
     tip: { x: end.x, y: end.y, angleDeg },
     ringRotationDeg: fix(-up),
     cardinals,

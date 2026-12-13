@@ -8,7 +8,7 @@
 
 import { get, subscribe } from './state.js';
 import { distance, bearing, relativeAngle } from './geo.js';
-import { dialGeometry, dialRadii, dialTicks } from './dial.js';
+import { dialGeometry, dialRadii, dialTicks, UNMAPPED_LAST_BIT_M } from './dial.js';
 
 const MIN_TRAVEL_M = 3;     // fixes closer than this are GPS jitter, not travel
 const FREEZE_BELOW_M = 3;   // bearing is meaningless when standing on the target
@@ -94,6 +94,21 @@ export function createTravelTracker(minMetres = MIN_TRAVEL_M, { now = Date.now, 
   };
 }
 
+// Words for the final approach (next move 'arrive'). metres: to the building. With an
+// unmapped last bit over UNMAPPED_LAST_BIT_M (ruling R18), the move is where the mapped
+// path ends: { metres to there, "then head straight to X (no mapped path)" }; once on
+// the last bit, "Head straight to X (no mapped path)". pt: compass point of the route.
+export function arrivalWords({ name, metres, lastBitM, compassOn, pt }) {
+  const unmapped = Number.isFinite(lastBitM) && lastBitM > UNMAPPED_LAST_BIT_M;
+  if (!unmapped) return { metres, dir: compassOn ? `${name} is ahead` : `Head ${pt} to ${name}` };
+  const straight = `head straight to ${name} (no mapped path)`;
+  if (metres > lastBitM + 1) {
+    return { metres: metres - lastBitM, dir: compassOn ? `then ${straight}` : `head ${pt}, then ${straight}` };
+  }
+  const onIt = `straight to ${name} (no mapped path)`;
+  return { metres, dir: compassOn ? `Head ${onIt}` : `Head ${pt} ${onIt}` };
+}
+
 // Badge per compass state (spec §6): label, and whether a tap does something.
 const BADGES = {
   ok: { text: 'Compass ok', action: false },
@@ -117,7 +132,8 @@ const CSS = `
 #arrow .cw-dial{flex:0 0 auto;width:${DIAL_PX}px;height:${DIAL_PX}px;border-radius:50%;background:#FFFFFF;
   box-shadow:inset 0 0 0 1px var(--line,#E2E6EC)}
 #arrow .cw-dial svg{display:block;width:100%;height:100%}
-#arrow .cw-dial-cp{font:700 12px Inter,system-ui,sans-serif;fill:#94A0B2;text-anchor:middle;dominant-baseline:central}
+#arrow .cw-dial-cp{font:700 12px Inter,system-ui,sans-serif;fill:#94A0B2;text-anchor:middle;dominant-baseline:central;
+  paint-order:stroke;stroke:#FFFFFF;stroke-width:3px;stroke-linejoin:round}
 #arrow .cw-dial-cp.cw-dial-n{fill:#E5484D}
 #arrow .cw-guide-info{min-width:0;flex:1 1 auto}
 #arrow .cw-guide-badge{position:relative;display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:5px 10px;
@@ -155,12 +171,13 @@ function dialSvg(size, clipId) {
     <defs><clipPath id="${clipId}"><circle cx="${c}" cy="${c}" r="${ring - 2}"/></clipPath></defs>
     <circle cx="${c}" cy="${c}" r="${ring}" fill="#F4F6F9"/>
     <g class="cw-dial-ring">${ticks}</g>
-    ${cps}
     <g class="cw-dial-route" clip-path="url(#${clipId})">
       <path class="cw-dial-casing" d="" fill="none" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
       <path class="cw-dial-path" d="" fill="none" stroke="var(--accent,#3B5BFD)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="cw-dial-dash" d="" fill="none" stroke="var(--accent,#3B5BFD)" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 13"/>
       <g class="cw-dial-tip" transform=""><path d="M0 -10 9 4 -9 4Z" fill="var(--accent,#3B5BFD)"/></g>
     </g>
+    ${cps}
     <g transform="translate(${user.x} ${user.y})"><circle r="11" fill="#FFFFFF"/><path d="M0 -8 7 7 0 3.5 -7 7Z" fill="var(--ink,#0F172A)"/></g>
   </svg>`;
 }
@@ -201,6 +218,7 @@ function init() {
   const ringEl = q('.cw-dial-ring');
   const casingEl = q('.cw-dial-casing');
   const pathEl = q('.cw-dial-path');
+  const dashEl = q('.cw-dial-dash');
   const tipEl = q('.cw-dial-tip');
   const routeEl = q('.cw-dial-route');
   const cpEls = Object.fromEntries([...card.querySelectorAll('[data-cp]')].map((t) => [t.dataset.cp, t]));
@@ -243,7 +261,7 @@ function init() {
   }
 
   // ---- dial: animated toward targetUp along the shortest way round
-  let dialInput = { ahead: [], user: null };
+  let dialInput = { ahead: [], user: null, dashFromM: null };
   let targetUp = 0;   // accumulated degrees (may leave 0..360)
   let shownUp = null; // accumulated degrees currently drawn
   let dialRaf = 0;
@@ -256,7 +274,8 @@ function init() {
       attr(`cpx${k.label}`, cpEls[k.label], 'x', String(k.x));
       attr(`cpy${k.label}`, cpEls[k.label], 'y', String(k.y));
     }
-    attr('pathD', pathEl, 'd', g.pathD);
+    attr('pathD', pathEl, 'd', g.solidD);
+    attr('dashD', dashEl, 'd', g.dashD);
     attr('casingD', casingEl, 'd', g.pathD);
     attr('tip', tipEl, 'transform', `translate(${g.tip.x} ${g.tip.y}) rotate(${g.tip.angleDeg})`);
     const empty = g.tip.x === g.user.x && g.tip.y === g.user.y;
@@ -273,8 +292,8 @@ function init() {
     if (shownUp !== targetUp) dialRaf = requestAnimationFrame(stepDial);
   }
 
-  function updateDial(ahead, user, up) {
-    dialInput = { ahead, user };
+  function updateDial(ahead, user, up, dashFromM = null) {
+    dialInput = { ahead, user, dashFromM };
     targetUp = shortestRotation(shownUp, up);
     if (!dialRaf) stepDial();
   }
@@ -313,13 +332,21 @@ function init() {
     const prog = real && real.progress && real.progress.next ? real.progress : null;
 
     let metres, dir, aria, ahead, metaB, metaR;
+    let dashFromM = null;
     if (prog) {
       const next = prog.next;
       metres = next.metres;
       const pt = pointName(Number.isFinite(next.bearingDeg) ? next.bearingDeg : bearing(u, d));
-      if (next.kind === 'arrive') dir = compass !== null ? `${name} is ahead` : `Head ${pt} to ${name}`;
-      else if (next.kind === 'start') dir = compass !== null ? 'Walk to the path' : `Head ${pt} to the path`;
-      else dir = compass !== null ? `then ${next.text}` : `head ${pt}, then ${next.text}`;
+      if (real.lastBitM > UNMAPPED_LAST_BIT_M && Number.isFinite(prog.remainingM)) {
+        dashFromM = Math.max(0, prog.remainingM - real.lastBitM); // where the dashed last bit starts
+      }
+      if (next.kind === 'arrive') {
+        ({ metres, dir } = arrivalWords({ name, metres, lastBitM: real.lastBitM, compassOn: compass !== null, pt }));
+      } else if (next.kind === 'start') {
+        dir = compass !== null ? 'Walk to the path' : `Head ${pt} to the path`;
+      } else {
+        dir = compass !== null ? `then ${next.text}` : `head ${pt}, then ${next.text}`;
+      }
       aria = `Path ahead: ${formatDistance(metres)}, ${dir}`;
       ahead = Array.isArray(prog.ahead) && prog.ahead.length >= 2 ? prog.ahead : [d];
       metaB = formatDistance(prog.remainingM);
@@ -352,7 +379,7 @@ function init() {
     put('metaB', metaBoldEl, metaB);
     put('metaR', metaRestEl, metaR);
     attr('aria', dialEl, 'aria-label', aria);
-    updateDial(ahead, u, up);
+    updateDial(ahead, u, up, dashFromM);
   }
 
   function schedule() {
