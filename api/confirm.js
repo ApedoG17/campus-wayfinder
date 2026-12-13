@@ -119,15 +119,10 @@ async function askClaude(content) {
     }, CLAUDE_TIMEOUT_MS);
   });
   try {
-    const request = client.beta.messages.create(
+    const request = client.messages.create(
       {
         model: MODEL,
         max_tokens: 256,
-        // Server-side fallback model if Sonnet declines on policy grounds.
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        thinking: { type: 'between_tools' },
-        output_config: { effort: 'low' },
         system: SYSTEM_PROMPT,
         messages: [{ role: 'user', content }],
       },
