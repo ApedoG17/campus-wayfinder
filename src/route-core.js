@@ -1,5 +1,7 @@
 // Pure routing logic for walking routes. Must stay DOM-free (imported by Node tests and scripts/).
-import { distance, nearestOnSegment, distanceToPlace } from './geo.js';
+import {
+  distance, bearing, relativeAngle, interpolate, toLocal, nearestOnSegment, distanceToPlace,
+} from './geo.js';
 
 // Cost multiplier per metre, by path class.
 export const COST = { footway: 1, steps: 1.2, minor: 1.15, track: 1.2, tertiary: 1.4, secondary: 1.6 };
@@ -12,14 +14,190 @@ const DUP_M = 0.5; // consecutive points closer than this are merged
 const ENTRANCE_SLACK_M = 30; // keep destination candidates up to this much farther than the nearest
 const ENTRANCE_DEDUP_M = 2; // candidates on the same edge closer than this are one
 
-// Douglas–Peucker simplification. Stub until Task 4: returns the points unchanged.
-export function simplify(points, tolM = 8) { // eslint-disable-line no-unused-vars
-  return points;
+// Douglas–Peucker simplification in local metres. Always keeps the first and last
+// point; returns the kept input points themselves (no new coordinates).
+export function simplify(points, tolM = 8) {
+  if (!Array.isArray(points) || points.length <= 2) return Array.isArray(points) ? points.slice() : [];
+  const origin = points[0];
+  const xy = points.map((p) => toLocal(p, origin));
+  const keep = new Uint8Array(points.length);
+  keep[0] = keep[points.length - 1] = 1;
+  const stack = [[0, points.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    let worst = -1, worstD = tolM;
+    for (let i = a + 1; i < b; i++) {
+      const d = segDist(xy[i], xy[a], xy[b]);
+      if (d > worstD) { worstD = d; worst = i; }
+    }
+    if (worst >= 0) {
+      keep[worst] = 1;
+      stack.push([a, worst], [worst, b]);
+    }
+  }
+  return points.filter((_, i) => keep[i]);
 }
 
-// Moves derived from the simplified route. Stub until Task 4.
-export function legsOf(simplified, firstBitM) { // eslint-disable-line no-unused-vars
-  return [];
+// Distance from p to segment a-b, all in local metres (zero-length segment: to a).
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+const START_MIN_M = 15; // "walk to the path" only when the first bit is longer
+const TURN_MIN_DEG = 30, BEAR_MAX_DEG = 60, TURN_MAX_DEG = 150;
+const SAME_M = 0.5; // vertices closer than this are one, for headings
+
+// Cumulative distance at each point.
+function cumulative(points) {
+  const cum = [0];
+  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + distance(points[i - 1], points[i]));
+  return cum;
+}
+
+// Distance along `full` of each simplified vertex (simplified is a subsequence of full),
+// or null if a vertex is not found in order.
+function alongFull(simplified, full) {
+  const cum = cumulative(full);
+  const out = [];
+  let j = 0;
+  for (const p of simplified) {
+    while (j < full.length && (full[j].lat !== p.lat || full[j].lng !== p.lng)) j++;
+    if (j === full.length) return null;
+    out.push(cum[j]);
+  }
+  return { along: out, total: cum.at(-1) };
+}
+
+// Moves derived from the simplified route. atM is the distance along the full route
+// (`full`, the route's points; defaults to the simplified line itself).
+export function legsOf(simplified, firstBitM, full = simplified) {
+  if (!Array.isArray(simplified) || !simplified.length) return [];
+  let mapped = Array.isArray(full) && full.length ? alongFull(simplified, full) : null;
+  if (!mapped) {
+    const cum = cumulative(simplified);
+    mapped = { along: cum, total: cum.at(-1) };
+  }
+  const { along, total } = mapped;
+  const moves = [];
+  const hasStart = Number.isFinite(firstBitM) && firstBitM > START_MIN_M;
+  if (hasStart) moves.push({ atM: firstBitM, kind: 'start', side: null, text: 'walk to the path' });
+
+  // Vertices for headings, with near-duplicates merged.
+  const vs = [];
+  simplified.forEach((p, i) => {
+    if (!vs.length || distance(vs.at(-1).p, p) >= SAME_M) vs.push({ p, atM: along[i] });
+  });
+  for (let i = 1; i < vs.length - 1; i++) {
+    const inB = bearing(vs[i - 1].p, vs[i].p);
+    const outB = bearing(vs[i].p, vs[i + 1].p);
+    const d = relativeAngle(outB, inB); // negative = left
+    const a = Math.abs(d);
+    if (!(a > TURN_MIN_DEG)) continue;
+    // The turn onto the path is part of "walk to the path".
+    if (hasStart && vs[i].atM <= firstBitM + 1) continue;
+    const side = d < 0 ? 'left' : 'right';
+    if (a <= BEAR_MAX_DEG) moves.push({ atM: vs[i].atM, kind: 'bear', side, text: 'bear ' + side });
+    else if (a <= TURN_MAX_DEG) moves.push({ atM: vs[i].atM, kind: 'turn', side, text: 'turn ' + side });
+    else moves.push({ atM: vs[i].atM, kind: 'around', side: null, text: 'turn around' });
+  }
+  moves.push({ atM: total, kind: 'arrive', side: null, text: 'arrive' });
+  return moves;
+}
+
+const AHEAD_M = 60; // route shown ahead of the student (the dial)
+const WINDOW_BACK_M = 30, WINDOW_FWD_M = 80; // projection window around prevAlongM
+const WINDOW_MAX_OFF_M = 25; // windowed projection farther off than this: search everything
+
+const geomCache = new WeakMap(); // route.points -> cumulative distances
+
+// Nearest point on segments overlapping [lo, hi] m along: { i, point, distM, alongM } or null.
+function project(pts, cum, pos, lo, hi) {
+  let best = null;
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (cum[i + 1] < lo || cum[i] > hi) continue;
+    const s = nearestOnSegment(pos, pts[i], pts[i + 1]);
+    if (!best || s.distM < best.distM) {
+      best = { i, point: s.point, distM: s.distM, alongM: cum[i] + s.t * (cum[i + 1] - cum[i]) };
+    }
+  }
+  return best;
+}
+
+// Bearing of the route at segment i, skipping zero-length segments (0 if all are).
+function bearingAt(pts, cum, i) {
+  for (let j = i; j < pts.length - 1; j++) if (cum[j + 1] - cum[j] > 0.01) return bearing(pts[j], pts[j + 1]);
+  for (let j = i - 1; j >= 0; j--) if (cum[j + 1] - cum[j] > 0.01) return bearing(pts[j], pts[j + 1]);
+  return 0;
+}
+
+// Where the student is on the route. Never throws; null when route or pos is unusable.
+// With prevAlongM, projects only onto the part of the route near it (so a position
+// between two close legs stays on the leg the student was on), unless that is more
+// than WINDOW_MAX_OFF_M off.
+export function progressOn(route, pos, prevAlongM = null) {
+  try {
+    if (!route || !Array.isArray(route.points) || !route.points.length || !validPoint(pos)) return null;
+    let pts = route.points;
+    if (!pts.every(validPoint)) return null;
+    if (pts.length === 1) pts = [pts[0], pts[0]];
+    let cum = geomCache.get(route.points);
+    if (!cum || cum.length !== pts.length) {
+      cum = cumulative(pts);
+      geomCache.set(route.points, cum);
+    }
+    const total = cum.at(-1);
+
+    let proj = null;
+    if (Number.isFinite(prevAlongM)) {
+      proj = project(pts, cum, pos, prevAlongM - WINDOW_BACK_M, prevAlongM + WINDOW_FWD_M);
+      if (proj && proj.distM > WINDOW_MAX_OFF_M) proj = null;
+    }
+    if (!proj) proj = project(pts, cum, pos, -Infinity, Infinity);
+    const { i, point, distM, alongM } = proj;
+
+    const legs = Array.isArray(route.legs) ? route.legs : [];
+    const move = legs.find((m) => Number.isFinite(m.atM) && m.atM > alongM) ??
+      { atM: total, kind: 'arrive', side: null, text: 'arrive' };
+
+    const ahead = [point];
+    let left = AHEAD_M, cur = point;
+    for (let j = i + 1; j < pts.length && left > 0; j++) {
+      const d = distance(cur, pts[j]);
+      if (d >= left) {
+        ahead.push(interpolate(cur, pts[j], left / d));
+        break;
+      }
+      if (d > 0) ahead.push(pts[j]);
+      left -= d;
+      cur = pts[j];
+    }
+
+    const rest = [point];
+    for (let j = i + 1; j < pts.length; j++) {
+      if (j === i + 1 && distance(point, pts[j]) < 0.01) continue;
+      rest.push(pts[j]);
+    }
+
+    return {
+      alongM,
+      remainingM: Math.max(0, total - alongM),
+      offM: distM,
+      next: {
+        kind: move.kind,
+        side: move.side ?? null,
+        metres: Math.max(0, move.atM - alongM),
+        text: move.text,
+        bearingDeg: bearingAt(pts, cum, i),
+      },
+      ahead,
+      rest,
+    };
+  } catch {
+    return null;
+  }
 }
 
 // Build the in-memory graph from data/paths.json.
@@ -169,7 +347,7 @@ function makeRoute(points, fallback, firstBitM) {
     points,
     lengthM: pathLength(points),
     simplified,
-    legs: legsOf(simplified, firstBitM),
+    legs: legsOf(simplified, firstBitM, points),
     fallback,
     firstBitM,
   };
