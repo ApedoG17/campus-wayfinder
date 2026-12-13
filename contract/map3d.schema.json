@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "3D map data (data/map3d.json)",
+  "type": "object",
+  "required": ["version", "built", "origin", "buildings", "areas", "roads"],
+  "additionalProperties": false,
+  "$defs": {
+    "ring": {
+      "type": "array",
+      "description": "Flat [x,z,x,z,...] in metres: x east, z south of origin, rounded to 0.1. Unclosed (no repeated first point).",
+      "items": { "type": "number" },
+      "minItems": 6
+    },
+    "holes": {
+      "type": "array",
+      "description": "Inner rings (courtyards); may be empty.",
+      "items": { "$ref": "#/$defs/ring" }
+    }
+  },
+  "properties": {
+    "version": { "const": 1 },
+    "built": { "type": "string", "format": "date-time" },
+    "origin": {
+      "type": "object",
+      "required": ["lat", "lng"],
+      "additionalProperties": false,
+      "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } }
+    },
+    "buildings": {
+      "type": "array",
+      "description": "[heightM, nameOrNull, outerRing, holes]",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "number", "exclusiveMinimum": 0 },
+          { "type": ["string", "null"] },
+          { "$ref": "#/$defs/ring" },
+          { "$ref": "#/$defs/holes" }
+        ],
+        "items": false,
+        "minItems": 4
+      }
+    },
+    "areas": {
+      "type": "array",
+      "description": "[class, outerRing, holes]",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "enum": ["builtup", "parking", "grass", "wood", "park", "pitch", "water"] },
+          { "$ref": "#/$defs/ring" },
+          { "$ref": "#/$defs/holes" }
+        ],
+        "items": false,
+        "minItems": 3
+      }
+    },
+    "roads": {
+      "type": "array",
+      "description": "[class, nameOrNull, [x,z,...]] polyline; trunk = trunk/primary (+links), major = secondary/tertiary (+links).",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "enum": ["trunk", "major", "road", "service", "path"] },
+          { "type": ["string", "null"] },
+          { "type": "array", "items": { "type": "number" }, "minItems": 4 }
+        ],
+        "items": false,
+        "minItems": 3
+      }
+    }
+  }
+}
