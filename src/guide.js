@@ -321,9 +321,14 @@ function init() {
         // A real route whose progress hasn't arrived yet (a route patch before the user patch).
         metaB = formatDistance(real.lengthM);
         metaR = ` · ${walkMinutes(real.lengthM)} min to ${name}`;
-      } else {
+      } else if (route && route.fallback) {
+        // R15: only a fallback route for this destination says so.
         metaB = '';
         metaR = 'Straight line · no path found';
+      } else {
+        // No route yet (null, or still for another destination): straight-line total.
+        metaB = formatDistance(metres);
+        metaR = ` · ${walkMinutes(metres)} min to ${name}`;
       }
     }
 
