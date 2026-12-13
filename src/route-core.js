@@ -127,7 +127,7 @@ export function legsOf(simplified, firstBitM, full = simplified) {
 
 const AHEAD_M = 60; // route shown ahead of the student (the dial)
 const WINDOW_BACK_M = 30, WINDOW_FWD_M = 80; // projection window around prevAlongM
-const WINDOW_MAX_OFF_M = 25; // windowed projection farther off than this: search everything
+const WINDOW_SLACK_M = 10; // ruling R14: whole-route projection wins only if this much closer
 
 const geomCache = new WeakMap(); // route.points -> cumulative distances
 
@@ -164,9 +164,10 @@ function bearingAt(pts, cum, i) {
 }
 
 // Where the student is on the route. Never throws; null when route or pos is unusable.
-// With prevAlongM, projects only onto the part of the route near it (so a position
-// between two close legs stays on the leg the student was on), unless that is more
-// than WINDOW_MAX_OFF_M off.
+// With prevAlongM, prefers the projection onto the part of the route near it (so a
+// position between two close legs stays on the leg the student was on); the
+// whole-route projection wins only when it is more than WINDOW_SLACK_M closer
+// (ruling R14: GPS jumps, phone asleep).
 export function progressOn(route, pos, prevAlongM = null) {
   try {
     if (!route || !Array.isArray(route.points) || !route.points.length || !validPoint(pos)) return null;
@@ -180,12 +181,11 @@ export function progressOn(route, pos, prevAlongM = null) {
     }
     const total = cum.at(-1);
 
-    let proj = null;
+    let proj = project(pts, cum, pos, -Infinity, Infinity);
     if (Number.isFinite(prevAlongM)) {
-      proj = project(pts, cum, pos, prevAlongM - WINDOW_BACK_M, prevAlongM + WINDOW_FWD_M);
-      if (proj && proj.distM > WINDOW_MAX_OFF_M) proj = null;
+      const win = project(pts, cum, pos, prevAlongM - WINDOW_BACK_M, prevAlongM + WINDOW_FWD_M);
+      if (win && !(proj.distM < win.distM - WINDOW_SLACK_M)) proj = win;
     }
-    if (!proj) proj = project(pts, cum, pos, -Infinity, Infinity);
     const { i, point, distM, alongM } = proj;
 
     const legs = Array.isArray(route.legs) ? route.legs : [];

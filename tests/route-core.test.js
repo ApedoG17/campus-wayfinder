@@ -435,9 +435,10 @@ test('jitter: on a U with legs 10 m apart, prevAlongM keeps the position on the 
   near(p.alongM, 360, 0.5, 'stays on the return leg');
   near(p.offM, 6, 0.5);
   near(p.next.bearingDeg, 270, 1);
-  // Windowed projection more than 25 m off: search the whole route.
-  const far = progressOn(r, at(50, -40), 355);
-  near(far.alongM, 50, 0.5, 'falls back to a whole-route search');
+  // Ruling R14: the whole-route projection wins only when more than 10 m closer.
+  const far = progressOn(r, at(150, -5), 355); // window: 66.7 m off; whole route: 5 m
+  near(far.alongM, 150, 0.5, 'whole-route projection much closer: it wins');
+  near(far.offM, 5, 0.5);
 });
 
 test('last 20 m: next is arrive and its metres match remainingM', () => {
@@ -506,4 +507,13 @@ test('jitter near a hairpin: the window clamps within segments, no jump to the o
       near(p.offM, 6, 0.5);
     }
   }
+});
+
+test('R14: a jump along the route (GPS jump, phone asleep) is followed', () => {
+  const r = routeOf([[0, 0], [200, 0], [200, 100]]);
+  const p = progressOn(r, at(105, 0), 0); // window [-30, 80] ends 25 m short
+  near(p.alongM, 105, 0.5);
+  near(p.offM, 0, 0.5);
+  const q = progressOn(r, at(250, 0), 0); // beyond the corner
+  near(q.alongM, 200, 0.5);
 });
