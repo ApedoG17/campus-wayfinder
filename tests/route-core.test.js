@@ -1,0 +1,180 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
+import {
+  SNAP_MAX_M,
+  loadGraphData,
+  snapToGraph,
+  findRoute,
+  straightRoute,
+} from '../src/route-core.js';
+import { distance, distanceToPlace, toLocal } from '../src/geo.js';
+import { ORIGIN, at, graphJson, placeAt } from './fixtures/grid-graph.js';
+
+const readJson = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
+const places = readJson('../data/places.json');
+const byId = (id) => places.find((p) => p.id === id);
+const byName = (name) => places.find((p) => p.name === name);
+const realGraph = loadGraphData(readJson('../data/paths.json'));
+
+const near = (actual, expected, tol, msg) =>
+  assert.ok(Math.abs(actual - expected) <= tol, `${msg ?? ''} expected ${expected} ± ${tol}, got ${actual}`);
+
+test('SNAP_MAX_M is 150', () => {
+  assert.equal(SNAP_MAX_M, 150);
+});
+
+test('loadGraphData builds nodes, edges with length and cost, and adjacency', () => {
+  const g = loadGraphData(graphJson([[0, 0], [100, 0]], [[0, 1, 'tertiary']]));
+  assert.equal(g.nodes.length, 2);
+  assert.equal(g.edges.length, 1);
+  near(g.edges[0].lenM, 100, 0.5);
+  near(g.edges[0].cost, 140, 0.7);
+  assert.deepEqual(g.adj[0], [{ to: 1, edge: 0 }]);
+  assert.deepEqual(g.adj[1], [{ to: 0, edge: 0 }]);
+  assert.ok(g.grid);
+});
+
+test('snapToGraph finds the nearest point on an edge, not the nearest node', () => {
+  const g = loadGraphData(graphJson([[0, 0], [200, 0], [0, 300], [200, 300]], [[0, 1, 'footway'], [2, 3, 'footway']]));
+  const s = snapToGraph(g, at(100, 30));
+  assert.equal(s.edge, 0);
+  near(s.t, 0.5, 0.01);
+  near(s.distM, 30, 0.5);
+  near(distance(s.point, at(100, 0)), 0, 0.5);
+});
+
+test('route follows the L, not the diagonal', () => {
+  const g = loadGraphData(
+    graphJson([[0, 0], [100, 0], [200, 0], [200, 100], [200, 200]], [
+      [0, 1, 'footway'], [1, 2, 'footway'], [2, 3, 'footway'], [3, 4, 'footway'],
+    ]),
+  );
+  const r = findRoute(g, at(0, 0), placeAt(200, 200));
+  assert.equal(r.fallback, false);
+  near(r.lengthM, 400, 1, 'L length');
+  // Passes the corner.
+  assert.ok(r.points.some((p) => distance(p, at(200, 0)) < 0.5), 'route visits the corner');
+});
+
+test('prefers a footway over a parallel tertiary road of equal length', () => {
+  // A(0,0) to B(200,0) via y=-20 (tertiary, listed first) or y=+20 (footway).
+  const g = loadGraphData(
+    graphJson(
+      [[0, 0], [200, 0], [0, -20], [200, -20], [0, 20], [200, 20]],
+      [
+        [0, 2, 'tertiary'], [2, 3, 'tertiary'], [3, 1, 'tertiary'],
+        [0, 4, 'footway'], [4, 5, 'footway'], [5, 1, 'footway'],
+      ],
+    ),
+  );
+  const r = findRoute(g, at(0, 0), placeAt(200, 0));
+  assert.equal(r.fallback, false);
+  for (const p of r.points) assert.ok(toLocal(p, ORIGIN).y > -0.5, 'never on the tertiary side');
+  near(r.lengthM, 240, 1);
+});
+
+test('Balme Library to JQB on the real graph', () => {
+  const balme = byId('balme-library');
+  const jqb = byId('jqb');
+  const from = { lat: balme.lat, lng: balme.lng };
+  const r = findRoute(realGraph, from, jqb);
+  assert.equal(r.fallback, false);
+  assert.ok(r.lengthM >= 650 && r.lengthM <= 850, `lengthM ${r.lengthM}`);
+  assert.deepEqual(r.points[0], from);
+  assert.ok(distanceToPlace(r.points.at(-1), jqb) <= 1, 'ends at the JQB outline');
+  // Route shape contract.
+  assert.ok(Array.isArray(r.simplified) && r.simplified.length >= 2);
+  assert.ok(Array.isArray(r.legs));
+  assert.equal(typeof r.firstBitM, 'number');
+});
+
+test('start 100 m from the only edge: first bit about 100 m, not a fallback', () => {
+  const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
+  const r = findRoute(g, at(100, 100), placeAt(180, 0));
+  assert.equal(r.fallback, false);
+  near(r.firstBitM, 100, 1);
+  near(r.lengthM, 180, 1);
+});
+
+test('start 200 m from any edge: straight-line fallback', () => {
+  const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
+  const from = at(100, 200);
+  const r = findRoute(g, from, placeAt(180, 0));
+  assert.equal(r.fallback, true);
+  assert.equal(r.points.length, 2);
+  assert.deepEqual(r.points[0], from);
+});
+
+test('graph null: fallback, no throw', () => {
+  const place = placeAt(100, 100);
+  const r = findRoute(null, at(0, 0), place);
+  assert.equal(r.fallback, true);
+  assert.equal(r.points.length, 2);
+  near(r.lengthM, distance(at(0, 0), place), 0.5);
+});
+
+test('destination on a different component: fallback', () => {
+  const g = loadGraphData(
+    graphJson([[0, 0], [100, 0], [0, 120], [100, 120]], [[0, 1, 'footway'], [2, 3, 'footway']]),
+  );
+  const r = findRoute(g, at(50, 0), placeAt(50, 125));
+  assert.equal(r.fallback, true);
+  assert.equal(r.points.length, 2);
+});
+
+test('place with no outline: route ends at its centroid', () => {
+  const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
+  const place = placeAt(150, 30, []);
+  const r = findRoute(g, at(0, 0), place);
+  assert.equal(r.fallback, false);
+  assert.deepEqual(r.points.at(-1), { lat: place.lat, lng: place.lng });
+  near(r.lengthM, 180, 1);
+});
+
+test('place with an outline: route ends on the outline corner nearest the student', () => {
+  const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
+  const place = placeAt(150, 40, [[140, 30], [160, 30], [160, 50], [140, 50]]);
+  const r = findRoute(g, at(0, 0), place);
+  assert.equal(r.fallback, false);
+  near(distance(r.points.at(-1), at(140, 30)), 0, 1);
+  near(r.lengthM, 170, 1);
+});
+
+test('from and destination on the same edge 10 m apart', () => {
+  const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
+  let r;
+  assert.doesNotThrow(() => {
+    r = findRoute(g, at(100, 5), placeAt(110, 5));
+  });
+  assert.equal(r.fallback, false);
+  assert.ok(r.lengthM < 40, `lengthM ${r.lengthM}`);
+});
+
+test('straightRoute goes from the student to the place', () => {
+  const place = placeAt(0, 100, []);
+  const r = straightRoute(at(0, 0), place);
+  assert.equal(r.fallback, true);
+  assert.equal(r.points.length, 2);
+  near(r.lengthM, 100, 1);
+  assert.deepEqual(r.simplified, r.points);
+  assert.deepEqual(r.legs, []);
+});
+
+test('real routes are fast (< 100 ms each, ruling R3)', () => {
+  const pairs = [
+    [byId('balme-library'), byId('jqb')],
+    [byName('Main Gate'), byName('Great Hall')],
+  ];
+  for (const [a, b] of pairs) {
+    const from = { lat: a.lat, lng: a.lng };
+    findRoute(realGraph, from, b); // warm-up (JIT)
+    const t0 = performance.now();
+    const r = findRoute(realGraph, from, b);
+    const ms = performance.now() - t0;
+    console.log(`${a.name} -> ${b.name}: ${r.lengthM.toFixed(0)} m, ${ms.toFixed(2)} ms, fallback ${r.fallback}`);
+    assert.equal(r.fallback, false);
+    assert.ok(ms < 100, `${a.name} -> ${b.name} took ${ms} ms`);
+  }
+});
