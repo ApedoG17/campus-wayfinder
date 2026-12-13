@@ -1,4 +1,5 @@
 // Builds data/paths.json (the walking graph) from OpenStreetMap highways + data/path-overrides.geojson.
+// data/places.json lets an island that is some place's nearest path join with a longer connector.
 // Usage: npm run fetch-paths   (or: node scripts/fetch_paths.js [--raw <file>])
 // --raw <file>: read the Overpass response from <file> if it exists, else fetch and save it there.
 // Validates before writing; exits non-zero and writes nothing on failure.
@@ -12,6 +13,7 @@ import { distance } from '../src/geo.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'data', 'paths.json');
 const OVERRIDES = path.join(root, 'data', 'path-overrides.geojson');
+const PLACES = path.join(root, 'data', 'places.json');
 
 const BBOX = { s: 5.635, w: -0.2, n: 5.665, e: -0.175 };
 const ENDPOINTS = [
@@ -84,7 +86,8 @@ async function main() {
     }
   }
   const overrides = JSON.parse(fs.readFileSync(OVERRIDES, 'utf8'));
-  const { nodes, edges, dropped, joined } = buildGraphStats(elements, overrides);
+  const places = JSON.parse(fs.readFileSync(PLACES, 'utf8'));
+  const { nodes, edges, dropped, joined } = buildGraphStats(elements, overrides, places);
   const errs = validate({ nodes, edges });
   if (errs.length) {
     console.error(`Validation failed (${errs.length}); nothing written:\n  ${errs.slice(0, 50).join('\n  ')}`);

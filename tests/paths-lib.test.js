@@ -81,6 +81,34 @@ test('an island within 15 m is joined, one 40 m away is dropped', () => {
   assert.ok(nearestIdx(g, 0, 40).d > 5);
 });
 
+test('an island that is a place\'s nearest path joins within 80 m; others still need 15 m', () => {
+  const main = way(1, [[1, 0, 0], [2, 30, 0], [3, 60, 0]]);
+  const placeIsland = way(2, [[4, 0, 70], [5, 20, 70]]);    // 70 m north of main
+  const otherIsland = way(3, [[6, 100, 40], [7, 120, 40]]); // ~57 m from main, near no place
+  const tooFar = way(4, [[8, -150, 90], [9, -150, 110]]);    // > 80 m from main
+  const place = (x, y, id) => { const p = m(x, y); return { id, name: id, lat: p.lat, lng: p.lon }; };
+  const places = [
+    place(10, 80, 'hall'),    // nearest path: placeIsland (10 m)
+    place(-150, 120, 'labs'), // nearest path: tooFar, but it is ~180 m from main
+    place(30, 10, 'gate'),    // nearest path: main
+  ];
+
+  const without = buildGraph([main, placeIsland, otherIsland, tooFar], none);
+  assert.equal(without.nodes.length, 3, 'without places only main is kept');
+
+  const g = buildGraph([main, placeIsland, otherIsland, tooFar], none, places);
+  assert.equal(g.nodes.length, 5, 'main + the place island');
+  const find = components(g);
+  assert.equal(new Set(g.nodes.map((_, i) => find(i))).size, 1);
+  assert.ok(nearestIdx(g, 0, 70).d < 0.5, 'place island kept');
+  assert.ok(nearestIdx(g, 100, 40).d > 5, 'island near no place dropped');
+  assert.ok(nearestIdx(g, -150, 100).d > 5, 'place island beyond 80 m dropped');
+  // One footway connector: from (0,70) to (0,0), the nearest pair.
+  const ia = nearestIdx(g, 0, 70).i, ib = nearestIdx(g, 0, 0).i;
+  assert.ok(g.edges.some(([a, b, c]) => c === 'footway' && ((a === ia && b === ib) || (a === ib && b === ia))));
+  assert.equal(g.edges.length, 2 + 1 + 1);
+});
+
 test('an add override snapping to two edges connects previously separate ends', () => {
   const a = way(1, [[1, 0, 0], [2, 30, 0], [3, 60, 0]]);
   const b = way(2, [[4, 0, 30], [5, 30, 30]]);

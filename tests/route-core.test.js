@@ -157,16 +157,14 @@ test('destination 200+ m from the graph (fixture): routed, ends with a straight 
   near(r.lengthM, 450, 2);
 });
 
-test('destination 200+ m from the graph (real new-labs): routed, ends with a straight last bit', () => {
+test('real new-labs (ruling R18: its nearest path island is joined): last bit under 40 m', () => {
   const dest = byId('new-labs');
-  const endSnap = snapToGraph(realGraph, dest);
-  assert.ok(endSnap.distM > 200, `new-labs is ${endSnap.distM} m from the graph`);
   const balme = byId('balme-library');
   const r = findRoute(realGraph, { lat: balme.lat, lng: balme.lng }, dest);
   assert.equal(r.fallback, false);
   const last = r.points.at(-1), prev = r.points.at(-2);
   assert.ok(distanceToPlace(last, dest) <= 1, 'ends at the building');
-  assert.ok(distance(prev, last) > 150, `last bit ${distance(prev, last)} m`);
+  assert.ok(distance(prev, last) < 40, `last bit ${distance(prev, last)} m`);
 });
 
 test('start far off campus: fast fallback (< 100 ms each)', () => {

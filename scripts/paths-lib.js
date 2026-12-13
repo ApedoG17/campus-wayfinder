@@ -6,6 +6,7 @@ import { COST } from '../src/route-core.js';
 
 const SNAP_M = 3;       // override snap distance
 const JOIN_M = 15;      // island join distance
+const PLACE_JOIN_M = 80; // join distance for an island that is some place's nearest path
 
 const BASE = {
   footway: 'footway', path: 'footway', pedestrian: 'footway',
@@ -30,14 +31,21 @@ export function highwayClass(tags = {}) {
 const round6 = (x) => Math.round(x * 1e6) / 1e6;
 const pt = (n) => ({ lat: n[0], lng: n[1] });
 
-// Overpass elements + overrides GeoJSON -> { nodes: [[lat,lng]], edges: [[a,b,class]] }.
-export function buildGraph(elements, overrides) {
-  const { nodes, edges } = buildGraphStats(elements, overrides);
+// Overpass elements + overrides GeoJSON (+ optional places, data/places.json) ->
+// { nodes: [[lat,lng]], edges: [[a,b,class]] }.
+export function buildGraph(elements, overrides, places) {
+  const { nodes, edges } = buildGraphStats(elements, overrides, places);
   return { nodes, edges };
 }
 
+// Points that stand for a place: its centre and its outline vertices.
+const placeProbes = (pl) => [
+  { lat: pl.lat, lng: pl.lng },
+  ...(Array.isArray(pl.outline) ? pl.outline.map(([lat, lng]) => ({ lat, lng })) : []),
+].filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+
 // Same, plus { dropped, joined } island counts for the CLI report.
-export function buildGraphStats(elements, overrides) {
+export function buildGraphStats(elements, overrides, places = []) {
   const nodes = [];            // [lat, lng] full precision
   const osmIndex = new Map();  // OSM node id -> index
   const edges = new Map();     // "a-b" (a<b) -> { a, b, cls }
@@ -132,7 +140,7 @@ export function buildGraphStats(elements, overrides) {
     }
   }
 
-  // 4. Components, join near islands, keep the largest.
+  // 4. Components, join near islands (and place-nearest islands within PLACE_JOIN_M), keep the largest.
   const list = [...edges.values()];
   const parent = nodes.map((_, i) => i);
   const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
@@ -144,15 +152,36 @@ export function buildGraphStats(elements, overrides) {
   const out = [...list];
   let dropped = 0, joined = 0;
   if (comps.length) {
+    // Islands that are the nearest walkable graph to some place (ruling R18): these may
+    // join with a longer connector, so the place does not get a long straight last bit.
+    const compOf = new Map();
+    comps.forEach((c, ci) => { for (const i of c) compOf.set(i, ci); });
+    const placeIslands = new Set();
+    for (const pl of Array.isArray(places) ? places : []) {
+      let bd = Infinity, bc = -1;
+      for (const q of placeProbes(pl)) {
+        for (const e of list) {
+          const d = nearestOnSegment(q, pt(nodes[e.a]), pt(nodes[e.b])).distM;
+          if (d < bd) { bd = d; bc = compOf.get(e.a); }
+        }
+      }
+      if (bc > 0) placeIslands.add(bc);
+    }
+
     const main = [...comps[0]];
-    for (const isl of comps.slice(1)) {
-      let best = JOIN_M + 1e-9, pair = null;
+    // Nearest node pair between the island and the main graph within maxM, or null.
+    const link = (isl, maxM) => {
+      let best = maxM + 1e-9, pair = null;
       for (const i of isl) for (const j of main) {
         const d = distance(pt(nodes[i]), pt(nodes[j]));
         if (d < best) { best = d; pair = [i, j]; }
       }
+      return pair;
+    };
+    comps.slice(1).forEach((isl, k) => {
+      const pair = link(isl, placeIslands.has(k + 1) ? PLACE_JOIN_M : JOIN_M);
       if (pair) { out.push({ a: pair[0], b: pair[1], cls: 'footway' }); main.push(...isl); joined++; } else dropped++;
-    }
+    });
     // 5. Reindex the kept nodes.
     const keep = new Set(main);
     const remap = new Map();
