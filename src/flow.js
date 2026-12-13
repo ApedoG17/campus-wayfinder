@@ -11,7 +11,7 @@
 // chips at the end of #search (all B containers).
 
 import { get, set, subscribe, loadPlaces } from './state.js';
-import { distance } from './geo.js';
+import { distance, distanceToPlace } from './geo.js';
 import {
   compressPhoto,
   showCaptureStatus,
@@ -420,7 +420,7 @@ function renderAlt() {
 // Arrival state for the current destination.
 let promptedFor = null; // destination id already prompted (once per destination)
 let arrival = { stage: 'none' }; // none | prompt | checking | error | nomatch
-let guideStart = null; // { destId, fromName, start, t0 }
+let guideStart = null; // { destId, fromName, start, t0, routeM }
 let lastGuideKey = '';
 
 function arrivalRadius(u) {
@@ -434,7 +434,7 @@ function checkArrival() {
   if (!dest || s.screen !== 'guide') return;
   if (promptedFor === dest.id) return;
   if (!hasFix(s.user)) return;
-  if (distance(s.user, dest) <= arrivalRadius(s.user)) {
+  if (distanceToPlace(s.user, dest) <= arrivalRadius(s.user)) {
     promptedFor = dest.id;
     arrival = { stage: 'prompt' };
     renderGuide(true);
@@ -499,7 +499,7 @@ function renderGuide(force = false) {
     guideEl.hidden = true;
     return;
   }
-  const dNow = hasFix(s.user) ? Math.round(distance(s.user, dest)) : null;
+  const dNow = hasFix(s.user) ? Math.round(distanceToPlace(s.user, dest)) : null;
   const key = `${dest.id}|${arrival.stage}|${arrival.stage === 'prompt' ? dNow : ''}`;
   if (!force && key === lastGuideKey) return;
   lastGuideKey = key;
@@ -738,7 +738,7 @@ function markArrived(dest, how, shot = null, signboard = '') {
   const start = guideStart && guideStart.destId === dest.id ? guideStart : null;
   const parts = [how === 'photo' ? 'Matched by photo' : 'Marked by you'];
   if (start && start.start) {
-    const d = distance(start.start, dest);
+    const d = start.routeM ?? distance(start.start, dest);
     const mins = Math.max(1, Math.ceil((Date.now() - start.t0) / 60000));
     parts.push(`${fmtDistance(d)} in ${mins} min from ${start.fromName || 'your start point'}`);
   }
@@ -779,12 +779,21 @@ function syncDestFlag() {
   document.body.dataset.view = get().view === '3d' ? '3d' : 'map';
 }
 
+// Remember the walking-route length for this guidance run (first matching, non-fallback route only).
+function captureRouteLength() {
+  const r = get().route;
+  if (!guideStart || guideStart.routeM != null || !r || r.fallback) return;
+  if (r.destId !== guideStart.destId || !(r.lengthM > 0)) return;
+  guideStart.routeM = r.lengthM;
+}
+
 function onScreenOrDest() {
   const s = get();
   const dest = s.destination;
   if (s.screen === 'guide' && dest && (!guideStart || guideStart.destId !== dest.id)) {
-    guideStart = { destId: dest.id, fromName: s.current ? shortName(s.current) : null, start: originNow(), t0: Date.now() };
+    guideStart = { destId: dest.id, fromName: s.current ? shortName(s.current) : null, start: originNow(), t0: Date.now(), routeM: null };
   }
+  captureRouteLength();
   renderGuidebar();
   renderGuide();
   checkArrival();
@@ -816,6 +825,7 @@ function init() {
       if (!dest) guideStart = null;
     }
     if ('destination' in patch || 'screen' in patch) onScreenOrDest();
+    else if ('route' in patch) captureRouteLength();
     else if ('user' in patch) {
       renderGuide();
       checkArrival();
