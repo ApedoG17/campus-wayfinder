@@ -187,6 +187,39 @@ test('snapToGraph from far away is fast and still finds the nearest edge', () =>
   near(s.t, 0.5, 0.01);
 });
 
+test('destination entrance: side facing the student far from any path loses to a near-path side', () => {
+  // Path: west leg x=0 (student here), south leg y=-100, east leg x=200.
+  // Building x 60..195, y -30..30: west side faces the student 60 m from the path,
+  // east side is 5 m from the east leg (west side is beyond nearest + 30 m, not a candidate).
+  const g = loadGraphData(
+    graphJson([[0, 0], [0, -100], [200, -100], [200, 0], [200, 100]], [
+      [0, 1, 'footway'], [1, 2, 'footway'], [2, 3, 'footway'], [3, 4, 'footway'],
+    ]),
+  );
+  const place = placeAt(127.5, 0, [[60, -30], [195, -30], [195, 30], [60, 30]]);
+  const r = findRoute(g, at(0, 0), place);
+  assert.equal(r.fallback, false);
+  const last = r.points.at(-1), prev = r.points.at(-2);
+  assert.ok(distance(prev, last) < 6, `last bit ${distance(prev, last)} m`);
+  near(toLocal(last, ORIGIN).x, 195, 0.5, 'ends on the east side');
+  assert.ok(distanceToPlace(last, place) <= 0.5);
+});
+
+test('destination entrance: the shorter total walk wins over the candidate nearest the building', () => {
+  // Student path y=0 from x=0 ends at (100,0), 10 m below the building's SW corner (100,10).
+  // A path 3 m off the east side (x=143) is only reachable the long way round via y=-100.
+  const g = loadGraphData(
+    graphJson([[0, 0], [100, 0], [100, -100], [143, -100], [143, 0], [143, 60]], [
+      [0, 1, 'footway'], [1, 2, 'footway'], [2, 3, 'footway'], [3, 4, 'footway'], [4, 5, 'footway'],
+    ]),
+  );
+  const place = placeAt(120, 30, [[100, 10], [140, 10], [140, 50], [100, 50]]);
+  const r = findRoute(g, at(0, 0), place);
+  assert.equal(r.fallback, false);
+  near(r.lengthM, 110, 1, 'walk + 10 m last bit, not ~350 m to the east side');
+  near(distance(r.points.at(-1), at(100, 10)), 0, 0.5, 'ends at the SW corner');
+});
+
 test('invalid from/place: returns null, never throws', () => {
   const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
   const place = placeAt(100, 0);
