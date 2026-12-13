@@ -44,7 +44,7 @@ To fix it, open <https://geojson.io>, draw a line with the line tool, and copy t
 - `"add"` is a missing path. Optional `kind` is one of `footway` (default), `steps`, `minor`, `track`, `tertiary`, `secondary`; it sets how costly the path is to walk. Optional `note` is for your own reminder.
 - `"block"` removes every path segment whose two ends lie within 3 m of the line (for a path that is closed or goes through a wall).
 
-Ends and crossings of an added line snap to existing paths within 3 m, so draw it from path to path. Then run `npm run fetch-paths` and commit the new `data/paths.json`.
+The two ends of an added line snap to existing paths within 3 m, and it joins any path it crosses. A block line removes path segments whose both ends lie within 3 m of it, so draw it along the segment you want to close. Then run `npm run fetch-paths` and commit the new `data/paths.json`.
 
 ## Layout
 
