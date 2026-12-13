@@ -49,6 +49,17 @@ function segDist(p, a, b) {
 const START_MIN_M = 15; // "walk to the path" only when the first bit is longer
 const TURN_MIN_DEG = 30, BEAR_MAX_DEG = 60, TURN_MAX_DEG = 150;
 const SAME_M = 0.5; // vertices closer than this are one, for headings
+const CLUSTER_M = 20; // moves closer than this to the next merge (ruling R12)
+
+// Move for a heading change d (degrees, negative = left) at atM, or null if <= TURN_MIN_DEG.
+function classify(d, atM) {
+  const a = Math.abs(d);
+  if (!(a > TURN_MIN_DEG)) return null;
+  const side = d < 0 ? 'left' : 'right';
+  if (a <= BEAR_MAX_DEG) return { atM, kind: 'bear', side, text: 'bear ' + side };
+  if (a <= TURN_MAX_DEG) return { atM, kind: 'turn', side, text: 'turn ' + side };
+  return { atM, kind: 'around', side: null, text: 'turn around' };
+}
 
 // Cumulative distance at each point.
 function cumulative(points) {
@@ -90,18 +101,25 @@ export function legsOf(simplified, firstBitM, full = simplified) {
   simplified.forEach((p, i) => {
     if (!vs.length || distance(vs.at(-1).p, p) >= SAME_M) vs.push({ p, atM: along[i] });
   });
+  // Per-vertex heading changes over TURN_MIN_DEG.
+  const raw = [];
   for (let i = 1; i < vs.length - 1; i++) {
     const inB = bearing(vs[i - 1].p, vs[i].p);
     const outB = bearing(vs[i].p, vs[i + 1].p);
-    const d = relativeAngle(outB, inB); // negative = left
-    const a = Math.abs(d);
-    if (!(a > TURN_MIN_DEG)) continue;
+    if (!(Math.abs(relativeAngle(outB, inB)) > TURN_MIN_DEG)) continue;
     // The turn onto the path is part of "walk to the path".
     if (hasStart && vs[i].atM <= firstBitM + 1) continue;
-    const side = d < 0 ? 'left' : 'right';
-    if (a <= BEAR_MAX_DEG) moves.push({ atM: vs[i].atM, kind: 'bear', side, text: 'bear ' + side });
-    else if (a <= TURN_MAX_DEG) moves.push({ atM: vs[i].atM, kind: 'turn', side, text: 'turn ' + side });
-    else moves.push({ atM: vs[i].atM, kind: 'around', side: null, text: 'turn around' });
+    raw.push({ atM: vs[i].atM, inB, outB });
+  }
+  // Ruling R12: a run of moves each less than CLUSTER_M from the next is one move at the
+  // run's first position, classified by the net change from the heading entering the run
+  // to the heading leaving it (net <= TURN_MIN_DEG: a jog, no move).
+  for (let k = 0; k < raw.length; ) {
+    let e = k;
+    while (e + 1 < raw.length && raw[e + 1].atM - raw[e].atM < CLUSTER_M) e++;
+    const m = classify(relativeAngle(raw[e].outB, raw[k].inB), raw[k].atM);
+    if (m) moves.push(m);
+    k = e + 1;
   }
   moves.push({ atM: total, kind: 'arrive', side: null, text: 'arrive' });
   return moves;

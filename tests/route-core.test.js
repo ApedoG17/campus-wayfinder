@@ -317,6 +317,7 @@ test('Balme to JQB from the path: first move is a left turn ~21 m along (brief: 
   assert.equal(first.kind, 'turn', JSON.stringify(first));
   assert.equal(first.side, 'left');
   assert.ok(first.atM >= 15 && first.atM <= 40, `first turn at ${first.atM} m`);
+  assert.ok(turns(r.legs)[1].atM > 100, `second move at ${turns(r.legs)[1].atM} m (jog merged, R12)`);
   assert.equal(r.legs.at(-1).kind, 'arrive');
   near(r.legs.at(-1).atM, r.lengthM, 0.01);
 });
@@ -448,4 +449,45 @@ test('last 20 m: next is arrive and its metres match remainingM', () => {
     near(p.next.metres, p.remainingM, 0.01);
     near(p.remainingM, 100 - y, 0.5);
   }
+});
+
+// Ruling R12: moves less than 20 m apart collapse into one, by net heading change.
+// These call legsOf on the raw points: the 8 m simplify alone would flatten some of them.
+const legsXY = (xy, firstBitM = 0) => legsOf(xy.map(([x, y]) => at(x, y)), firstBitM);
+
+test('R12: a left-right jog (two 90 degree turns 12 m apart) is no move', () => {
+  const legs = legsXY([[0, 0], [100, 0], [100, 12], [200, 12]]);
+  assert.deepEqual(turns(legs), []);
+});
+
+test('R12: left-right-left within 35 m is one "turn left" at the first position', () => {
+  const legs = legsXY([[0, 0], [100, 0], [100, 15], [115, 15], [115, 100]]);
+  const t = turns(legs);
+  assert.equal(t.length, 1, JSON.stringify(legs));
+  assert.deepEqual({ kind: t[0].kind, side: t[0].side, text: t[0].text }, { kind: 'turn', side: 'left', text: 'turn left' });
+  near(t[0].atM, 100, 0.5);
+});
+
+test('R12: two left turns 25 m apart stay two moves', () => {
+  const legs = legsXY([[0, 0], [100, 0], [100, 25], [0, 25]]);
+  const t = turns(legs);
+  assert.equal(t.length, 2, JSON.stringify(legs));
+  for (const m of t) assert.equal(m.text, 'turn left');
+  near(t[0].atM, 100, 0.5);
+  near(t[1].atM, 125, 0.5);
+});
+
+test('R12: a cluster of a turn and a bear is classified by the net change', () => {
+  // East, left 90 to north, 10 m later right 45 to north-east: net 45 left -> bear left.
+  const legs = legsXY([[0, 0], [100, 0], [100, 10], [170.7, 80.7]]);
+  const t = turns(legs);
+  assert.equal(t.length, 1, JSON.stringify(legs));
+  assert.equal(t[0].text, 'bear left');
+  near(t[0].atM, 100, 0.5);
+});
+
+test('R12: moves never merge into start or arrive', () => {
+  // Start move at 40 m, a left 10 m later; a right 10 m before the end.
+  const legs = legsXY([[0, -40], [0, 0], [10, 0], [10, 100], [20, 100]], 40);
+  assert.deepEqual(legs.map((m) => m.kind), ['start', 'turn', 'turn', 'arrive']);
 });
