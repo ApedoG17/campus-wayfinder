@@ -13,6 +13,7 @@ import { dialGeometry, dialRadii, dialTicks } from './dial.js';
 const MIN_TRAVEL_M = 3;     // fixes closer than this are GPS jitter, not travel
 const FREEZE_BELOW_M = 3;   // bearing is meaningless when standing on the target
 const WALK_M_PER_MIN = 80;  // ui-spec: minutes = metres / 80, rounded up
+const COURSE_MAX_AGE_MS = 10000; // R16: travel course expires 10 s after the last 3 m move
 const DIAL_PX = 156;
 
 const hasPos = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
@@ -61,21 +62,35 @@ export function shortestRotation(current, target) {
 }
 
 // Direction of travel from successive fixes, ignoring moves under MIN_TRAVEL_M.
-export function createTravelTracker(minMetres = MIN_TRAVEL_M) {
+// The course expires maxAgeMs after the last such move (standing still = no course,
+// spec §5 north-up), and reset() forgets it (new destination). `now` is injectable for tests.
+export function createTravelTracker(minMetres = MIN_TRAVEL_M, { now = Date.now, maxAgeMs = COURSE_MAX_AGE_MS } = {}) {
   let anchor = null;
   let course = null;
+  let movedAt = -Infinity;
+  const current = () => (course !== null && now() - movedAt <= maxAgeMs ? course : null);
   return {
     update(p) {
-      if (!hasPos(p)) return course;
+      if (!hasPos(p)) return current();
       if (!anchor) {
         anchor = { lat: p.lat, lng: p.lng };
       } else if (distance(anchor, p) >= minMetres) {
         course = bearing(anchor, p);
         anchor = { lat: p.lat, lng: p.lng };
+        movedAt = now();
       }
-      return course;
+      return current();
     },
-    get course() { return course; },
+    reset() {
+      anchor = null;
+      course = null;
+      movedAt = -Infinity;
+    },
+    get course() { return current(); },
+    // Milliseconds until the current course expires; null when there is none.
+    get expiresInMs() {
+      return current() === null ? null : Math.max(0, maxAgeMs - (now() - movedAt));
+    },
   };
 }
 
@@ -344,8 +359,27 @@ function init() {
     if (!rafId) rafId = requestAnimationFrame(render);
   }
 
+  // R16: re-render when the course expires, so a student who stops goes north-up
+  // even if no further fix arrives.
+  let expiryTimer = 0;
+  function armExpiry() {
+    clearTimeout(expiryTimer);
+    const ms = travel.expiresInMs;
+    if (ms !== null) expiryTimer = setTimeout(schedule, ms + 50);
+  }
+
+  let destKey = get().destination?.id ?? null;
   subscribe((s, patch) => {
+    if ('destination' in patch) {
+      const key = s.destination?.id ?? null;
+      if (key !== destKey) {
+        destKey = key;
+        travel.reset(); // a new trip starts without an old course
+        travel.update(s.user);
+      }
+    }
     if ('user' in patch) travel.update(s.user);
+    if ('user' in patch || 'destination' in patch) armExpiry();
     if ('user' in patch || 'destination' in patch || 'screen' in patch || 'route' in patch) schedule();
   });
   travel.update(get().user);
