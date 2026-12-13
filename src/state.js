@@ -2,7 +2,7 @@
 // Owner: orchestrator. Contract: contract/api.md, contract/decisions.md.
 
 const state = {
-  user: { lat: null, lng: null, heading: null, accuracy: null },
+  user: { lat: null, lng: null, heading: null, headingAccuracy: null, accuracy: null },
   current: null,      // place object the student is at (set by flow)
   destination: null,  // place object the student is going to (set by search)
   candidates: [],     // place objects shown as top-3 pins when unsure
