@@ -8,6 +8,7 @@ const state = {
   candidates: [],     // place objects shown as top-3 pins when unsure
   view: 'map',        // 'map' | '3d'
   screen: 'capture',  // 'capture' | 'identify' | 'guide' | 'arrived' (set by flow; see contract/ui-spec.md)
+  route: null,        // walking route to destination, written only by route.js (decisions.md D16); null = straight line
 };
 
 // Mirror the screen onto <body data-screen> so CSS can lay out each screen.
