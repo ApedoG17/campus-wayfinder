@@ -1,15 +1,19 @@
-// Guide card in #arrow (mockups 3-4, contract/ui-spec.md "3 / 4 · Live guide").
+// Guide card in #arrow: the path compass (spec §5, mockup option B; contract/ui-spec.md).
 // Owner: agent C. Self-initialises on import (contract/decisions.md D1).
-// Arrow angle = bearing(user -> destination) - heading. If heading is null, the
-// direction of travel between the last two GPS fixes >= 3 m apart is used instead,
-// the tile goes muted and the sentence uses a compass point.
+// Left: a dial showing the next 60 m of state.route (dial.js), turned so the dial's
+// "up" is the compass heading; without a compass, the direction of travel between GPS
+// fixes >= 3 m apart; standing still, north. Right: compass badge, metres to the next
+// move, the move, and the route total. No route (or a straight-line fallback) still
+// guides: the dial draws a straight line to the destination.
 
 import { get, subscribe } from './state.js';
 import { distance, bearing, relativeAngle } from './geo.js';
+import { dialGeometry, dialRadii, dialTicks } from './dial.js';
 
 const MIN_TRAVEL_M = 3;     // fixes closer than this are GPS jitter, not travel
 const FREEZE_BELOW_M = 3;   // bearing is meaningless when standing on the target
 const WALK_M_PER_MIN = 80;  // ui-spec: minutes = metres / 80, rounded up
+const DIAL_PX = 156;
 
 const hasPos = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
@@ -43,8 +47,9 @@ export function relativeWords(a) {
 }
 
 const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const pointName = (bearingDeg) => POINTS[Math.round((((bearingDeg % 360) + 360) % 360) / 45) % 8];
 export function compassWords(bearingDeg) {
-  return `to the ${POINTS[Math.round((((bearingDeg % 360) + 360) % 360) / 45) % 8]}`;
+  return `to the ${pointName(bearingDeg)}`;
 }
 
 // Next accumulated angle that reaches `target` the shortest way round,
@@ -74,32 +79,78 @@ export function createTravelTracker(minMetres = MIN_TRAVEL_M) {
   };
 }
 
+// Badge per compass state (spec §6): label, and whether a tap does something.
+const BADGES = {
+  ok: { text: 'Compass ok', action: false },
+  rough: { text: 'Compass rough', action: false },
+  poor: { text: 'Calibrate compass', action: true },
+  off: { text: 'Compass off', action: true },
+};
+function badgeState(heading, accuracy) {
+  if (heading === null) return 'off';
+  if (accuracy === 'poor') return 'poor';
+  if (accuracy === 'fair') return 'rough';
+  return 'ok'; // 'good', or a heading source that doesn't report accuracy (simulate)
+}
+
 // Tokens come from ui.css (:root); hex fallbacks keep the card right without it.
 const CSS = `
-#arrow .cw-guide{display:flex;align-items:center;gap:16px;padding:18px;border-radius:28px;
+#arrow .cw-guide{display:flex;align-items:center;gap:16px;padding:16px 20px 16px 16px;border-radius:28px;
   background:var(--surface,#FFFFFF);box-shadow:var(--shadow-card,0 12px 32px rgba(15,23,42,.14));
   color:var(--ink,#0F172A);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 #arrow .cw-guide[hidden]{display:none}
-#arrow .cw-guide-tile{flex:0 0 76px;width:76px;height:76px;border-radius:22px;display:grid;place-items:center;
-  background:var(--accent,#3B5BFD);transition:background-color .3s}
-#arrow .cw-guide-tile.cw-guide-muted{background:#8EA0C4}
-#arrow .cw-guide-arrow{width:44px;height:44px;transform:rotate(0deg);transition:transform 200ms ease-out;will-change:transform}
+#arrow .cw-dial{flex:0 0 auto;width:${DIAL_PX}px;height:${DIAL_PX}px;border-radius:50%;background:#FFFFFF;
+  box-shadow:inset 0 0 0 1px var(--line,#E2E6EC)}
+#arrow .cw-dial svg{display:block;width:100%;height:100%}
+#arrow .cw-dial-cp{font:700 12px Inter,system-ui,sans-serif;fill:#94A0B2;text-anchor:middle;dominant-baseline:central}
+#arrow .cw-dial-cp.cw-dial-n{fill:#E5484D}
 #arrow .cw-guide-info{min-width:0;flex:1 1 auto}
-#arrow .cw-guide-m{display:block;font:700 34px/1.05 "Space Grotesk",Inter,system-ui,sans-serif;
-  letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink,#0F172A)}
-#arrow .cw-guide-dir{display:block;margin-top:4px;font-size:15px;font-weight:600;line-height:1.3;color:var(--ink,#0F172A)}
-#arrow .cw-guide-meta{display:block;margin-top:2px;font-size:13px;line-height:1.35;color:var(--muted,#5B6474)}
-#arrow .cw-guide-hint{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:var(--muted,#5B6474)}
+#arrow .cw-guide-badge{position:relative;display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:5px 10px;
+  border:0;border-radius:999px;font:600 12px/1.2 Inter,system-ui,sans-serif;color:#0E6B40;background:#E3F5EC;cursor:default}
+#arrow .cw-guide-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+#arrow .cw-guide-badge[data-state="ok"]::before{background:var(--success,#138A52)}
+#arrow .cw-guide-badge[data-state="rough"],#arrow .cw-guide-badge[data-state="poor"]{color:#B45309;background:#FEF3C7}
+#arrow .cw-guide-badge[data-state="off"]{color:var(--muted,#5B6474);background:var(--chip,#F1F3F6)}
+#arrow .cw-guide-badge[data-state="poor"],#arrow .cw-guide-badge[data-state="off"]{cursor:pointer}
+#arrow .cw-guide-badge::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--tap,44px);
+  min-height:100%;transform:translateY(-50%)}
+#arrow .cw-guide-badge:disabled{opacity:1}
+#arrow .cw-guide-badge:focus-visible{outline:3px solid var(--accent,#3B5BFD);outline-offset:2px}
+#arrow .cw-guide-m{display:block;font:700 40px/1 "Space Grotesk",Inter,system-ui,sans-serif;
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink,#0F172A)}
+#arrow .cw-guide-dir{display:block;margin-top:6px;font-size:18px;font-weight:600;line-height:1.25;color:var(--ink,#0F172A)}
+#arrow .cw-guide-meta{display:block;margin-top:8px;font-size:14px;line-height:1.35;color:var(--muted,#5B6474)}
+#arrow .cw-guide-meta b{color:var(--ink,#0F172A);font-weight:600}
+#arrow .cw-guide-hint{display:block;margin-top:6px;font-size:13px;line-height:1.3;color:#B45309}
 #arrow .cw-guide-hint[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){#arrow .cw-guide-arrow{transition:none}}
+@media (max-width:359px){#arrow .cw-dial{width:128px;height:128px}#arrow .cw-guide-m{font-size:34px}}
 `;
 
-// White 44 px stroked arrow pointing up; the tile rotates it.
-const ARROW_SVG = `
-<svg class="cw-guide-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#FFFFFF"
-     stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M12 20V4.5"/><path d="M5.5 11 12 4.5 18.5 11"/>
-</svg>`;
+// Built once; render() only sets attributes and text.
+function dialSvg(size, clipId) {
+  const { c, ring } = dialRadii(size);
+  const ticks = dialTicks(size).map((t) =>
+    `<line x1="${t.x1}" y1="${t.y1}" x2="${t.x2}" y2="${t.y2}" stroke="${t.major ? '#94A0B2' : '#CBD2DC'}" ` +
+    `stroke-width="${t.major ? 2 : 1.4}" stroke-linecap="round"/>`).join('');
+  const cps = ['N', 'E', 'S', 'W'].map((l) =>
+    `<text class="cw-dial-cp${l === 'N' ? ' cw-dial-n' : ''}" data-cp="${l}" x="${c}" y="${c}">${l}</text>`).join('');
+  const { user } = dialGeometry({ ahead: [], user: null, upDeg: 0, size });
+  return `
+  <svg viewBox="0 0 ${size} ${size}" aria-hidden="true" focusable="false">
+    <defs><clipPath id="${clipId}"><circle cx="${c}" cy="${c}" r="${ring - 2}"/></clipPath></defs>
+    <circle cx="${c}" cy="${c}" r="${ring}" fill="#F4F6F9"/>
+    <g class="cw-dial-ring">${ticks}</g>
+    ${cps}
+    <g class="cw-dial-route" clip-path="url(#${clipId})">
+      <path class="cw-dial-casing" d="" fill="none" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="cw-dial-path" d="" fill="none" stroke="var(--accent,#3B5BFD)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <g class="cw-dial-tip" transform=""><path d="M0 -10 9 4 -9 4Z" fill="var(--accent,#3B5BFD)"/></g>
+    </g>
+    <g transform="translate(${user.x} ${user.y})"><circle r="11" fill="#FFFFFF"/><path d="M0 -8 7 7 0 3.5 -7 7Z" fill="var(--ink,#0F172A)"/></g>
+  </svg>`;
+}
+
+let instances = 0;
 
 function init() {
   const root = document.getElementById('arrow');
@@ -120,35 +171,104 @@ function init() {
   card.hidden = true;
   card.setAttribute('aria-live', 'off'); // the counter ticks several times a second
   card.innerHTML = `
-    <div class="cw-guide-tile" role="img" aria-label="Direction to destination">${ARROW_SVG}</div>
+    <div class="cw-dial" role="img" aria-label="Path ahead">${dialSvg(DIAL_PX, `cw-dial-clip-${instances++}`)}</div>
     <div class="cw-guide-info">
+      <button type="button" class="cw-guide-badge" data-state="off">Compass off</button>
       <span class="cw-guide-m">– m</span>
       <span class="cw-guide-dir"></span>
-      <span class="cw-guide-meta"></span>
-      <span class="cw-guide-hint" hidden>Turn on compass for a live arrow</span>
+      <span class="cw-guide-meta"><b></b><span></span></span>
+      <span class="cw-guide-hint" hidden>Wave your phone in a figure 8</span>
     </div>`;
   root.prepend(card);
 
-  const tileEl = card.querySelector('.cw-guide-tile');
-  const arrowEl = card.querySelector('.cw-guide-arrow');
-  const metresEl = card.querySelector('.cw-guide-m');
-  const dirEl = card.querySelector('.cw-guide-dir');
-  const metaEl = card.querySelector('.cw-guide-meta');
-  const hintEl = card.querySelector('.cw-guide-hint');
+  const q = (sel) => card.querySelector(sel);
+  const dialEl = q('.cw-dial');
+  const ringEl = q('.cw-dial-ring');
+  const casingEl = q('.cw-dial-casing');
+  const pathEl = q('.cw-dial-path');
+  const tipEl = q('.cw-dial-tip');
+  const routeEl = q('.cw-dial-route');
+  const cpEls = Object.fromEntries([...card.querySelectorAll('[data-cp]')].map((t) => [t.dataset.cp, t]));
+  const badgeEl = q('.cw-guide-badge');
+  const metresEl = q('.cw-guide-m');
+  const dirEl = q('.cw-guide-dir');
+  const metaBoldEl = q('.cw-guide-meta b');
+  const metaRestEl = q('.cw-guide-meta span');
+  const hintEl = q('.cw-guide-hint');
 
   const travel = createTravelTracker();
-  let shownAngle = null; // accumulated CSS rotation, degrees
-  const last = { m: '', dir: '', meta: '', label: '' };
+  const reduceMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const last = {};
   let rafId = 0;
 
+  // Text/attribute writes only when the value changed.
   const put = (key, el, text) => {
     if (last[key] !== text) { el.textContent = text; last[key] = text; }
   };
+  const attr = (key, el, name, value) => {
+    if (last[key] !== value) { el.setAttribute(name, value); last[key] = value; }
+  };
 
+  // ---- badge
+  badgeEl.addEventListener('click', () => {
+    const st = badgeEl.dataset.state;
+    if (st === 'off') document.getElementById('compass-btn')?.click();
+    else if (st === 'poor') hintEl.hidden = !hintEl.hidden;
+  });
+  function renderBadge(state) {
+    if (last.badge === state) return;
+    last.badge = state;
+    const b = BADGES[state];
+    badgeEl.dataset.state = state;
+    badgeEl.textContent = b.text;
+    badgeEl.disabled = !b.action;
+    if (state === 'off') badgeEl.setAttribute('aria-label', 'Compass off. Turn on compass');
+    else badgeEl.removeAttribute('aria-label');
+    if (state !== 'poor') hintEl.hidden = true;
+  }
+
+  // ---- dial: animated toward targetUp along the shortest way round
+  let dialInput = { ahead: [], user: null };
+  let targetUp = 0;   // accumulated degrees (may leave 0..360)
+  let shownUp = null; // accumulated degrees currently drawn
+  let dialRaf = 0;
+
+  function drawDial() {
+    const g = dialGeometry({ ...dialInput, upDeg: shownUp ?? 0, size: DIAL_PX });
+    const { c } = dialRadii(DIAL_PX);
+    attr('ring', ringEl, 'transform', `rotate(${g.ringRotationDeg} ${c} ${c})`);
+    for (const k of g.cardinals) {
+      attr(`cpx${k.label}`, cpEls[k.label], 'x', String(k.x));
+      attr(`cpy${k.label}`, cpEls[k.label], 'y', String(k.y));
+    }
+    attr('pathD', pathEl, 'd', g.pathD);
+    attr('casingD', casingEl, 'd', g.pathD);
+    attr('tip', tipEl, 'transform', `translate(${g.tip.x} ${g.tip.y}) rotate(${g.tip.angleDeg})`);
+    const empty = g.tip.x === g.user.x && g.tip.y === g.user.y;
+    attr('routeVis', routeEl, 'visibility', empty ? 'hidden' : 'visible');
+  }
+
+  function stepDial() {
+    dialRaf = 0;
+    const instant = shownUp === null || (reduceMotion && reduceMotion.matches);
+    const diff = shownUp === null ? 0 : targetUp - shownUp;
+    if (instant || Math.abs(diff) < 0.3) shownUp = targetUp;
+    else shownUp += diff * 0.25;
+    drawDial();
+    if (shownUp !== targetUp) dialRaf = requestAnimationFrame(stepDial);
+  }
+
+  function updateDial(ahead, user, up) {
+    dialInput = { ahead, user };
+    targetUp = shortestRotation(shownUp, up);
+    if (!dialRaf) stepDial();
+  }
+
+  // ---- card
   function render() {
     rafId = 0;
     const s = get();
-    const u = s.user;
+    const u = s.user || {};
     const d = s.destination;
 
     if (!hasPos(d)) {
@@ -157,44 +277,62 @@ function init() {
     }
     card.hidden = false;
     const name = shortName(d);
+    const compass = Number.isFinite(u.heading) ? u.heading : null;
+    renderBadge(badgeState(compass, u.headingAccuracy ?? null));
+    const up = compass ?? travel.course ?? 0; // heading-up, else course-up, else north-up
 
     if (!hasPos(u)) {
-      tileEl.classList.add('cw-guide-muted');
       put('m', metresEl, '– m');
       put('dir', dirEl, 'Waiting for your location…');
-      put('meta', metaEl, `Heading to ${name}`);
-      hintEl.hidden = true;
+      put('metaB', metaBoldEl, '');
+      put('metaR', metaRestEl, `Heading to ${name}`);
+      attr('aria', dialEl, 'aria-label', 'Waiting for your location');
+      updateDial([], null, up);
       return;
     }
 
-    const metres = distance(u, d);
-    const toDest = bearing(u, d);
-    const compass = Number.isFinite(u.heading) ? u.heading : null;
-    const heading = compass ?? travel.course;
+    // Read state.route defensively: it may be null, stale (another destination),
+    // a straight-line fallback, or not yet have progress for this position.
+    const route = s.route && s.route.destId === d.id ? s.route : null;
+    const real = route && !route.fallback ? route : null;
+    const prog = real && real.progress && real.progress.next ? real.progress : null;
+
+    let metres, dir, aria, ahead, metaB, metaR;
+    if (prog) {
+      const next = prog.next;
+      metres = next.metres;
+      const pt = pointName(Number.isFinite(next.bearingDeg) ? next.bearingDeg : bearing(u, d));
+      if (next.kind === 'arrive') dir = compass !== null ? `${name} is ahead` : `Head ${pt} to ${name}`;
+      else if (next.kind === 'start') dir = compass !== null ? 'Walk to the path' : `Head ${pt} to the path`;
+      else dir = compass !== null ? `then ${next.text}` : `head ${pt}, then ${next.text}`;
+      aria = `Path ahead: ${formatDistance(metres)}, ${dir}`;
+      ahead = Array.isArray(prog.ahead) && prog.ahead.length >= 2 ? prog.ahead : [d];
+      metaB = formatDistance(prog.remainingM);
+      metaR = ` · ${walkMinutes(prog.remainingM)} min to ${name}`;
+    } else {
+      metres = distance(u, d);
+      const toDest = bearing(u, d);
+      if (metres < FREEZE_BELOW_M) dir = `You're at ${name}`;
+      else if (compass !== null) dir = `${name} is ${relativeWords(relativeAngle(toDest, compass))}`;
+      else dir = `${name} is ${compassWords(toDest)}`;
+      aria = `Straight line to ${name}: ${formatDistance(metres)}`;
+      ahead = [d];
+      if (real && Number.isFinite(real.lengthM)) {
+        // A real route whose progress hasn't arrived yet (a route patch before the user patch).
+        metaB = formatDistance(real.lengthM);
+        metaR = ` · ${walkMinutes(real.lengthM)} min to ${name}`;
+      } else {
+        metaB = '';
+        metaR = 'Straight line · no path found';
+      }
+    }
 
     put('m', metresEl, formatDistance(metres));
-    let dir;
-    if (metres < FREEZE_BELOW_M) dir = `You're at ${name}`;
-    else if (compass !== null) dir = `${name} is ${relativeWords(relativeAngle(toDest, compass))}`;
-    else dir = `${name} is ${compassWords(toDest)}`;
     put('dir', dirEl, dir);
-    const acc = Number.isFinite(u.accuracy) ? ` · GPS ±${Math.round(u.accuracy)} m` : '';
-    put('meta', metaEl, `About ${walkMinutes(metres)} min${acc}`);
-
-    tileEl.classList.toggle('cw-guide-muted', compass === null);
-    hintEl.hidden = compass !== null;
-
-    if (metres >= FREEZE_BELOW_M) {
-      // No compass and no travel yet: the arrow points relative to north-up.
-      const target = relativeAngle(toDest, heading ?? 0);
-      const next = shortestRotation(shownAngle, target);
-      if (shownAngle === null || Math.abs(next - shownAngle) >= 0.5) {
-        shownAngle = next;
-        arrowEl.style.transform = `rotate(${next.toFixed(1)}deg)`;
-      }
-      const label = `Arrow pointing ${dir.slice(name.length + 4)}`;
-      if (label !== last.label) { tileEl.setAttribute('aria-label', label); last.label = label; }
-    }
+    put('metaB', metaBoldEl, metaB);
+    put('metaR', metaRestEl, metaR);
+    attr('aria', dialEl, 'aria-label', aria);
+    updateDial(ahead, u, up);
   }
 
   function schedule() {
@@ -203,7 +341,7 @@ function init() {
 
   subscribe((s, patch) => {
     if ('user' in patch) travel.update(s.user);
-    if ('user' in patch || 'destination' in patch || 'screen' in patch) schedule();
+    if ('user' in patch || 'destination' in patch || 'screen' in patch || 'route' in patch) schedule();
   });
   travel.update(get().user);
   schedule();
