@@ -127,7 +127,8 @@ export function straightRoute(from, place) {
 }
 
 // Walking route from `from` to `place` over the path graph. Never throws:
-// falls back to straightRoute when there is no graph, no path, or the snap is too far.
+// falls back to straightRoute when there is no graph, no path, or the student is
+// more than SNAP_MAX_M from the graph. A far destination just gets a long last bit.
 export function findRoute(graph, from, place) {
   try {
     if (!graph || !graph.nodes || !graph.nodes.length) return straightRoute(from, place);
@@ -135,7 +136,8 @@ export function findRoute(graph, from, place) {
     if (!start || start.distM > SNAP_MAX_M) return straightRoute(from, place);
     const target = nearestOnPlace(from, place);
     const end = snapToGraph(graph, target);
-    if (!end || end.distM > SNAP_MAX_M) return straightRoute(from, place);
+    // Ruling R6: only the student's snap is limited; the destination never falls back by distance.
+    if (!end) return straightRoute(from, place);
 
     const nodeIds = search(graph, start, end);
     if (!nodeIds) return straightRoute(from, place);

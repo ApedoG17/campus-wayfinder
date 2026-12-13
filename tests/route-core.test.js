@@ -142,6 +142,30 @@ test('place with an outline: route ends on the outline corner nearest the studen
   near(r.lengthM, 170, 1);
 });
 
+test('destination 200+ m from the graph (fixture): routed, ends with a straight last bit', () => {
+  const g = loadGraphData(graphJson([[0, 0], [100, 0], [200, 0]], [[0, 1, 'footway'], [1, 2, 'footway']]));
+  const place = placeAt(200, 250, []);
+  const r = findRoute(g, at(0, 0), place);
+  assert.equal(r.fallback, false);
+  const last = r.points.at(-1), prev = r.points.at(-2);
+  assert.deepEqual(last, { lat: place.lat, lng: place.lng });
+  near(distance(prev, at(200, 0)), 0, 0.5, 'last bit starts at the graph point');
+  near(distance(prev, last), 250, 2, 'last bit length');
+  near(r.lengthM, 450, 2);
+});
+
+test('destination 200+ m from the graph (real new-labs): routed, ends with a straight last bit', () => {
+  const dest = byId('new-labs');
+  const endSnap = snapToGraph(realGraph, dest);
+  assert.ok(endSnap.distM > 200, `new-labs is ${endSnap.distM} m from the graph`);
+  const balme = byId('balme-library');
+  const r = findRoute(realGraph, { lat: balme.lat, lng: balme.lng }, dest);
+  assert.equal(r.fallback, false);
+  const last = r.points.at(-1), prev = r.points.at(-2);
+  assert.ok(distanceToPlace(last, dest) <= 1, 'ends at the building');
+  assert.ok(distance(prev, last) > 150, `last bit ${distance(prev, last)} m`);
+});
+
 test('from and destination on the same edge 10 m apart', () => {
   const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
   let r;
