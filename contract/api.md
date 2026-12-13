@@ -50,7 +50,8 @@ state = {
   current: null,       // place object: where the student is (set by B's flow)
   destination: null,   // place object: where they are going (set by B's search)
   candidates: [],      // place objects: top-3 pins when unsure (set by B, drawn by C)
-  view: 'map'          // 'map' | '3d' (set by D's #toggle)
+  view: 'map',         // 'map' | '3d' (set by D's #toggle)
+  route: null          // walking route; written only by src/route.js (decisions.md D16)
 }
 get()            // returns the live state object; treat it as read-only
 set(patch)       // shallow merge, then calls every subscriber with (state, patch)
@@ -59,6 +60,30 @@ loadPlaces()     // memoised fetch of /data/places.json -> Promise<Place[]>
 ```
 
 `set` merges shallowly. To change one field of `user`, pass the whole object: `set({ user: { ...get().user, heading } })`.
+
+### state.route
+
+Written only by `src/route.js`; every other module reads it and never imports route.js (decisions.md D16). `null` when there is no destination, no position yet, or route.js never loaded: consumers then use the straight-line behaviour.
+
+```js
+route = {
+  destId,              // id of state.destination this route leads to
+  points,              // [{lat,lng}…] full route, from the student to the building
+  lengthM,             // metres along points
+  simplified,          // Douglas–Peucker (8 m) subsequence of points, for moves and the dial
+  legs,                // [{ atM, kind: 'start'|'bear'|'turn'|'around'|'arrive', side: 'left'|'right'|null, text }]
+  fallback,            // true: straight line (no graph, no path, or > 150 m from a path)
+  firstBitM,           // metres from the student's start to the path (0 on a fallback)
+  progress: {          // updated on every position fix (a user update whose lat or lng changed); may be null
+    alongM, remainingM, offM,
+    next: { kind, side, metres, text, bearingDeg },   // next move
+    ahead: [{lat,lng}…],                              // next 60 m of route
+    rest: [{lat,lng}…],                               // route from the student's projection to the end
+  },
+}
+```
+
+A new object is written on each recompute and each position fix; heading-only updates leave it untouched. route.js recomputes when the destination changes, and reroutes when `offM > 25` on two consecutive fixes whose accuracy is better than `offM` (at most every 5 s; not on a fallback). A fallback route retries a real route on fixes at least 5 s apart.
 
 ## Compass
 
