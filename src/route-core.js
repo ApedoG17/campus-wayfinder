@@ -371,7 +371,9 @@ function pathLength(points) {
   return m;
 }
 
-function makeRoute(points, fallback, firstBitM) {
+// lastBitM: the straight final segment from the chosen entrance's graph point to the
+// building (0 on a fallback, whose whole line is straight anyway).
+function makeRoute(points, fallback, firstBitM, lastBitM = 0) {
   const simplified = simplify(points, 8);
   return {
     points,
@@ -380,6 +382,7 @@ function makeRoute(points, fallback, firstBitM) {
     legs: legsOf(simplified, firstBitM, points),
     fallback,
     firstBitM,
+    lastBitM,
   };
 }
 
@@ -427,7 +430,9 @@ export function findRoute(graph, from, place) {
     // Keep the exact building point as the last point.
     if (points.length > 1) points[points.length - 1] = { lat: building.lat, lng: building.lng };
     else points.push({ lat: building.lat, lng: building.lng });
-    return makeRoute(points, false, distance(from, start.point));
+    // The last bit: from the chosen entrance's graph point to the building.
+    const lastBitM = distance(end.point, building);
+    return makeRoute(points, false, distance(from, start.point), lastBitM < DUP_M ? 0 : lastBitM);
   } catch {
     return straightRoute(from, place);
   }

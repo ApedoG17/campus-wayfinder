@@ -155,6 +155,15 @@ test('destination 200+ m from the graph (fixture): routed, ends with a straight 
   near(distance(prev, at(200, 0)), 0, 0.5, 'last bit starts at the graph point');
   near(distance(prev, last), 250, 2, 'last bit length');
   near(r.lengthM, 450, 2);
+  near(r.lastBitM, 250, 2, 'lastBitM exposes the last bit');
+});
+
+test('lastBitM: about 0 when the place is on the path, 30 m beside it, 0 on a fallback', () => {
+  const g = loadGraphData(graphJson([[0, 0], [100, 0], [200, 0]], [[0, 1, 'footway'], [1, 2, 'footway']]));
+  near(findRoute(g, at(0, 0), placeAt(150, 0, [])).lastBitM, 0, 0.01);
+  near(findRoute(g, at(0, 0), placeAt(150, 30, [])).lastBitM, 30, 0.5);
+  assert.equal(straightRoute(at(0, 0), placeAt(0, 100, [])).lastBitM, 0);
+  assert.equal(findRoute(g, at(0, 300), placeAt(150, 30, [])).lastBitM, 0, 'fallback (start 300 m off)');
 });
 
 test('real new-labs (ruling R18: its nearest path island is joined): last bit under 40 m', () => {

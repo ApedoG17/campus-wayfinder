@@ -74,6 +74,8 @@ route = {
   legs,                // [{ atM, kind: 'start'|'bear'|'turn'|'around'|'arrive', side: 'left'|'right'|null, text }]
   fallback,            // true: straight line (no graph, no path, or > 150 m from a path)
   firstBitM,           // metres from the student's start to the path (0 on a fallback)
+  lastBitM,            // metres of the straight final segment, path to building (0 on a fallback);
+                       // over 40 m it is drawn dashed and read as "no mapped path"
   progress: {          // updated on every position fix (a user update whose lat or lng changed); may be null
     alongM, remainingM, offM,
     next: { kind, side, metres, text, bearingDeg },   // next move
