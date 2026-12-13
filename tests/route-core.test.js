@@ -166,6 +166,38 @@ test('destination 200+ m from the graph (real new-labs): routed, ends with a str
   assert.ok(distance(prev, last) > 150, `last bit ${distance(prev, last)} m`);
 });
 
+test('start far off campus: fast fallback (< 100 ms each)', () => {
+  const jqb = byId('jqb');
+  for (const km of [5, 20, 100, 1000]) {
+    const from = { lat: jqb.lat + (km * 1000) / 110540, lng: jqb.lng };
+    const t0 = performance.now();
+    const r = findRoute(realGraph, from, jqb);
+    const ms = performance.now() - t0;
+    assert.equal(r.fallback, true, `${km} km`);
+    assert.ok(ms < 100, `${km} km took ${ms} ms`);
+  }
+});
+
+test('snapToGraph from far away is fast and still finds the nearest edge', () => {
+  const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
+  const t0 = performance.now();
+  const s = snapToGraph(g, at(100, 100000));
+  assert.ok(performance.now() - t0 < 100);
+  near(s.distM, 100000, 1000);
+  near(s.t, 0.5, 0.01);
+});
+
+test('invalid from/place: returns null, never throws', () => {
+  const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
+  const place = placeAt(100, 0);
+  assert.equal(findRoute(g, null, place), null);
+  assert.equal(findRoute(g, at(0, 0), null), null);
+  assert.equal(findRoute(null, undefined, undefined), null);
+  assert.equal(findRoute(g, { lat: NaN, lng: 0 }, place), null);
+  assert.equal(straightRoute(null, place), null);
+  assert.equal(straightRoute(at(0, 0), null), null);
+});
+
 test('from and destination on the same edge 10 m apart', () => {
   const g = loadGraphData(graphJson([[0, 0], [200, 0]], [[0, 1, 'footway']]));
   let r;

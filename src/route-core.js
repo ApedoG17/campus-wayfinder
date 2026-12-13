@@ -40,6 +40,11 @@ function buildGrid(nodes, edges) {
   const dLng = CELL_M / (111320 * Math.cos((lat0 * Math.PI) / 180));
   const cells = new Map();
   let minI = Infinity, maxI = -Infinity, minJ = Infinity, maxJ = -Infinity;
+  const bbox = { s: Infinity, n: -Infinity, w: Infinity, e: -Infinity };
+  for (const nd of nodes) {
+    bbox.s = Math.min(bbox.s, nd.lat); bbox.n = Math.max(bbox.n, nd.lat);
+    bbox.w = Math.min(bbox.w, nd.lng); bbox.e = Math.max(bbox.e, nd.lng);
+  }
   edges.forEach((e, k) => {
     const A = nodes[e.a], B = nodes[e.b];
     const i0 = Math.floor(Math.min(A.lat, B.lat) / dLat), i1 = Math.floor(Math.max(A.lat, B.lat) / dLat);
@@ -55,37 +60,57 @@ function buildGrid(nodes, edges) {
       }
     }
   });
-  return { dLat, dLng, cells, minI, maxI, minJ, maxJ };
+  return { dLat, dLng, cells, minI, maxI, minJ, maxJ, bbox };
 }
 
 // Nearest point on any edge to p: { edge, t, point, distM }, or null for an empty graph.
-// Searches grid rings outward; stops once no unvisited cell can hold anything closer.
+// Walks the perimeters of grid rings outward from p, clamped to the grid extent and
+// starting at the first ring that touches it, so the work is bounded by the grid size
+// however far away p is. Stops once no unvisited cell can hold anything closer.
 export function snapToGraph(graph, p) {
   const { dLat, dLng, cells, minI, maxI, minJ, maxJ } = graph.grid;
   if (!cells.size) return null;
   const ci = Math.floor(p.lat / dLat), cj = Math.floor(p.lng / dLng);
+  const r0 = Math.max(0, minI - ci, ci - maxI, minJ - cj, cj - maxJ);
   const maxRing = Math.max(ci - minI, maxI - ci, cj - minJ, maxJ - cj);
   const seen = new Set();
   let best = null;
-  for (let r = 0; r <= maxRing; r++) {
-    for (let i = ci - r; i <= ci + r; i++) {
-      for (let j = cj - r; j <= cj + r; j++) {
-        if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue; // ring only
-        const list = cells.get(i + ',' + j);
-        if (!list) continue;
-        for (const k of list) {
-          if (seen.has(k)) continue;
-          seen.add(k);
-          const e = graph.edges[k];
-          const s = nearestOnSegment(p, graph.nodes[e.a], graph.nodes[e.b]);
-          if (!best || s.distM < best.distM) best = { edge: k, t: s.t, point: s.point, distM: s.distM };
-        }
+  const visit = (i, j) => {
+    const list = cells.get(i + ',' + j);
+    if (!list) return;
+    for (const k of list) {
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const e = graph.edges[k];
+      const s = nearestOnSegment(p, graph.nodes[e.a], graph.nodes[e.b]);
+      if (!best || s.distM < best.distM) best = { edge: k, t: s.t, point: s.point, distM: s.distM };
+    }
+  };
+  for (let r = r0; r <= maxRing; r++) {
+    const jLo = Math.max(cj - r, minJ), jHi = Math.min(cj + r, maxJ);
+    const iLo = Math.max(ci - r + 1, minI), iHi = Math.min(ci + r - 1, maxI);
+    for (const i of r === 0 ? [ci] : [ci - r, ci + r]) {
+      if (i < minI || i > maxI) continue;
+      for (let j = jLo; j <= jHi; j++) visit(i, j); // top and bottom rows
+    }
+    if (r > 0) {
+      for (const j of [cj - r, cj + r]) {
+        if (j < minJ || j > maxJ) continue;
+        for (let i = iLo; i <= iHi; i++) visit(i, j); // side columns, corners done
       }
     }
     // Cells beyond ring r are at least r * CELL_M away.
     if (best && best.distM <= r * CELL_M) break;
   }
   return best;
+}
+
+// Metres from p to the bounding box of the graph's nodes (0 inside).
+function outsideGraphM(graph, p) {
+  const { s, n, w, e } = graph.grid.bbox;
+  const dy = Math.max(0, s - p.lat, p.lat - n) * 110540;
+  const dx = Math.max(0, w - p.lng, p.lng - e) * 111320 * Math.cos((p.lat * Math.PI) / 180);
+  return Math.hypot(dx, dy);
 }
 
 // Point on the place's outline nearest p; its centroid when it has no outline.
@@ -120,8 +145,12 @@ function makeRoute(points, fallback, firstBitM) {
   };
 }
 
+const validPoint = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+
 // Straight line from the student to the nearest point of the place (centroid if no outline).
+// Returns null when from or place is missing or has no finite lat/lng.
 export function straightRoute(from, place) {
+  if (!validPoint(from) || !validPoint(place)) return null;
   const to = nearestOnPlace(from, place);
   return makeRoute([{ lat: from.lat, lng: from.lng }, to], true, 0);
 }
@@ -129,9 +158,13 @@ export function straightRoute(from, place) {
 // Walking route from `from` to `place` over the path graph. Never throws:
 // falls back to straightRoute when there is no graph, no path, or the student is
 // more than SNAP_MAX_M from the graph. A far destination just gets a long last bit.
+// Returns null (the only non-Route result) when from or place is invalid.
 export function findRoute(graph, from, place) {
+  if (!validPoint(from) || !validPoint(place)) return null;
   try {
     if (!graph || !graph.nodes || !graph.nodes.length) return straightRoute(from, place);
+    // Off campus: skip snapping entirely.
+    if (outsideGraphM(graph, from) > SNAP_MAX_M) return straightRoute(from, place);
     const start = snapToGraph(graph, from);
     if (!start || start.distM > SNAP_MAX_M) return straightRoute(from, place);
     const target = nearestOnPlace(from, place);
