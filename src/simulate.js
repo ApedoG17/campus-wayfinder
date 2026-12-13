@@ -6,7 +6,7 @@
 // state.user; map.js pauses watchPosition on the window event below.
 
 import { get, set, subscribe } from './state.js';
-import { distance, bearing, interpolate } from './geo.js';
+import { distance, bearing, interpolate, nearestOnSegment } from './geo.js';
 
 export const SPEED_MPS = 1.4;
 export const TICK_MS = 250;
@@ -69,7 +69,74 @@ export function stepToward(pos, dest, stepM = STEP_M) {
   return { pos: next, heading: bearing(pos, next), remaining: distance(next, dest), arrived: false };
 }
 
+// One tick along a polyline: advance `stepM` metres from `alongM` (metres from points[0]).
+// Returns { pos, heading, alongM, arrived }; arrived lands exactly on the last point.
+export function stepAlong(points, alongM, stepM = STEP_M) {
+  const last = points[points.length - 1];
+  if (!last || points.length < 2) {
+    return { pos: last ? { lat: last.lat, lng: last.lng } : null, heading: null, alongM: 0, arrived: true };
+  }
+  const target = alongM + stepM;
+  let start = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    const len = distance(a, b);
+    const end = start + len;
+    if (target < end && len > 0) {
+      return { pos: interpolate(a, b, (target - start) / len), heading: bearing(a, b), alongM: target, arrived: false };
+    }
+    start = end;
+  }
+  // Past the end: land on the last point, heading along the last non-empty segment.
+  let heading = null;
+  for (let i = points.length - 2; i >= 0; i--) {
+    if (distance(points[i], last) > 0.01) {
+      heading = bearing(points[i], last);
+      break;
+    }
+  }
+  return { pos: { lat: last.lat, lng: last.lng }, heading, alongM: start, arrived: true };
+}
+
+// Metres along `points` (from points[0]) of the point on the polyline nearest `p`.
+export function alongOf(points, p) {
+  let best = null;
+  let start = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    const len = distance(points[i], points[i + 1]);
+    const s = nearestOnSegment(p, points[i], points[i + 1]);
+    if (!best || s.distM < best.distM) best = { distM: s.distM, alongM: start + s.t * len };
+    start += len;
+  }
+  return best ? best.alongM : 0;
+}
+
+// Snapshot of a real route's points for `target`, or null (fallback, other place, too short).
+function routeLine(rt, target) {
+  return rt && !rt.fallback && target && rt.destId === target.id && Array.isArray(rt.points) && rt.points.length >= 2
+    ? rt.points.map((q) => ({ lat: q.lat, lng: q.lng }))
+    : null;
+}
+
+// user patch for a simulated fix (R11: headingAccuracy stays consistent with heading).
+// noCompass -> heading and headingAccuracy null; a real heading -> 'good'; a null step
+// heading keeps the previous pair.
+export function simulatedUser(u, p, heading, noCompass) {
+  const base = { ...u, lat: p.lat, lng: p.lng, accuracy: SIM_ACCURACY_M };
+  if (noCompass) return { ...base, heading: null, headingAccuracy: null };
+  if (heading == null) return base;
+  return { ...base, heading, headingAccuracy: 'good' };
+}
+
+// user patch when handing back to live GPS: heading and its accuracy restore together.
+export function releasedUser(u, headingBefore, headingAccuracyBefore) {
+  const h = headingBefore ?? null;
+  return { ...u, heading: h, headingAccuracy: h === null ? null : headingAccuracyBefore ?? null };
+}
+
 function init() {
+  const noCompass = /[?&]nocompass(?:[=&]|$)/.test(location.search);
   const host = document.getElementById('arrow') || document.getElementById('viewport');
   if (!host) {
     console.error('[simulate] no #arrow or #viewport to attach to');
@@ -102,27 +169,29 @@ function init() {
   let pos = null;          // simulated position
   let target = null;       // destination place being walked to
   let headingBefore = null; // restored when handing back to live GPS
+  let accuracyBefore = null;
+  let line = null;         // snapshot of route.points (taken at walk start, or when a real
+                           // route first appears during a straight walk; reroutes ignored)
+  let along = 0;           // metres walked along `line`
 
   function announce(active) {
     window.dispatchEvent(new CustomEvent(SIM_EVENT, { detail: { active } }));
   }
 
   function write(p, heading) {
-    const u = get().user;
-    set({
-      user: {
-        ...u,
-        lat: p.lat,
-        lng: p.lng,
-        heading: heading ?? u.heading,
-        accuracy: SIM_ACCURACY_M,
-      },
-    });
+    set({ user: simulatedUser(get().user, p, heading, noCompass) });
   }
 
   function tick() {
     if (!target) return stopWalk();
-    const r = stepToward(pos, target);
+    if (!line) {
+      // Walking straight because no real route existed at the start: adopt one once
+      // route.js has it, continuing from the projection of the current position.
+      line = routeLine(get().route, target);
+      if (line) along = alongOf(line, pos);
+    }
+    const r = line ? stepAlong(line, along, STEP_M) : stepToward(pos, target);
+    if (line) along = r.alongM;
     pos = r.pos;
     write(pos, r.heading);
     if (r.arrived) stopWalk();
@@ -134,11 +203,14 @@ function init() {
     if (!owning) {
       owning = true;
       headingBefore = s.user.heading ?? null;
+      accuracyBefore = s.user.headingAccuracy ?? null;
       announce(true);
     }
     target = s.destination;
-    pos = startPoint(s);
-    write(pos, bearing(pos, target));
+    line = routeLine(s.route, target);
+    along = 0;
+    pos = line ? line[0] : startPoint(s);
+    write(pos, line ? bearing(line[0], line[1]) : bearing(pos, target));
     timer = setInterval(tick, TICK_MS);
     render();
   }
@@ -149,6 +221,7 @@ function init() {
       timer = null;
     }
     target = null;
+    line = null;
     render();
   }
 
@@ -156,7 +229,7 @@ function init() {
     stopWalk();
     if (!owning) return;
     owning = false;
-    set({ user: { ...get().user, heading: headingBefore } });
+    set({ user: releasedUser(get().user, headingBefore, accuracyBefore) });
     announce(false);
     render();
   }

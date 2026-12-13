@@ -32,3 +32,62 @@ export function relativeAngle(bearingDeg, headingDeg) {
 export function interpolate(a, b, t) {
   return { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t };
 }
+
+// Local equirectangular frame: metres east (x) / north (y) of origin.
+export function toLocal(p, origin) {
+  return {
+    x: (p.lng - origin.lng) * 111320 * Math.cos(rad(origin.lat)),
+    y: (p.lat - origin.lat) * 110540,
+  };
+}
+
+export function fromLocal({ x, y }, origin) {
+  return {
+    lat: origin.lat + y / 110540,
+    lng: origin.lng + x / (111320 * Math.cos(rad(origin.lat))),
+  };
+}
+
+// Closest point on segment a-b to p: { point, t (0..1), distM }.
+export function nearestOnSegment(p, a, b) {
+  const pb = toLocal(b, a);
+  const pp = toLocal(p, a);
+  const len2 = pb.x * pb.x + pb.y * pb.y;
+  let t = len2 === 0 ? 0 : (pp.x * pb.x + pp.y * pb.y) / len2;
+  t = Math.max(0, Math.min(1, t));
+  const q = { x: pb.x * t, y: pb.y * t };
+  return {
+    point: t === 1 ? { lat: b.lat, lng: b.lng } : fromLocal(q, a),
+    t,
+    distM: Math.hypot(pp.x - q.x, pp.y - q.y),
+  };
+}
+
+// Ray-casting point-in-polygon; outline is [[lat, lng], ...] (not closed).
+export function pointInPolygon(p, outline) {
+  let inside = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [yi, xi] = outline[i];
+    const [yj, xj] = outline[j];
+    if (yi > p.lat !== yj > p.lat && p.lng < ((xj - xi) * (p.lat - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+// Metres from p to a place: 0 inside its outline, else to the nearest edge;
+// centroid distance when the place has no outline.
+export function distanceToPlace(p, place) {
+  const outline = place.outline;
+  if (!outline || outline.length < 3) return distance(p, place);
+  if (pointInPolygon(p, outline)) return 0;
+  let best = Infinity;
+  for (let i = 0; i < outline.length; i++) {
+    const [la, ga] = outline[i];
+    const [lb, gb] = outline[(i + 1) % outline.length];
+    const d = nearestOnSegment(p, { lat: la, lng: ga }, { lat: lb, lng: gb }).distM;
+    if (d < best) best = d;
+  }
+  return best;
+}

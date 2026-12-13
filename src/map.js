@@ -16,6 +16,10 @@ const FIT = { paddingTopLeft: [40, 120], paddingBottomRight: [40, 300], maxZoom:
 
 const hasPos = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
+// A straight last bit (path to building) longer than this has no mapped path: drawn
+// dashed (ruling R18; same rule in dial.js).
+const UNMAPPED_LAST_BIT_M = 40;
+
 // Base tiles. ui-spec asks for CARTO Positron, but keyless requests to basemaps.cartocdn.com
 // now return an "API KEY REQUIRED" watermark tile (checked 2026-12-12, ETag "wm-…").
 // Until a key / plan is sorted, use OSM standard tiles softened to a light grey look.
@@ -48,6 +52,7 @@ const CSS = `
 #map.leaflet-container{background:#F2F1EE;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 #map.cw-tiles-soft .leaflet-tile-pane{filter:grayscale(1) brightness(1.1) contrast(.78)}
 #map .cw-route{stroke:var(--accent,#3B5BFD)}
+#map .cw-route-casing{stroke:#FFFFFF}
 #map .cw-user-halo{fill:var(--accent,#3B5BFD);fill-opacity:.14;stroke:none}
 #map .cw-user-dot{fill:var(--accent,#3B5BFD);fill-opacity:1;stroke:#FFFFFF;stroke-width:3px;
   filter:drop-shadow(0 1px 2px rgba(15,23,42,.25))}
@@ -105,6 +110,17 @@ function init() {
   const routeLine = L.polyline([], {
     className: 'cw-route', weight: 5, dashArray: '2 10', lineCap: 'round', opacity: 1, interactive: false,
   });
+  // Real route: white casing under the accent line, both solid and non-interactive.
+  const routeCasing = L.polyline([], {
+    className: 'cw-route-casing', weight: 10, lineCap: 'round', lineJoin: 'round', opacity: 1, interactive: false,
+  });
+  const routeMain = L.polyline([], {
+    className: 'cw-route', weight: 6, lineCap: 'round', lineJoin: 'round', opacity: 1, interactive: false,
+  });
+  // Unmapped last bit of a real route: dashed like the straight-line fallback.
+  const routeLastBit = L.polyline([], {
+    className: 'cw-route', weight: 5, dashArray: '2 10', lineCap: 'round', opacity: 1, interactive: false,
+  });
   const userHalo = L.circleMarker(UG_LEGON, { className: 'cw-user-halo', radius: 26, interactive: false });
   const userDot = L.circleMarker(UG_LEGON, { className: 'cw-user-dot', radius: 9, interactive: false });
   const destPin = L.marker(UG_LEGON, {
@@ -124,13 +140,27 @@ function init() {
   let firstFix = true;
   let lastDestId = null;
   let lastCandKey = '';
+  let fittedRouteKey = null; // destId whose route bounds were last fitted
 
   map.on('dragstart', () => { follow = false; });
+
+  // A usable route: not a fallback, for the current destination, with points. Else null.
+  function realRoute(s) {
+    const r = s.route;
+    if (!r || r.fallback || !hasPos(s.destination) || r.destId !== s.destination.id) return null;
+    if (!Array.isArray(r.points) || r.points.length < 2) return null;
+    return r;
+  }
 
   function fitGuide(s) {
     const pts = [];
     if (hasPos(s.destination)) pts.push([s.destination.lat, s.destination.lng]);
     if (hasPos(s.user)) pts.push([s.user.lat, s.user.lng]);
+    const r = realRoute(s);
+    if (r) {
+      for (const p of r.points) if (hasPos(p)) pts.push([p.lat, p.lng]);
+      fittedRouteKey = r.destId;
+    }
     if (pts.length > 1) map.fitBounds(pts, FIT);
     else if (pts.length === 1) map.setView(pts[0], Math.max(map.getZoom(), 17));
     follow = true;
@@ -172,11 +202,53 @@ function init() {
 
     if (d.id !== lastDestId) {
       lastDestId = d.id;
+      fittedRouteKey = null;
       fitGuide(s); // guidance starts
     }
   }
 
+  let lineUserKey = null; // position drawLine last ran with
+  const posKey = (u) => (hasPos(u) ? `${u.lat},${u.lng}` : '');
+
   function drawLine(s) {
+    lineUserKey = posKey(s.user);
+    const r = realRoute(s);
+    if (r) {
+      // The walked part is not drawn: rest runs from the user's projected point to the end.
+      // With progress but under 2 points left (arrived), nothing is left to draw.
+      const prog = r.progress;
+      const rest = prog ? (Array.isArray(prog.rest) && prog.rest.length >= 2 ? prog.rest : []) : r.points;
+      const ll = rest.filter(hasPos).map((p) => [p.lat, p.lng]);
+      show(routeLine, false);
+      if (ll.length < 2) {
+        show(routeCasing, false);
+        show(routeMain, false);
+        show(routeLastBit, false);
+        return;
+      }
+      // A long straight last bit is dashed; the user may already be on it.
+      let solid = ll;
+      let dashed = [];
+      if (r.lastBitM > UNMAPPED_LAST_BIT_M) {
+        const onLastBit = prog && Number.isFinite(prog.alongM) && Number.isFinite(r.lengthM) &&
+          prog.alongM >= r.lengthM - r.lastBitM - 0.01;
+        if (onLastBit) { solid = []; dashed = ll; } else { solid = ll.slice(0, -1); dashed = ll.slice(-2); }
+      }
+      const hasSolid = solid.length >= 2;
+      if (hasSolid) {
+        routeCasing.setLatLngs(solid);
+        routeMain.setLatLngs(solid);
+      }
+      show(routeCasing, hasSolid);
+      show(routeMain, hasSolid);
+      if (dashed.length >= 2) routeLastBit.setLatLngs(dashed);
+      show(routeLastBit, dashed.length >= 2);
+      if (hasSolid) routeMain.bringToFront();
+      return;
+    }
+    show(routeCasing, false);
+    show(routeMain, false);
+    show(routeLastBit, false);
     if (hasPos(s.user) && hasPos(s.destination)) {
       routeLine.setLatLngs([[s.user.lat, s.user.lng], [s.destination.lat, s.destination.lng]]);
       show(routeLine, true);
@@ -259,7 +331,13 @@ function init() {
     const all = !patch;
     if (all || 'destination' in patch) drawDestination(s);
     if (all || 'user' in patch) drawUser(s);
-    if (all || 'user' in patch || 'destination' in patch) drawLine(s);
+    // Heading-only user updates (~7 Hz) do not move the line.
+    if (all || 'destination' in patch || 'route' in patch || ('user' in patch && posKey(s.user) !== lineUserKey)) drawLine(s);
+    // The route usually arrives after the destination: refit once to include the whole route.
+    if (patch && 'route' in patch && s.screen === 'guide' && follow) {
+      const r = realRoute(s);
+      if (r && r.destId !== fittedRouteKey) fitGuide(s);
+    }
     if (all || 'candidates' in patch) drawCandidates(s);
 
     // Leaflet mis-sizes while hidden: resize when the map becomes visible (D6, ui-spec).
