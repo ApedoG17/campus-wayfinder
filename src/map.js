@@ -16,6 +16,10 @@ const FIT = { paddingTopLeft: [40, 120], paddingBottomRight: [40, 300], maxZoom:
 
 const hasPos = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
+// A straight last bit (path to building) longer than this has no mapped path: drawn
+// dashed (ruling R18; same rule in dial.js).
+const UNMAPPED_LAST_BIT_M = 40;
+
 // Base tiles. ui-spec asks for CARTO Positron, but keyless requests to basemaps.cartocdn.com
 // now return an "API KEY REQUIRED" watermark tile (checked 2026-12-12, ETag "wm-…").
 // Until a key / plan is sorted, use OSM standard tiles softened to a light grey look.
@@ -113,6 +117,10 @@ function init() {
   const routeMain = L.polyline([], {
     className: 'cw-route', weight: 6, lineCap: 'round', lineJoin: 'round', opacity: 1, interactive: false,
   });
+  // Unmapped last bit of a real route: dashed like the straight-line fallback.
+  const routeLastBit = L.polyline([], {
+    className: 'cw-route', weight: 5, dashArray: '2 10', lineCap: 'round', opacity: 1, interactive: false,
+  });
   const userHalo = L.circleMarker(UG_LEGON, { className: 'cw-user-halo', radius: 26, interactive: false });
   const userDot = L.circleMarker(UG_LEGON, { className: 'cw-user-dot', radius: 9, interactive: false });
   const destPin = L.marker(UG_LEGON, {
@@ -199,25 +207,48 @@ function init() {
     }
   }
 
+  let lineUserKey = null; // position drawLine last ran with
+  const posKey = (u) => (hasPos(u) ? `${u.lat},${u.lng}` : '');
+
   function drawLine(s) {
+    lineUserKey = posKey(s.user);
     const r = realRoute(s);
     if (r) {
       // The walked part is not drawn: rest runs from the user's projected point to the end.
-      const rest = r.progress && Array.isArray(r.progress.rest) && r.progress.rest.length >= 2
-        ? r.progress.rest : r.points;
+      // With progress but under 2 points left (arrived), nothing is left to draw.
+      const prog = r.progress;
+      const rest = prog ? (Array.isArray(prog.rest) && prog.rest.length >= 2 ? prog.rest : []) : r.points;
       const ll = rest.filter(hasPos).map((p) => [p.lat, p.lng]);
-      if (ll.length >= 2) {
-        routeCasing.setLatLngs(ll);
-        routeMain.setLatLngs(ll);
-        show(routeLine, false);
-        show(routeCasing, true);
-        show(routeMain, true);
-        routeMain.bringToFront();
+      show(routeLine, false);
+      if (ll.length < 2) {
+        show(routeCasing, false);
+        show(routeMain, false);
+        show(routeLastBit, false);
         return;
       }
+      // A long straight last bit is dashed; the user may already be on it.
+      let solid = ll;
+      let dashed = [];
+      if (r.lastBitM > UNMAPPED_LAST_BIT_M) {
+        const onLastBit = prog && Number.isFinite(prog.alongM) && Number.isFinite(r.lengthM) &&
+          prog.alongM >= r.lengthM - r.lastBitM - 0.01;
+        if (onLastBit) { solid = []; dashed = ll; } else { solid = ll.slice(0, -1); dashed = ll.slice(-2); }
+      }
+      const hasSolid = solid.length >= 2;
+      if (hasSolid) {
+        routeCasing.setLatLngs(solid);
+        routeMain.setLatLngs(solid);
+      }
+      show(routeCasing, hasSolid);
+      show(routeMain, hasSolid);
+      if (dashed.length >= 2) routeLastBit.setLatLngs(dashed);
+      show(routeLastBit, dashed.length >= 2);
+      if (hasSolid) routeMain.bringToFront();
+      return;
     }
     show(routeCasing, false);
     show(routeMain, false);
+    show(routeLastBit, false);
     if (hasPos(s.user) && hasPos(s.destination)) {
       routeLine.setLatLngs([[s.user.lat, s.user.lng], [s.destination.lat, s.destination.lng]]);
       show(routeLine, true);
@@ -300,7 +331,8 @@ function init() {
     const all = !patch;
     if (all || 'destination' in patch) drawDestination(s);
     if (all || 'user' in patch) drawUser(s);
-    if (all || 'user' in patch || 'destination' in patch || 'route' in patch) drawLine(s);
+    // Heading-only user updates (~7 Hz) do not move the line.
+    if (all || 'destination' in patch || 'route' in patch || ('user' in patch && posKey(s.user) !== lineUserKey)) drawLine(s);
     // The route usually arrives after the destination: refit once to include the whole route.
     if (patch && 'route' in patch && s.screen === 'guide' && follow) {
       const r = realRoute(s);
