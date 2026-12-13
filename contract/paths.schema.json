@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Campus path graph (data/paths.json)",
+  "type": "object",
+  "required": ["version", "built", "source", "nodes", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "built": { "type": "string", "format": "date-time" },
+    "source": { "type": "string" },
+    "nodes": {
+      "type": "array",
+      "description": "[lat, lng] pairs, rounded to 6 decimals.",
+      "items": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "items": false, "minItems": 2 }
+    },
+    "edges": {
+      "type": "array",
+      "description": "[nodeIndexA, nodeIndexB, costClass]; indices refer to nodes.",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          { "type": "integer", "minimum": 0 },
+          { "type": "integer", "minimum": 0 },
+          { "enum": ["footway", "steps", "minor", "track", "tertiary", "secondary"] }
+        ],
+        "items": false,
+        "minItems": 3
+      }
+    }
+  }
+}

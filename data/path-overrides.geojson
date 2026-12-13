@@ -1,0 +1,5 @@
+{
+  "_help": "Hand fixes to the OSM path graph. Each feature is a LineString [lng, lat] with properties.action: \"add\" (a missing path; optional kind = footway|steps|minor|track|tertiary|secondary, default footway; optional note) or \"block\" (removes every edge whose both ends lie within 3 m of the line). Add-line ends and crossings snap to existing paths within 3 m. Re-run npm run fetch-paths after editing.",
+  "type": "FeatureCollection",
+  "features": []
+}

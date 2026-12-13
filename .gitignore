@@ -16,3 +16,6 @@ Campus Wayfinder mockup.html
 
 # Brainstorm mockups (local)
 .superpowers/
+
+# Cached Overpass responses
+.cache/
