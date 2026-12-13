@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stepAlong, simulatedUser, releasedUser, STEP_M } from '../src/simulate.js';
 import { distance, bearing, nearestOnSegment } from '../src/geo.js';
-import { offsetPoint } from '../src/simulate.js';
+import { offsetPoint, alongOf } from '../src/simulate.js';
 
 // L route: 60 m north, then 40 m east.
 const A = { lat: 5.65, lng: -0.19 };
@@ -89,4 +89,16 @@ test('R11: release restores heading and headingAccuracy together', () => {
   const n = releasedUser(U, null, 'fair');
   assert.equal(n.heading, null);
   assert.equal(n.headingAccuracy, null);
+});
+
+test('alongOf projects a position onto the polyline (for adopting a late route)', () => {
+  assert.ok(Math.abs(alongOf(L, A)) < 0.01);
+  assert.ok(Math.abs(alongOf(L, offsetPoint(A, 0, 30)) - 30) < 0.1, 'on the first leg');
+  // 5 m west of the first leg, 20 m up: projects to 20 m along.
+  assert.ok(Math.abs(alongOf(L, offsetPoint(offsetPoint(A, 0, 20), 270, 5)) - 20) < 0.1);
+  // Beside the second leg, 10 m east of B and 3 m north: 70 m along.
+  assert.ok(Math.abs(alongOf(L, offsetPoint(offsetPoint(B, 90, 10), 0, 3)) - 70) < 0.2);
+  // stepAlong continues from there along the route.
+  const r = stepAlong(L, alongOf(L, offsetPoint(A, 0, 30)), STEP_M);
+  assert.ok(distToLine(r.pos, L) < 0.01 && Math.abs(r.alongM - 30 - STEP_M) < 0.1);
 });

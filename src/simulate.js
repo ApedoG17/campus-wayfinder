@@ -6,7 +6,7 @@
 // state.user; map.js pauses watchPosition on the window event below.
 
 import { get, set, subscribe } from './state.js';
-import { distance, bearing, interpolate } from './geo.js';
+import { distance, bearing, interpolate, nearestOnSegment } from './geo.js';
 
 export const SPEED_MPS = 1.4;
 export const TICK_MS = 250;
@@ -99,6 +99,26 @@ export function stepAlong(points, alongM, stepM = STEP_M) {
   return { pos: { lat: last.lat, lng: last.lng }, heading, alongM: start, arrived: true };
 }
 
+// Metres along `points` (from points[0]) of the point on the polyline nearest `p`.
+export function alongOf(points, p) {
+  let best = null;
+  let start = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    const len = distance(points[i], points[i + 1]);
+    const s = nearestOnSegment(p, points[i], points[i + 1]);
+    if (!best || s.distM < best.distM) best = { distM: s.distM, alongM: start + s.t * len };
+    start += len;
+  }
+  return best ? best.alongM : 0;
+}
+
+// Snapshot of a real route's points for `target`, or null (fallback, other place, too short).
+function routeLine(rt, target) {
+  return rt && !rt.fallback && target && rt.destId === target.id && Array.isArray(rt.points) && rt.points.length >= 2
+    ? rt.points.map((q) => ({ lat: q.lat, lng: q.lng }))
+    : null;
+}
+
 // user patch for a simulated fix (R11: headingAccuracy stays consistent with heading).
 // noCompass -> heading and headingAccuracy null; a real heading -> 'good'; a null step
 // heading keeps the previous pair.
@@ -150,7 +170,8 @@ function init() {
   let target = null;       // destination place being walked to
   let headingBefore = null; // restored when handing back to live GPS
   let accuracyBefore = null;
-  let line = null;         // snapshot of route.points taken at walk start (reroutes ignored)
+  let line = null;         // snapshot of route.points (taken at walk start, or when a real
+                           // route first appears during a straight walk; reroutes ignored)
   let along = 0;           // metres walked along `line`
 
   function announce(active) {
@@ -163,6 +184,12 @@ function init() {
 
   function tick() {
     if (!target) return stopWalk();
+    if (!line) {
+      // Walking straight because no real route existed at the start: adopt one once
+      // route.js has it, continuing from the projection of the current position.
+      line = routeLine(get().route, target);
+      if (line) along = alongOf(line, pos);
+    }
     const r = line ? stepAlong(line, along, STEP_M) : stepToward(pos, target);
     if (line) along = r.alongM;
     pos = r.pos;
@@ -180,10 +207,7 @@ function init() {
       announce(true);
     }
     target = s.destination;
-    const rt = s.route;
-    line = rt && !rt.fallback && rt.destId === target.id && Array.isArray(rt.points) && rt.points.length >= 2
-      ? rt.points.map((q) => ({ lat: q.lat, lng: q.lng }))
-      : null;
+    line = routeLine(s.route, target);
     along = 0;
     pos = line ? line[0] : startPoint(s);
     write(pos, line ? bearing(line[0], line[1]) : bearing(pos, target));
