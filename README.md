@@ -10,6 +10,8 @@ echo ANTHROPIC_API_KEY=your-key > .env.local   # never commit this file
 npm run dev                                    # http://localhost:3000
 ```
 
+Run the tests with `npm test` (Node 20 or later, no extra setup). To try the guide without walking, open the app, pick a destination and tap "Simulate walk". Add `?nocompass` to the URL (for example `http://localhost:3000/?nocompass`) to simulate a phone with no compass: the dial then points along your direction of travel, and the text uses N, E, S, W.
+
 Without a key the app still runs: `/api/locate` falls back to the 3 nearest places, and `/api/confirm` returns 502, so the app offers "I'm here" instead.
 
 The camera, GPS and compass need HTTPS on a real phone. Test on the deployed URL, or tunnel the dev server over HTTPS.
@@ -29,8 +31,20 @@ The `api/*.js` files are serverless functions. `vercel.json` bundles `data/**` w
 - `data/places.json` holds the campus places, built from OpenStreetMap. Rebuild it with `npm run fetch-places`.
 - The format is defined in `contract/places.schema.json`.
 - Reference photos for recognition go in `data/photos/<place-id>.jpg`. Set `photo` in places.json to match.
+- `data/paths.json` is the walking-path graph (footways, steps and the roads people walk on), also from OpenStreetMap. Rebuild it with `npm run fetch-paths`; it applies `data/path-overrides.geojson` on the way. Routes and the path compass need it; if it is missing the app falls back to a straight line and says "Straight line · no path found".
 - Main Gate is the OSM building "Legon Main Entrance".
 - Coordinates still to check on a map: the positions of the four big halls (averaged from their blocks), and the choices for main bank and main bus stop.
+
+### Fixing a wrong or missing path
+
+If a route sends you through a fence, or misses a shortcut everyone uses, note the two places it happened between and roughly where the path should go (a photo or a pin from a map app is plenty) and send it to the developer.
+
+To fix it, open <https://geojson.io>, draw a line with the line tool, and copy the GeoJSON into `data/path-overrides.geojson` (keep it a FeatureCollection). Each feature is a LineString with `properties.action`:
+
+- `"add"` is a missing path. Optional `kind` is one of `footway` (default), `steps`, `minor`, `track`, `tertiary`, `secondary`; it sets how costly the path is to walk. Optional `note` is for your own reminder.
+- `"block"` removes every path segment whose two ends lie within 3 m of the line (for a path that is closed or goes through a wall).
+
+Ends and crossings of an added line snap to existing paths within 3 m, so draw it from path to path. Then run `npm run fetch-paths` and commit the new `data/paths.json`.
 
 ## Layout
 
@@ -38,11 +52,16 @@ The `api/*.js` files are serverless functions. `vercel.json` bundles `data/**` w
 |---|---|
 | `index.html`, `src/state.js`, `src/geo.js` | Page skeleton, shared state, geo maths |
 | `src/capture.js`, `search.js`, `flow.js`, `ui.css` | Camera, search, screen flow, styles |
-| `src/map.js`, `guide.js`, `simulate.js` | Leaflet map, arrow card, simulated walk |
+| `src/map.js`, `guide.js`, `simulate.js` | Leaflet map, guide card, simulated walk |
+| `src/route-core.js`, `route.js` | Walking routes: path search and turn legs (no DOM), and the module that keeps `state.route` up to date |
+| `src/dial.js`, `heading.js` | The path-compass dial, and the compass/course heading logic |
 | `src/scene3d.js` | three.js 3D block view |
 | `api/locate.js`, `confirm.js`, `feedback.js` | Claude vision endpoints, feedback log |
 | `contract/` | API, data schema, UI spec, decisions, mockup renders |
-| `scripts/dev.js`, `fetch_places.js` | Local server, OSM import |
+| `scripts/dev.js`, `fetch_places.js` | Local server, OSM import of places |
+| `scripts/fetch_paths.js`, `paths-lib.js` | OSM import of walking paths, and its pure helpers |
+| `data/path-overrides.geojson` | Hand-drawn path fixes |
+| `tests/` | `node --test` suites for routing, heading, dial and geo maths |
 
 ## Credits
 
