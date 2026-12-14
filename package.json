@@ -8,12 +8,16 @@
     "dev": "node scripts/dev.js",
     "test": "node --test",
     "fetch-places": "node scripts/fetch_places.js",
-    "fetch-paths": "node scripts/fetch_paths.js"
+    "fetch-paths": "node scripts/fetch_paths.js",
+    "fetch-map3d": "node scripts/fetch_map3d.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0"
+  },
+  "devDependencies": {
+    "three": "0.187.0"
   }
 }
