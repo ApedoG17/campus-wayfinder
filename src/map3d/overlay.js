@@ -24,7 +24,8 @@ export const STYLE = {
   bandDist: 700, // camera distance beyond which band 2 (double width)
   destMinH: 14,
   // Flat layers: depthWrite off, drawn after world.js's flat layers in this
-  // order (depthTest stays on so buildings still hide them).
+  // order (depthTest stays on so buildings still hide them, except the
+  // user ring and dot).
   order: { casing: 10, fill: 11, halo: 12, cone: 13, ring: 14, dot: 15 },
   // Heights: above areas and roads (world.js), small and fixed.
   casingY: 0.3,
@@ -261,6 +262,7 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     return m;
   };
   const tint = (opacity) => flat({ color: STYLE.user, transparent: true, opacity });
+  const tint1 = (color) => flat({ color, transparent: true, opacity: 1, depthTest: false });
   userPart('halo', flatDisc(STYLE.haloR, 40), tint(STYLE.haloOpacity), STYLE.haloY);
   // CircleGeometry angle 90° points north (-z) after rotateX(-90°).
   const cone = userPart(
@@ -269,8 +271,13 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     tint(STYLE.coneOpacity),
     STYLE.coneY,
   );
-  userPart('ring', flatDisc(STYLE.ringR, 32), flat({ color: STYLE.userRing }), STYLE.ringY);
-  userPart('dot', flatDisc(STYLE.dotR, 32), flat({ color: STYLE.user }), STYLE.dotY);
+  // Ring and dot are opaque but flagged transparent: three draws the opaque
+  // pass before the transparent one regardless of renderOrder, so only this
+  // puts them (14, 15) above the transparent halo and cone (12, 13). They
+  // also skip the depth test, so a building between the camera and you never
+  // hides where you are (as on Google Maps).
+  userPart('ring', flatDisc(STYLE.ringR, 32), tint1(STYLE.userRing), STYLE.ringY);
+  userPart('dot', flatDisc(STYLE.dotR, 32), tint1(STYLE.user), STYLE.dotY);
 
   function setUser(u) {
     if (!u || !Number.isFinite(u.lat) || !Number.isFinite(u.lng)) {

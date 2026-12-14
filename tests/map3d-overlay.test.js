@@ -225,7 +225,8 @@ test('createOverlay: flat layers draw in a fixed renderOrder without writing dep
   for (const m of layers) {
     assert.equal(m.renderOrder, expected[m.name], m.name);
     assert.equal(m.material.depthWrite, false, m.name);
-    assert.equal(m.material.depthTest, true, m.name);
+    // ring and dot stay visible through buildings; everything else is hidden by them
+    assert.equal(m.material.depthTest, !['ring', 'dot'].includes(m.name), m.name);
   }
 });
 
@@ -308,4 +309,17 @@ test('createOverlay: user marker colours and opacities', () => {
   assert.equal(user.getObjectByName('ring').material.color.getHex(), 0xffffff);
   assert.equal(user.getObjectByName('halo').material.opacity, 0.16);
   assert.equal(user.getObjectByName('cone').material.opacity, 0.22);
+});
+
+// three draws the opaque pass before the transparent one whatever the
+// renderOrder, so ring and dot must be transparent (opacity 1) to land on
+// top of the transparent halo and cone.
+test('createOverlay: ring and dot are in the transparent pass, above halo and cone', () => {
+  const ov = make();
+  const user = ov.group.getObjectByName('user');
+  for (const name of ['halo', 'cone', 'ring', 'dot']) {
+    assert.equal(user.getObjectByName(name).material.transparent, true, name);
+  }
+  assert.equal(user.getObjectByName('ring').material.opacity, 1);
+  assert.equal(user.getObjectByName('dot').material.opacity, 1);
 });
