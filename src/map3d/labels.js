@@ -114,7 +114,7 @@ export function labelCandidates({ places = [], buildings = [], roads = [], proje
 
   for (const p of places) {
     const isDest = destId != null && p.id === destId;
-    const icon = ICONS[p.category] ? p.category : undefined;
+    const icon = Object.hasOwn(ICONS, p.category) ? p.category : undefined;
     if (!isDest && !icon && !p.description) continue;
     const { x, z } = project(p.lat, p.lng);
     labelled.push({ x, z });
@@ -296,7 +296,7 @@ function render(doc, el, c) {
     const b = doc.createElement('b');
     b.textContent = c.text;
     el.append(b, doc.createElement('i'));
-  } else if (c.kind === 'poi' && c.icon && ICONS[c.icon]) {
+  } else if (c.kind === 'poi' && c.icon && Object.hasOwn(ICONS, c.icon)) {
     const ico = doc.createElement('span');
     ico.className = 'm3d-ico';
     ico.style.background = ICONS[c.icon].bg;
@@ -316,7 +316,11 @@ function render(doc, el, c) {
 //   opts.force  re-run the declutter now (call once when the camera stops)
 //   opts.now    timestamp in ms (defaults to performance.now())
 // Positions are refreshed on every call; the declutter runs at most every
-// 150 ms unless forced, or the candidates, band or size changed.
+// 150 ms unless forced, or the candidates, band or size changed. A new
+// candidates array drops the elements of ids no longer in it.
+// remeasure(): forget the cached label sizes (e.g. after a web font loads)
+// and re-run the declutter on the next update. Called once automatically
+// when document.fonts.ready resolves.
 export function createLabelLayer(container) {
   const doc = container.ownerDocument;
   ensureStyle(doc);
@@ -330,6 +334,7 @@ export function createLabelLayer(container) {
   let lastRun = -Infinity;
   let lastKey = '';
   let lastCands = null;
+  let destroyed = false;
 
   function item(c) {
     const key = `${c.kind}|${c.text}|${c.icon || ''}`;
@@ -365,6 +370,15 @@ export function createLabelLayer(container) {
     const now = opts.now ?? (typeof performance !== 'undefined' ? performance.now() : Date.now());
     const key = `${width}x${height}|${top}|${bottom}`;
     const redo = opts.force || candidates !== lastCands || key !== lastKey || now - lastRun >= DECLUTTER_MS;
+
+    if (candidates !== lastCands) {
+      const live = new Set(candidates.map((c) => c.id));
+      for (const [id, it] of items) {
+        if (live.has(id)) continue;
+        it.el.remove();
+        items.delete(id);
+      }
+    }
 
     // Project every candidate; anchors outside the screen are skipped.
     const placed = new Map(); // id -> { c, sx, sy, angle }
@@ -421,10 +435,29 @@ export function createLabelLayer(container) {
     }
   }
 
+  function remeasure() {
+    for (const it of items.values()) {
+      it.w = 0;
+      it.h = 0;
+    }
+    lastRun = -Infinity; // the next update re-runs the declutter
+  }
+
+  // Inter (or a fallback) may arrive after the first labels were measured.
+  if (doc.fonts && doc.fonts.ready && typeof doc.fonts.ready.then === 'function') {
+    doc.fonts.ready.then(
+      () => {
+        if (!destroyed) remeasure();
+      },
+      () => {},
+    );
+  }
+
   function destroy() {
+    destroyed = true;
     root.remove();
     items.clear();
   }
 
-  return { update, destroy, element: root };
+  return { update, remeasure, destroy, element: root };
 }

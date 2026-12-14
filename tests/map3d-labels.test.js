@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { declutter, labelCandidates, uprightAngle, anchorBox } from '../src/map3d/labels.js';
+import { declutter, labelCandidates, uprightAngle, anchorBox, createLabelLayer } from '../src/map3d/labels.js';
 import { ICONS } from '../src/map3d/icons.js';
 import { makeProjector } from '../src/map3d/camera.js';
 
@@ -180,4 +180,111 @@ test('ICONS covers the nine categories with a colour and a white single-path SVG
     assert.equal((svg.match(/<path /g) || []).length, 1, k);
     assert.doesNotMatch(svg, /<text/, k);
   }
+});
+
+test('labelCandidates: inherited object keys are not icon categories', () => {
+  const cs = labelCandidates({
+    places: [{ id: 'x', name: 'Odd', aliases: [], category: 'toString', lat: origin.lat, lng: origin.lng }],
+    buildings: [],
+    roads: [],
+    project,
+  });
+  assert.equal(cs.length, 0);
+});
+
+// ---------- label layer (minimal stub DOM) ----------
+
+// Just enough DOM for createLabelLayer. Element sizes come from `sizeOf`,
+// which the test can change to simulate a web font arriving.
+function stubDom(sizeOf) {
+  let fontsReady;
+  const doc = {
+    head: { children: [], appendChild(el) { this.children.push(el); } },
+    getElementById(id) { return this.head.children.find((e) => e.id === id) || null; },
+    createElement() { return makeEl(doc); },
+    fonts: { ready: new Promise((r) => { fontsReady = r; }) },
+  };
+  function makeEl(ownerDocument) {
+    const el = {
+      ownerDocument,
+      children: [],
+      parent: null,
+      style: {},
+      className: '',
+      _text: '',
+      innerHTML: '',
+      setAttribute() {},
+      get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); },
+      set textContent(t) { this._text = t; this.children = []; },
+      appendChild(c) { c.parent = this; this.children.push(c); return c; },
+      append(...cs) { for (const c of cs) this.appendChild(c); },
+      remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); this.parent = null; },
+      get offsetWidth() { return sizeOf(this).w; },
+      get offsetHeight() { return sizeOf(this).h; },
+    };
+    return el;
+  }
+  const container = makeEl(doc);
+  container.clientWidth = 400;
+  container.clientHeight = 800;
+  return { doc, container, fontsReady: () => fontsReady() };
+}
+
+// Identity matrices: world (x, y) in [-1, 1] maps straight to the screen.
+const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const camera = { matrixWorldInverse: { elements: I4 }, projectionMatrix: { elements: I4 } };
+const cand = (id, x, y) => ({ id, kind: 'building', priority: 2, text: id, x, y, z: 0, w: 40, h: 14 });
+
+test('label layer: elements for ids that left the candidates are removed', () => {
+  const { container } = stubDom(() => ({ w: 40, h: 14 }));
+  const layer = createLabelLayer(container);
+  const A = cand('A', -0.5, 0);
+  const B = cand('B', 0.5, 0);
+  layer.update(camera, [A, B], {}, { now: 0 });
+  assert.equal(layer.element.children.length, 2);
+  assert.equal(layer.element.children.filter((e) => e.style.visibility === 'visible').length, 2);
+  layer.update(camera, [A], {}, { now: 10 });
+  assert.deepEqual(layer.element.children.map((e) => e.textContent), ['A']);
+});
+
+test('label layer: sizes are measured once, and again after remeasure()', () => {
+  let width = 40;
+  let reads = 0;
+  const { container } = stubDom(() => { reads++; return { w: width, h: 14 }; });
+  const layer = createLabelLayer(container);
+  // Two labels 160 px apart on screen: fit at 40 px wide, overlap at 200 px.
+  const cs = [cand('A', -0.4, 0), cand('B', 0.4, 0)];
+  layer.update(camera, cs, {}, { now: 0 });
+  const visible = () => layer.element.children.filter((e) => e.style.visibility === 'visible').length;
+  assert.equal(visible(), 2);
+  const after = reads;
+  width = 200; // the web font arrives: text is wider now
+  layer.update(camera, cs, {}, { now: 1000, force: true });
+  assert.equal(reads, after); // cached, not read again
+  assert.equal(visible(), 2);
+  layer.remeasure();
+  layer.update(camera, cs, {}, { now: 1001 });
+  assert.ok(reads > after);
+  assert.equal(visible(), 1);
+});
+
+test('label layer: remeasures once the document fonts are ready', async () => {
+  let width = 40;
+  const { container, fontsReady } = stubDom(() => ({ w: width, h: 14 }));
+  const layer = createLabelLayer(container);
+  const cs = [cand('A', -0.4, 0), cand('B', 0.4, 0)];
+  layer.update(camera, cs, {}, { now: 0 });
+  width = 200;
+  fontsReady();
+  await new Promise((r) => setTimeout(r, 0));
+  layer.update(camera, cs, {}, { now: 1 }); // not forced: remeasure must force the declutter
+  assert.equal(layer.element.children.filter((e) => e.style.visibility === 'visible').length, 1);
+});
+
+test('label layer: works without document.fonts', () => {
+  const { doc, container } = stubDom(() => ({ w: 40, h: 14 }));
+  delete doc.fonts;
+  const layer = createLabelLayer(container);
+  layer.update(camera, [cand('A', 0, 0)], {}, { now: 0 });
+  assert.equal(layer.element.children.length, 1);
 });
