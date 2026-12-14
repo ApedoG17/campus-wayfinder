@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { buildMap3d } from './map3d-lib.js';
+import { buildMap3d, isCompleteResponse } from './map3d-lib.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'data', 'map3d.json');
@@ -45,15 +45,20 @@ async function fetchTile(i) {
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 120_000);
-      const r = await fetch(url, {
-        method: 'POST', body, signal: ctrl.signal,
-        headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-      });
-      clearTimeout(timer);
-      const text = await r.text();
+      let text;
+      let r;
+      try {
+        r = await fetch(url, {
+          method: 'POST', body, signal: ctrl.signal,
+          headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+        });
+        text = await r.text();
+      } finally {
+        clearTimeout(timer);
+      }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const json = JSON.parse(text);
-      if (!Array.isArray(json.elements)) throw new Error('no elements array');
+      if (!isCompleteResponse(json)) throw new Error(json.remark ? `incomplete response: ${json.remark}` : 'no elements array');
       console.log(`tile ${i}: ${json.elements.length} elements from ${url}`);
       return json.elements;
     } catch (err) {

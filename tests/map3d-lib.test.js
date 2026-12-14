@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildingHeight, areaClass, roadClass, projectRing, ringArea, simplifyRing, buildMap3d,
+  buildingHeight, areaClass, roadClass, projectRing, ringArea, simplifyRing, buildMap3d, isCompleteResponse,
 } from '../scripts/map3d-lib.js';
 
 const ORIGIN = { lat: 5.6506, lng: -0.1869 };
@@ -107,30 +107,73 @@ test('buildMap3d: elements seen in two tiles are kept once', () => {
   assert.equal(json.buildings.length, 1);
 });
 
-test('buildMap3d: relation with inner ring keeps a hole; ways are joined', () => {
-  const outerA = [
-    { lat: 0, lon: 0 }, { lat: 0, lon: 40 }, { lat: -40, lon: 40 },
-  ];
-  const toLL = (p) => ({ lat: ORIGIN.lat + (-p.lat) * M, lon: ORIGIN.lng + (p.lon * M) / COS });
-  const outer1 = [{ lat: 0, lon: 0 }, { lat: 0, lon: 40 }, { lat: 40, lon: 40 }].map(toLL);
-  const outer2 = [{ lat: 40, lon: 40 }, { lat: 40, lon: 0 }, { lat: 0, lon: 0 }].map(toLL);
-  void outerA;
-  const inner = [{ lat: 10, lon: 10 }, { lat: 10, lon: 20 }, { lat: 20, lon: 20 }, { lat: 20, lon: 10 }, { lat: 10, lon: 10 }].map(toLL);
-  const rel = {
-    type: 'relation', id: 9, tags: { building: 'yes', name: 'Court' },
-    members: [
-      { type: 'way', role: 'outer', geometry: outer1 },
-      { type: 'way', role: 'outer', geometry: outer2 },
-      { type: 'way', role: 'inner', geometry: inner },
-    ],
-  };
+const toLL = (p) => ({ lat: ORIGIN.lat + (-p.lat) * M, lon: ORIGIN.lng + (p.lon * M) / COS });
+const ll = (pts) => pts.map(([lat, lon]) => toLL({ lat, lon }));
+// A 40 m square split into two ways meeting at (0,0) and (40,40), plus a 10 m hole.
+const A = ll([[0, 0], [0, 40], [40, 40]]);
+const B = ll([[40, 40], [40, 0], [0, 0]]);
+const HOLE = ll([[10, 10], [10, 20], [20, 20], [20, 10], [10, 10]]);
+const relOf = (outerWays, extra = []) => ({
+  type: 'relation', id: 9, tags: { building: 'yes', name: 'Court' },
+  members: [
+    ...outerWays.map((g) => ({ type: 'way', role: 'outer', geometry: g })),
+    { type: 'way', role: 'inner', geometry: HOLE },
+    ...extra,
+  ],
+});
+const checkCourt = (rel) => {
   const json = buildMap3d([[rel], [], [], []], ORIGIN, {});
   assert.equal(json.buildings.length, 1);
   const [, name, outer, holes] = json.buildings[0];
   assert.equal(name, 'Court');
   assert.equal(outer.length, 8);
+  assert.ok(Math.abs(ringArea(outer) - 1600) < 2);
   assert.equal(holes.length, 1);
   assert.equal(holes[0].length, 8);
+  assert.ok(Math.abs(ringArea(holes[0]) - 100) < 1);
+  for (let i = 0; i < 8; i += 2) {
+    assert.ok(holes[0][i] >= 9.9 && holes[0][i] <= 20.1 && holes[0][i + 1] >= 9.9 && holes[0][i + 1] <= 20.1);
+  }
+};
+
+test('buildMap3d: relation, ways joined in order, inner ring is the right hole', () => {
+  checkCourt(relOf([A, B]));
+});
+
+test('buildMap3d: relation, second way reversed (end-to-end join)', () => {
+  checkCourt(relOf([A, B.slice().reverse()]));
+});
+
+test('buildMap3d: relation, ways supplied in odd order and direction', () => {
+  checkCourt(relOf([B, A]));
+  checkCourt(relOf([B.slice().reverse(), A.slice().reverse()]));
+  checkCourt(relOf([A.slice().reverse(), B]));
+});
+
+test('buildMap3d: three-piece ring joins at the start of the growing chain', () => {
+  const P1 = ll([[0, 0], [0, 40]]);
+  const P2 = ll([[0, 40], [40, 40]]);
+  const P3 = ll([[40, 40], [40, 0], [0, 0]]);
+  // The last way is taken first; P1 then attaches to its start (P1 end == chain start).
+  checkCourt(relOf([P1, P3, P2]));
+  // Same, with P1 reversed so its start matches the chain start.
+  checkCourt(relOf([P1.slice().reverse(), P3, P2]));
+});
+
+test('buildMap3d: an unclosed leftover way is dropped, not turned into a ring', () => {
+  const stray = ll([[100, 100], [100, 130], [130, 130]]);
+  checkCourt(relOf([A, B], [{ type: 'way', role: 'outer', geometry: stray }]));
+  const onlyStray = { type: 'relation', id: 10, tags: { building: 'yes' }, members: [{ type: 'way', role: 'outer', geometry: stray }] };
+  assert.equal(buildMap3d([[onlyStray], [], [], []], ORIGIN, {}).buildings.length, 0);
+});
+
+test('isCompleteResponse', () => {
+  assert.equal(isCompleteResponse({ elements: [] }), true);
+  assert.equal(isCompleteResponse({ elements: [], remark: 'Note: something harmless' }), true);
+  assert.equal(isCompleteResponse({ elements: [{}], remark: 'runtime error: Query timed out in "query" at line 1 after 61 seconds.' }), false);
+  assert.equal(isCompleteResponse({ elements: [{}], remark: 'runtime error: Query ran out of memory' }), false);
+  assert.equal(isCompleteResponse({ remark: 'x' }), false);
+  assert.equal(isCompleteResponse(null), false);
 });
 
 test('buildMap3d throws naming the tile when a tile is missing', () => {
