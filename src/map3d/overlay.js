@@ -23,6 +23,9 @@ export const STYLE = {
   lastBitDashM: 40, // last bit dashed when longer than this
   bandDist: 700, // camera distance beyond which band 2 (double width)
   destMinH: 14,
+  // Flat layers: depthWrite off, drawn after world.js's flat layers in this
+  // order (depthTest stays on so buildings still hide them).
+  order: { casing: 10, fill: 11, halo: 12, cone: 13, ring: 14, dot: 15 },
   // Heights: above areas and roads (world.js), small and fixed.
   casingY: 0.3,
   fillY: 0.32,
@@ -235,8 +238,9 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
   user.visible = false;
   group.add(destGroup, routeGroup, user);
 
-  const casingMat = new THREE.MeshBasicMaterial({ color: STYLE.casing, side: THREE.DoubleSide });
-  const fillMat = new THREE.MeshBasicMaterial({ color: STYLE.route, side: THREE.DoubleSide });
+  const flat = (opts) => new THREE.MeshBasicMaterial({ depthWrite: false, depthTest: true, ...opts });
+  const casingMat = flat({ color: STYLE.casing, side: THREE.DoubleSide });
+  const fillMat = flat({ color: STYLE.route, side: THREE.DoubleSide });
   const destMat = new THREE.MeshLambertMaterial({
     vertexColors: true,
     // Win depth ties with the same building in the world mesh.
@@ -252,11 +256,11 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     const m = new THREE.Mesh(geo, mat);
     m.name = name;
     m.position.y = y;
+    m.renderOrder = STYLE.order[name];
     user.add(m);
     return m;
   };
-  const tint = (opacity) =>
-    new THREE.MeshBasicMaterial({ color: STYLE.user, transparent: true, opacity, depthWrite: false });
+  const tint = (opacity) => flat({ color: STYLE.user, transparent: true, opacity });
   userPart('halo', flatDisc(STYLE.haloR, 40), tint(STYLE.haloOpacity), STYLE.haloY);
   // CircleGeometry angle 90° points north (-z) after rotateX(-90°).
   const cone = userPart(
@@ -265,8 +269,8 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     tint(STYLE.coneOpacity),
     STYLE.coneY,
   );
-  userPart('ring', flatDisc(STYLE.ringR, 32), new THREE.MeshBasicMaterial({ color: STYLE.userRing }), STYLE.ringY);
-  userPart('dot', flatDisc(STYLE.dotR, 32), new THREE.MeshBasicMaterial({ color: STYLE.user }), STYLE.dotY);
+  userPart('ring', flatDisc(STYLE.ringR, 32), flat({ color: STYLE.userRing }), STYLE.ringY);
+  userPart('dot', flatDisc(STYLE.dotR, 32), flat({ color: STYLE.user }), STYLE.dotY);
 
   function setUser(u) {
     if (!u || !Number.isFinite(u.lat) || !Number.isFinite(u.lng)) {
@@ -305,8 +309,10 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     if (fill.empty()) return;
     const cm = new THREE.Mesh(toGeometry(THREE, casing), casingMat);
     cm.name = 'route-casing';
+    cm.renderOrder = STYLE.order.casing;
     const fm = new THREE.Mesh(toGeometry(THREE, fill), fillMat);
     fm.name = 'route-fill';
+    fm.renderOrder = STYLE.order.fill;
     routeGroup.add(cm, fm);
   }
 

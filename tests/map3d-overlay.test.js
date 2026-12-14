@@ -203,7 +203,29 @@ test('createOverlay: route is unlit, above roads, in the route colours', () => {
   assert.ok(colours.includes(STYLE.route) && colours.includes(STYLE.casing));
   for (const m of ms) {
     m.geometry.computeBoundingBox();
-    assert.ok(m.geometry.boundingBox.min.y > 0);
+    assert.ok(m.geometry.boundingBox.min.y >= 0.3);
+  }
+});
+
+test('createOverlay: flat layers draw in a fixed renderOrder without writing depth', () => {
+  const ov = make();
+  ov.setRoute(routeOf({ lastBitM: 100 }), 'd'); // solid + dashed parts
+  ov.setUser({ lat: 5.6516, lng: -0.1869, heading: 90 });
+  const user = ov.group.getObjectByName('user');
+  const expected = {
+    'route-casing': 10,
+    'route-fill': 11,
+    halo: 12,
+    cone: 13,
+    ring: 14,
+    dot: 15,
+  };
+  const layers = [...meshesIn(ov, 'route'), ...['halo', 'cone', 'ring', 'dot'].map((n) => user.getObjectByName(n))];
+  assert.equal(layers.length, 6);
+  for (const m of layers) {
+    assert.equal(m.renderOrder, expected[m.name], m.name);
+    assert.equal(m.material.depthWrite, false, m.name);
+    assert.equal(m.material.depthTest, true, m.name);
   }
 });
 
