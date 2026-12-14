@@ -235,3 +235,10 @@ function projectRingPoint(p, origin) {
   const lng = p.lon ?? p.lng;
   return [r1((lng - origin.lng) * M_PER_DEG * cos), r1(-(p.lat - origin.lat) * M_PER_DEG)];
 }
+
+// True when an Overpass JSON body is a full answer: it has an elements array and no
+// "runtime error" remark (timeouts and out-of-memory come back as HTTP 200 with a truncated list).
+export function isCompleteResponse(json) {
+  if (!json || !Array.isArray(json.elements)) return false;
+  return !/runtime error/i.test(String(json.remark ?? ''));
+}
