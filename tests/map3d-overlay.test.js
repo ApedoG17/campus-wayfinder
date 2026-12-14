@@ -8,6 +8,7 @@ import {
   routeStyle,
   splitLastBit,
   widthBand,
+  markerScales,
   createOverlay,
   STYLE,
 } from '../src/map3d/overlay.js';
@@ -322,4 +323,33 @@ test('createOverlay: ring and dot are in the transparent pass, above halo and co
   }
   assert.equal(user.getObjectByName('ring').material.opacity, 1);
   assert.equal(user.getObjectByName('dot').material.opacity, 1);
+});
+
+// ---------- markerScales ----------
+
+test('markerScales: dot and ring keep their screen size; halo and cone never grow past spec size', () => {
+  const at560 = markerScales(560);
+  assert.equal(at560.dot, 1);
+  assert.equal(at560.halo, 1);
+  const far = markerScales(1600);
+  assert.ok(Math.abs(far.dot - 1600 / 560) < 1e-12);
+  assert.equal(far.halo, 1); // 16 m halo, 30 m cone at most
+  const near = markerScales(140);
+  assert.equal(near.dot, 0.25);
+  assert.equal(near.halo, 0.25); // shrink with the dot when zoomed in
+});
+
+test('createOverlay: setMarkerScale scales ring/dot by dot, halo/cone by halo', () => {
+  const ov = make();
+  const user = ov.group.getObjectByName('user');
+  ov.setMarkerScale(1600);
+  const k = 1600 / 560;
+  for (const n of ['ring', 'dot']) {
+    const s = user.getObjectByName(n).scale;
+    assert.ok(Math.abs(s.x - k) < 1e-12 && s.y === 1 && Math.abs(s.z - k) < 1e-12, n);
+  }
+  for (const n of ['halo', 'cone']) {
+    const s = user.getObjectByName(n).scale;
+    assert.ok(s.x === 1 && s.y === 1 && s.z === 1, n);
+  }
 });

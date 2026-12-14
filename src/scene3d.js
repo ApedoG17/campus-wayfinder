@@ -27,7 +27,6 @@ const TRAVEL_MIN_M = 3; // movement needed for a direction-of-travel heading
 const PROGRESS_MS = 1000; // overlay.setProgressRest at most this often
 const RECENTRE_GAP = 12; // px above the card stack
 const PIN_ROOM = 44; // px of extra headroom for the destination pin in follow framing
-const MARKER_DIST = 560; // camera distance (m) at which the user marker has its spec size (the approved test's)
 const WORLD_LIMIT = 3000; // m; keep the look-at point over the ground plane
 const SIM_EVENT = 'wayfinder:simulate';
 
@@ -54,7 +53,7 @@ let running = false;
 let rafId = 0;
 let dirty = true;
 
-const stats = { fps: 0, renders: 0, calls: 0, triangles: 0, frameMs: 0, quality: [], mode: 'free', building: true };
+const stats = { running: false, fps: 0, renders: 0, calls: 0, triangles: 0, frameMs: 0, quality: [], mode: 'free', building: true };
 
 const isActive = () => get().screen === 'guide' && get().view === '3d';
 
@@ -212,7 +211,6 @@ function init3d(places, data) {
   scene.add(world.group);
   const overlay = lib.overlay.createOverlay(THREE, BGU, project);
   scene.add(overlay.group);
-  const userMarker = overlay.group.getObjectByName('user');
   const labels = lib.labels.createLabelLayer(els.scene);
 
   const attrib = document.createElement('div');
@@ -237,7 +235,7 @@ function init3d(places, data) {
   els.scene.appendChild(recentre);
 
   ctx = {
-    renderer, canvas, scene, camera, sun, world, overlay, userMarker, labels, attrib, recentre, project, places,
+    renderer, canvas, scene, camera, sun, world, overlay, labels, attrib, recentre, project, places,
     roads: worldData.roads || [],
     worldDone: false,
     quality: lib.quality.createQualityController({ thresholdMs: 40, windowMs: 2000 }),
@@ -289,7 +287,7 @@ function init3d(places, data) {
     document.fonts.ready.then(() =>
       guard(() => {
         labels.remeasure();
-        dirty = true;
+        markDirty();
       }),
     );
   }
@@ -345,7 +343,7 @@ function measure() {
   stats.band = ctx.band;
   ctx.recentre.style.bottom = `${bottom + RECENTRE_GAP}px`;
   ctx.attrib.style.bottom = `${bottom + 6}px`;
-  dirty = true;
+  markDirty();
 }
 
 // ---------------------------------------------------------------------------
@@ -362,7 +360,7 @@ function dispatch(event) {
   if (ctx.mode.mode === 'follow') ctx.auto = true;
   stats.mode = ctx.mode.mode;
   ctx.recentre.hidden = !lib.camera.showRecentre(ctx.mode);
-  dirty = true;
+  markDirty();
 }
 
 function recentreNow() {
@@ -461,12 +459,8 @@ function applyRig() {
     ctx.shadowExt = ext;
   }
   ctx.overlay.setBand(lib.overlay.widthBand(rig.dist));
-  // The marker is sized in metres for the follow distance; scale it on the
-  // ground so it keeps the same size on screen when zoomed in or out.
-  if (ctx.userMarker) {
-    const k = rig.dist / MARKER_DIST;
-    ctx.userMarker.scale.set(k, 1, k);
-  }
+  // Ring and dot keep their screen size; halo and cone are capped (overlay.js).
+  ctx.overlay.setMarkerScale(rig.dist);
 }
 
 // ---- gestures (free mode) ----
@@ -483,7 +477,7 @@ function setRig(r) {
   c.tz = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, c.tz));
   ctx.rig = c;
   ctx.settle = true;
-  dirty = true;
+  markDirty();
 }
 
 function onPan(dx, dy) {
@@ -566,7 +560,7 @@ function syncUser(user) {
     // A first fix while the view is still the system's overview: follow.
     if (ok && ctx.auto) dispatch({ type: 'recentre' });
   }
-  dirty = true;
+  markDirty();
 }
 
 // Compass heading, else direction of travel, else towards the destination;
@@ -595,7 +589,7 @@ function syncDestination(place) {
   });
   rebuildCands();
   if (!Number.isFinite(get().user && get().user.heading)) updateFollowHeading(get().user);
-  dirty = true;
+  markDirty();
   return true;
 }
 
@@ -622,7 +616,7 @@ function syncRoute(route) {
     ctx.restAt = performance.now();
     clearTimeout(ctx.restTimer);
     ctx.restTimer = 0;
-    dirty = true;
+    markDirty();
     return;
   }
   const wait = ctx.restAt + PROGRESS_MS - performance.now();
@@ -636,7 +630,7 @@ function pushRest() {
   const r = get().route;
   if (!r || r.points !== ctx.routePoints) return;
   ctx.overlay.setProgressRest(r.progress && Array.isArray(r.progress.rest) ? r.progress.rest : null);
-  dirty = true;
+  markDirty();
 }
 
 // ---------------------------------------------------------------------------
@@ -657,7 +651,7 @@ function applyQuality(step) {
   } else if (step === 'edges-off') {
     world.setEdgesVisible(false);
   }
-  dirty = true;
+  markDirty();
 }
 
 // ---------------------------------------------------------------------------
@@ -668,14 +662,30 @@ let fpsT0 = 0;
 let fpsCount = 0;
 let renderCount = 0;
 
+// The loop runs only while there's work: the world build, a moving camera,
+// a dirty scene or one pending label declutter. Then it stops requesting
+// frames until markDirty() restarts it.
 function frame(now) {
   if (!running) return;
-  rafId = requestAnimationFrame(frame);
+  let more = false;
   try {
-    tick(now);
+    more = tick(now);
   } catch (err) {
     fail(err);
+    return;
   }
+  if (more && running) rafId = requestAnimationFrame(frame);
+  else {
+    running = false;
+    stats.running = false;
+    rafId = 0;
+  }
+}
+
+// Mark the scene changed; restarts the loop if it went idle.
+function markDirty() {
+  dirty = true;
+  if (ctx && !running && !failed && isActive()) startLoop();
 }
 
 // Labels also keep clear of the attribution line just above the cards. (Not
@@ -703,7 +713,8 @@ function tick(now) {
 
   const moving = updateRig(dt, now);
   if (moving) ctx.settle = true;
-  if (moving || dirty) {
+  const render = moving || dirty;
+  if (render) {
     const t0 = performance.now();
     applyRig();
     ctx.renderer.render(ctx.scene, ctx.camera);
@@ -735,11 +746,14 @@ function tick(now) {
     renderCount = 0;
     fpsT0 = now;
   }
+  // one more frame after a render, so a stop gets its forced declutter
+  return building || render || ctx.settle;
 }
 
 function startLoop() {
   if (running || failed || !ctx) return;
   running = true;
+  stats.running = true;
   ctx.lastT = 0;
   ctx.renderedLast = false;
   fpsT0 = performance.now();
@@ -750,6 +764,7 @@ function startLoop() {
 
 function stopLoop() {
   running = false;
+  stats.running = false;
   if (rafId) cancelAnimationFrame(rafId);
   rafId = 0;
   stats.fps = 0;

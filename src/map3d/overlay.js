@@ -23,6 +23,7 @@ export const STYLE = {
   lastBitDashM: 40, // last bit dashed when longer than this
   bandDist: 700, // camera distance beyond which band 2 (double width)
   destMinH: 14,
+  markerDist: 560, // camera distance (m) at which the marker has its spec size (the approved test's)
   // Flat layers: depthWrite off, drawn after world.js's flat layers in this
   // order (depthTest stays on so buildings still hide them, except the
   // user ring and dot).
@@ -109,6 +110,15 @@ export function splitLastBit(points, lastBitM) {
 
 export function widthBand(dist) {
   return dist > STYLE.bandDist ? 2 : 1;
+}
+
+// Marker scales for a camera distance. Ring and dot keep the size they have
+// at STYLE.markerDist on screen at any zoom; the halo and cone shrink with
+// them when zoomed in but never grow past their spec size in metres, so
+// zoomed out they don't cover the buildings around you.
+export function markerScales(dist) {
+  const dot = dist / STYLE.markerDist;
+  return { dot, halo: Math.min(dot, 1) };
 }
 
 // Sub-polyline between distances `from` and `to` along `points`.
@@ -379,5 +389,15 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     destGroup.add(mesh);
   }
 
-  return { group, setRoute, setProgressRest, setUser, setDestination, setBand };
+  // Scale the marker parts on the ground for a camera distance (markerScales).
+  const parts = ['halo', 'cone', 'ring', 'dot'].map((n) => user.getObjectByName(n));
+  function setMarkerScale(dist) {
+    const k = markerScales(dist);
+    for (const m of parts) {
+      const s = m.name === 'ring' || m.name === 'dot' ? k.dot : k.halo;
+      m.scale.set(s, 1, s);
+    }
+  }
+
+  return { group, setRoute, setProgressRest, setUser, setDestination, setBand, setMarkerScale };
 }
