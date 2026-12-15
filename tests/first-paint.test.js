@@ -18,7 +18,7 @@ test('the splash comes first in <body> and goes before anything needs Leaflet', 
     return i;
   };
   assert.ok(at('id="splash"') < at('/src/ui.css'));
-  for (const f of ['search', 'flow', 'start', 'install']) assert.ok(at(`/src/${f}.js`) < at("classList.add('splash-done')"), f);
+  for (const f of ['search', 'flow', 'start', 'install', 'setup']) assert.ok(at(`/src/${f}.js`) < at("classList.add('splash-done')"), f);
   assert.ok(at("classList.add('splash-done')") < at('leaflet.js'));
   assert.ok(at('leaflet.js') < at('/src/map.js'));
 });

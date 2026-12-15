@@ -16,8 +16,8 @@ test('usableFix: good fixes on campus and picked starts, not rough or far ones',
   assert.equal(usableFix({ ...CAMPUS, accuracy: null, picked: { id: 'x', name: 'X' } }), true);
 });
 
-test('the row offers a choice only when there is no usable GPS', () => {
-  assert.equal(startText(gps).action, null);
+test('the row asks for a start without usable GPS, and allows another one with it', () => {
+  assert.equal(startText(gps).action, 'Change');
   assert.equal(startText({ lat: null, lng: null }).action, 'Choose');
   assert.equal(startText({ lat: 5.56, lng: -0.2, accuracy: 10 }).action, 'Choose');
 });
@@ -29,6 +29,14 @@ test("picking a place makes it the position and keeps the compass", () => {
   assert.equal(patch.user.lat, balme.lat);
   assert.equal(patch.current, balme);
   assert.deepEqual([startText(patch.user).title, startText(patch.user).action], ['Balme Library', 'Change']);
+});
+
+test('a start picked over a working GPS is kept; one picked without GPS is not', () => {
+  const [a, b] = startChoices(places, '');
+  const over = pickedAt(gps, a).user;
+  assert.equal(over.picked.keep, true);
+  assert.equal(pickedAt(over, b).user.picked.keep, true);
+  assert.equal(pickedAt({ lat: null, lng: null }, a).user.picked.keep, false);
 });
 
 test('choices start with landmarks, and typing finds any place', () => {

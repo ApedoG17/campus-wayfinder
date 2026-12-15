@@ -29,10 +29,10 @@ export function detectPhone({ userAgent = '', platform = '', maxTouchPoints = 0 
 }
 
 const HOW = {
-  prompt: 'Open it from your home screen, like any other app.',
-  browser: 'Open this page in Safari or Chrome to install it.',
-  ios: 'Tap your browser’s Share button, then “Add to Home Screen”.',
-  android: 'Open your browser’s menu, then tap “Install” or “Add to Home screen”.',
+  prompt: 'Open it from your home screen, like any other app',
+  browser: 'Open this page in Safari or Chrome to install it',
+  ios: 'Tap Share, then “Add to Home Screen”',
+  android: 'Open the browser menu, then tap “Install” or “Add to Home screen”',
 };
 
 function init() {
@@ -95,7 +95,7 @@ function init() {
       );
     } else if (offer !== 'browser') {
       // A web page can't see that it was added this way, so let them say so.
-      root.append(button('pill-btn', 'I’ve added it', markInstalled));
+      root.append(button('link-btn', 'I’ve added it', markInstalled));
     }
   }
 

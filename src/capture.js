@@ -139,10 +139,12 @@ export function showCaptureStatus(message, kind = 'info', actions = []) {
 
 // ---------------------------------------------------------------- compass
 
-const compassBtn = document.getElementById('compass-btn');
+const inPage = typeof document !== 'undefined'; // Node tests import this file through setup.js
+const compassBtn = inPage ? document.getElementById('compass-btn') : null;
 const isIOSPermission =
   typeof DeviceOrientationEvent !== 'undefined' &&
   typeof DeviceOrientationEvent.requestPermission === 'function';
+export const compassNeedsTap = isIOSPermission;
 let compassListening = false;
 let compassWorking = false;
 let compassWaiting = false;
@@ -256,6 +258,26 @@ function checkCompassArrives(fromTap) {
   }, 3000);
 }
 
+// Turns the compass on for setup.js: 'ok' | 'blocked' | 'none'.
+// On iOS it must be called directly from a tap.
+export async function askCompass() {
+  if (compassWorking) return 'ok';
+  if (typeof DeviceOrientationEvent === 'undefined') return 'none';
+  if (isIOSPermission) {
+    try {
+      if ((await DeviceOrientationEvent.requestPermission()) !== 'granted') return 'blocked';
+    } catch {
+      return 'blocked';
+    }
+    startCompassListeners();
+    checkCompassArrives(false);
+    return 'ok';
+  }
+  startCompassListeners();
+  await new Promise((r) => setTimeout(r, 600)); // a phone with a compass reports at once
+  return compassWorking ? 'ok' : 'none';
+}
+
 async function enableCompass() {
   if (compassWorking) {
     showCaptureStatus('Compass is on. Hold your phone flat in front of you for the best reading.', 'info');
@@ -292,7 +314,7 @@ async function enableCompass() {
 
 // ---------------------------------------------------------------- GPS pill (#pills)
 
-const pillsRoot = document.getElementById('pills');
+const pillsRoot = inPage ? document.getElementById('pills') : null;
 let gpsPill;
 let gpsError = null; // last getFix error code, cleared by a good fix
 
@@ -406,7 +428,7 @@ export function frameToJpeg(video) {
 
 // ---------------------------------------------------------------- camera screen (#capture)
 
-const root = document.getElementById('capture');
+const root = inPage ? document.getElementById('capture') : null;
 let previewEl;
 let fileInput;
 let uploadInput;
@@ -573,8 +595,19 @@ async function processPhoto(source) {
   );
 }
 
+// Choose a picture from the phone, from any screen; the camera screen shows the result.
+let uploading = false;
+export function pickPicture() {
+  if (uploadInput) uploadInput.click();
+}
+
 function handleFile(file) {
   if (!file || busy) return;
+  if (get().screen !== 'capture') {
+    uploading = true; // no live camera needed
+    set({ screen: 'capture' });
+    uploading = false;
+  }
   try {
     showPreview(URL.createObjectURL(file), true);
   } catch {
@@ -713,20 +746,21 @@ subscribe((_s, patch) => {
         showCaptureStatus('');
         if (previewEl) previewEl.hidden = true;
       }
-      if (!document.hidden) startCamera();
+      if (!document.hidden && !uploading) startCamera();
     } else {
       stopCamera(); // battery and the camera light
     }
   }
 });
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopCamera();
-  else if (get().screen === 'capture') startCamera();
-});
-window.addEventListener('pagehide', () => stopCamera());
-
-if (get().screen === 'capture' && !document.hidden) startCamera();
+if (inPage) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopCamera();
+    else if (get().screen === 'capture') startCamera();
+  });
+  window.addEventListener('pagehide', () => stopCamera());
+  if (get().screen === 'capture' && !document.hidden) startCamera();
+}
 
 
 if (compassBtn) {

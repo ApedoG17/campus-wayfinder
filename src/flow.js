@@ -3,13 +3,13 @@
 // 'wayfinder:photo' event from capture.js.
 //
 //   identify (home) --destination--> guide --confirm / I'm here--> arrived
-//   identify --camera button--> capture --locate reply--> identify
+//   identify --photo card--> capture --locate reply--> identify
 //   identify --map button--> guide (browsing)        guide --x--> identify
 //   arrived --Go somewhere else--> identify
 //
 // Renders into #result (identify card, guide look-for card / arrival banner,
 // arrival screen), #guidebar (x + "To X" pill), and the "Not X? Pick one"
-// chips at the end of #search (all B containers).
+// chips under the identify card (all B containers).
 
 import { get, set, subscribe, loadPlaces } from './state.js';
 import { distance, distanceToPlace } from './geo.js';
@@ -21,6 +21,7 @@ import {
   stopStream,
   videoReady,
   frameToJpeg,
+  pickPicture,
 } from './capture.js';
 
 const NEAR_RADIUS_M = 300; // candidates within this of the GPS fix
@@ -192,7 +193,6 @@ function feedbackRow(placeId, { onNo } = {}) {
 
 const resultRoot = document.getElementById('result');
 const guidebarRoot = document.getElementById('guidebar');
-const searchRoot = document.getElementById('search');
 
 const identifyEl = el('div', { class: 'only-identify id-panel' });
 const guideEl = el('div', { class: 'only-guide guide-panel', hidden: true });
@@ -293,30 +293,52 @@ function pickPlace(p) {
 }
 
 function renderIdentify() {
-  const header = el(
-    'div',
-    { class: 'id-header' },
-    el('button', {
-      type: 'button',
-      class: 'round-btn',
-      'aria-label': 'Browse the campus map',
-      html: ICON.map,
-      onclick: () => set({ screen: 'guide' }),
-    }),
-    el('p', { class: 'id-place', text: 'UG Legon' }),
-    el('button', {
-      type: 'button',
-      class: 'round-btn',
-      'aria-label': 'Find where you are with the camera',
-      html: ICON.camera,
-      onclick: openCamera,
-    }),
-  );
-  const parts = [header];
-  if (info && info.mode === 'card') parts.push(youAreAtCard());
+  // The map behind the page is fixed (ui.css); this button covers the part that shows.
+  const parts = [
+    el(
+      'button',
+      { type: 'button', class: 'home-map', 'aria-label': 'Open the campus map', onclick: () => set({ screen: 'guide' }) },
+      el('span', { class: 'home-map-open round-btn', html: ICON.map }),
+    ),
+  ];
+  if (info && info.mode === 'card') parts.push(youAreAtCard(), altEl);
   else if (info && info.mode === 'picker') parts.push(pickerCard());
+  else parts.push(snapCard());
   identifyEl.replaceChildren(...parts);
   renderAlt();
+}
+
+const SNAP_ART = `<svg viewBox="0 0 112 112" aria-hidden="true" focusable="false">
+<path d="M0 0h112v112H0z" fill="#BFD9F2"/><path d="M0 86h112v26H0z" fill="#7FA36B"/><path d="M47 112l5-22h8l5 22z" fill="#E9DFC9"/>
+<path d="M14 62h84v28H14z" fill="#F7F2E7"/><path d="M9 63l8-11h78l8 11z" fill="#B4532F"/>
+<path d="M44 34h24v56H44z" fill="#FFFBF2"/><path d="M38 36l7-9h22l7 9z" fill="#B4532F"/><path d="M48 27l8-11 8 11z" fill="#9A4325"/>
+<path d="M50 42h4v8h-4zM58 42h4v8h-4zM50 56h4v8h-4zM58 56h4v8h-4zM21 70h5v10h-5zM32 70h5v10h-5zM75 70h5v10h-5zM86 70h5v10h-5z" fill="#5B6B80"/>
+<path d="M52 90V78a4 4 0 018 0v12z" fill="#5A3A28"/>
+<path d="M12 32V18a6 6 0 016-6h14M80 12h14a6 6 0 016 6v14M100 80v14a6 6 0 01-6 6H80M32 100H18a6 6 0 01-6-6V80" fill="none" stroke="#fff" stroke-width="4"/></svg>`;
+
+// The photo card: take a picture of a building, or choose one, to find where you are.
+function snapCard() {
+  return el(
+    'section',
+    { class: 'snap-card', 'aria-labelledby': 'snap-title' },
+    el(
+      'div',
+      { class: 'snap-top' },
+      el('span', { class: 'snap-art', html: SNAP_ART }),
+      el(
+        'div',
+        {},
+        el('h2', { id: 'snap-title', class: 'snap-title', text: 'Lost? Snap a building' }),
+        el('p', { class: 'snap-sub', text: 'Wayfinder recognises it and shows where you are' }),
+      ),
+    ),
+    el(
+      'div',
+      { class: 'snap-actions' },
+      el('button', { type: 'button', class: 'snap-go', onclick: openCamera }, el('span', { html: ICON.camera }), el('span', { text: 'Take a photo' })),
+      el('button', { type: 'button', class: 'snap-pick', onclick: pickPicture, text: 'Choose a picture' }),
+    ),
+  );
 }
 
 function youAreAtCard() {
@@ -364,6 +386,7 @@ function youAreAtCard() {
         renderIdentify();
       },
     }),
+    btn('Take another photo', openCamera, 'pill-btn pill-wide'),
   );
   return card;
 }
@@ -811,7 +834,6 @@ function onScreenOrDest() {
 function init() {
   if (!resultRoot) return;
   resultRoot.replaceChildren(identifyEl, guideEl, arrivedEl);
-  if (searchRoot) searchRoot.append(altEl);
   renderIdentify();
   renderGuidebar();
   syncDestFlag();
