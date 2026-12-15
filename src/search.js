@@ -3,7 +3,7 @@
 // Self-initialises on import (contract/decisions.md D1). Picking a place sets
 // state.destination to the full place object (D2) and moves to the guide screen.
 
-import { get, set, subscribe, loadPlaces } from './state.js';
+import { get, set, subscribe, loadPlaces, loadPaths } from './state.js';
 import { distance } from './geo.js';
 
 const MAX_RESULTS = 8;
@@ -100,6 +100,48 @@ export function fmtDistance(m) {
   return `${Math.max(1, Math.round(m))} m`;
 }
 
+// Walking metres to each place along the paths, so a row's time matches the guide
+// card's: [{ place, metres }]. metresTo(place) gives null when there is no real route,
+// and the straight line stands in. byDistance re-sorts by those metres.
+export function withWalk(list, origin, metresTo, { byDistance = false } = {}) {
+  const rows = list.map((place) => ({ place, metres: metresTo(place) ?? distance(origin, place) }));
+  return byDistance ? rows.sort((a, b) => a.metres - b.metres) : rows;
+}
+
+// The path router, loaded on its own so search still works without it (D1).
+// null while loading; { metresTo: () => () => null } when it could not load.
+let walker = null;
+const NO_WALKER = { metresTo: () => () => null };
+async function loadWalker() {
+  try {
+    const [core, json] = await Promise.all([import('./route-core.js'), loadPaths()]);
+    const graph = core.loadGraphData(json);
+    let key = ''; // routes are remembered for one origin
+    let known = new Map();
+    walker = {
+      metresTo(origin) {
+        const k = `${origin.lat},${origin.lng}`;
+        if (k !== key) {
+          key = k;
+          known = new Map();
+        }
+        const leaving = core.placeContaining(places, origin);
+        return (p) => {
+          if (!known.has(p.id)) {
+            const r = core.findRoute(graph, origin, p, { leaving });
+            known.set(p.id, r && !r.fallback ? r.lengthM : null);
+          }
+          return known.get(p.id);
+        };
+      },
+    };
+  } catch (err) {
+    console.warn('[search] walking paths unavailable, using straight lines:', err?.message ?? err);
+    walker = NO_WALKER;
+  }
+  if (get().screen === 'identify') renderResults();
+}
+
 // Where distances are measured from: the GPS fix, else the identified place.
 function originNow() {
   const s = get();
@@ -133,7 +175,7 @@ const ICON = {
 
 // ---------------------------------------------------------------- UI
 
-const root = document.getElementById('search');
+const root = typeof document !== 'undefined' ? document.getElementById('search') : null;
 let places = [];
 let input;
 let listEl;
@@ -167,7 +209,13 @@ function renderResults() {
   if (!places.length) return; // still loading or failed; status says so
   const origin = originNow();
   const all = searchPlaces(places, q, { category, origin });
-  results = all.slice(0, MAX_RESULTS);
+  // While the paths load, rows show no distance rather than one about to change.
+  const shown = all.slice(0, MAX_RESULTS);
+  const rows =
+    origin && walker
+      ? withWalk(shown, origin, walker.metresTo(origin), { byDistance: !norm(q) })
+      : shown.map((place) => ({ place, metres: null }));
+  results = rows.map((r) => r.place);
   if (!results.length) {
     listEl.hidden = true;
     const what = norm(q) ? `“${q.trim()}”` : 'that category';
@@ -175,12 +223,9 @@ function renderResults() {
     return;
   }
   renderStatus(all.length > MAX_RESULTS ? `Showing the ${MAX_RESULTS} best of ${all.length}. Type more to narrow it down.` : '');
-  results.forEach((p, i) => {
+  rows.forEach(({ place: p, metres }, i) => {
     const parts = [CATEGORY_LABEL[p.category] || 'Place'];
-    if (origin) {
-      const d = distance(origin, p);
-      parts.push(fmtDistance(d), `${walkMinutes(d)} min walk`);
-    }
+    if (metres !== null) parts.push(fmtDistance(metres), `${walkMinutes(metres)} min walk`);
     listEl.append(
       el(
         'li',
@@ -302,6 +347,7 @@ function init() {
     if (('current' in patch || 'screen' in patch) && get().screen === 'identify') renderResults();
   });
   load();
+  loadWalker();
 }
 
-init();
+if (typeof document !== 'undefined') init();

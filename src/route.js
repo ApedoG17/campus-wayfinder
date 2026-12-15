@@ -2,8 +2,8 @@
 // computes the walking route, updates progress on every position fix, reroutes when the
 // student leaves the route, and recovers from straight-line fallbacks.
 // Nothing imports this module; consumers read state.route. Spec §4.
-import { get, set as setState, subscribe } from './state.js';
-import { loadGraphData, findRoute as coreFindRoute, progressOn } from './route-core.js';
+import { get, set as setState, subscribe, loadPaths, loadPlaces as loadStatePlaces } from './state.js';
+import { loadGraphData, findRoute as coreFindRoute, placeContaining, progressOn } from './route-core.js';
 
 const OFF_ROUTE_M = 25; // off the route by more than this...
 const OFF_FIXES = 2; // ...on this many consecutive position fixes...
@@ -13,13 +13,18 @@ const validPos = (u) => !!u && Number.isFinite(u.lat) && Number.isFinite(u.lng);
 
 // All logic, with its effects injected so Node tests can drive it.
 //   loadJson()  -> Promise of the paths.json object
+//   loadPlaces() -> Promise of the places, to know which building the student is in;
+//                  without them routes just start at the nearest path
 //   now()       -> milliseconds
 //   set(patch)  -> writes state (defaults to state.js set)
 //   findRoute   -> route-core findRoute (injectable for spying)
 // onState(state, patch) is the subscriber; it returns a promise that settles when any
 // work it started (a graph load) is done. It never rejects.
-export function createRouter({ loadJson, now = Date.now, set = setState, findRoute = coreFindRoute } = {}) {
+export function createRouter({
+  loadJson, loadPlaces = async () => [], now = Date.now, set = setState, findRoute = coreFindRoute,
+} = {}) {
   let graph = null; // loaded graph, or null
+  let places = [];
   let graphStatus = 'idle'; // 'idle' | 'loading' | 'ready' | 'failed'
   let graphPromise = null;
 
@@ -36,8 +41,9 @@ export function createRouter({ loadJson, now = Date.now, set = setState, findRou
     if (graphStatus === 'loading') return graphPromise;
     graphStatus = 'loading';
     graphPromise = Promise.resolve()
-      .then(() => loadJson())
-      .then((json) => {
+      .then(() => Promise.all([loadJson(), Promise.resolve().then(loadPlaces).catch(() => [])]))
+      .then(([json, list]) => {
+        places = list;
         graph = loadGraphData(json);
         graphStatus = 'ready';
         return graph;
@@ -56,10 +62,13 @@ export function createRouter({ loadJson, now = Date.now, set = setState, findRou
     set({ route: next });
   }
 
+  const routeFrom = (pos, destination) =>
+    findRoute(graph, pos, destination, { leaving: placeContaining(places, pos) });
+
   // Compute a fresh route from pos and write it with its progress.
   function install(state, pos) {
     const t = now();
-    const core = findRoute(graph, pos, state.destination);
+    const core = routeFrom(pos, state.destination);
     if (!core) {
       write(null);
       return;
@@ -90,7 +99,7 @@ export function createRouter({ loadJson, now = Date.now, set = setState, findRou
       // Try a real route again, throttled; no off-route rerouting on a fallback.
       if (graph && t - lastTryAt >= RETRY_MS) {
         lastTryAt = t;
-        const core = findRoute(graph, pos, state.destination);
+        const core = routeFrom(pos, state.destination);
         if (core && !core.fallback) {
           offCount = 0;
           write({ ...core, destId, progress: progressOn(core, pos) });
@@ -155,11 +164,8 @@ export function createRouter({ loadJson, now = Date.now, set = setState, findRou
 
 if (typeof document !== 'undefined') {
   const router = createRouter({
-    loadJson: () =>
-      fetch('/data/paths.json').then((r) => {
-        if (!r.ok) throw new Error(`paths.json ${r.status}`);
-        return r.json();
-      }),
+    loadJson: loadPaths,
+    loadPlaces: loadStatePlaces,
     now: Date.now,
   });
   subscribe((state, patch) => {

@@ -11,6 +11,7 @@ import {
   simplify,
   legsOf,
   progressOn,
+  placeContaining,
 } from '../src/route-core.js';
 import { distance, distanceToPlace, toLocal } from '../src/geo.js';
 import { ORIGIN, at, graphJson, placeAt } from './fixtures/grid-graph.js';
@@ -523,4 +524,61 @@ test('R14: a jump along the route (GPS jump, phone asleep) is followed', () => {
   near(p.offM, 0, 0.5);
   const q = progressOn(r, at(250, 0), 0); // beyond the corner
   near(q.alongM, 200, 0.5);
+});
+
+// --- leaving a building: every side is considered, like entering one ---
+
+// A 100 x 100 m building with a path 10 m off its north side and one 20 m off its
+// south side, joined only by a long way round to the west. The destination is south.
+const TWO_SIDES = loadGraphData(
+  graphJson(
+    [[-400, 60], [100, 60], [-400, -70], [100, -70], [100, -300]],
+    [[0, 1, 'footway'], [0, 2, 'footway'], [2, 3, 'footway'], [3, 4, 'footway']],
+  ),
+);
+const BLOCK = placeAt(0, 0, [[-50, -50], [50, -50], [50, 50], [-50, 50]], 'block');
+
+test('leaving a building takes the side with the shortest walk, not the nearest path', () => {
+  const dest = placeAt(100, -300);
+  const from = at(0, 5); // nearer the north path
+  const plain = findRoute(TWO_SIDES, from, dest);
+  const r = findRoute(TWO_SIDES, from, dest, { leaving: BLOCK });
+  assert.ok(plain.lengthM > 1000, 'without it: out of the north side and round');
+  assert.equal(r.fallback, false);
+  assert.ok(r.lengthM < 420, `out of the south side, got ${r.lengthM}`);
+  near(distance(r.points[0], from), 0, 0.1, 'starts at the student');
+  near(r.firstBitM, distance(r.points[0], r.points[1]), 0.6, 'first bit');
+});
+
+test('leaving keeps the nearest path as an option and never lengthens a route', () => {
+  const dest = placeAt(-400, 60); // on the north path
+  const from = at(0, 5);
+  const plain = findRoute(TWO_SIDES, from, dest);
+  const r = findRoute(TWO_SIDES, from, dest, { leaving: BLOCK });
+  assert.ok(r.lengthM <= plain.lengthM + 0.5);
+});
+
+test('leaving: start and destination on the same edge', () => {
+  const r = findRoute(TWO_SIDES, at(0, -20), placeAt(80, -70), { leaving: BLOCK });
+  assert.equal(r.fallback, false);
+  assert.ok(r.lengthM < 135, `got ${r.lengthM}`);
+});
+
+test('placeContaining gives the smallest outline holding the point, or null', () => {
+  const big = placeAt(0, 0, [[-200, -200], [200, -200], [200, 200], [-200, 200]], 'compound');
+  const dot = placeAt(0, 0, [], 'no-outline');
+  assert.equal(placeContaining([big, BLOCK, dot], at(10, 10)).id, 'block');
+  assert.equal(placeContaining([big, BLOCK, dot], at(150, 0)).id, 'compound');
+  assert.equal(placeContaining([big, BLOCK, dot], at(500, 0)), null);
+  assert.equal(placeContaining(null, at(0, 0)), null);
+});
+
+test('Balme Library to Banking Square leaves by the south, not round the back', () => {
+  const balme = byId('balme-library');
+  const from = { lat: balme.lat, lng: balme.lng };
+  assert.equal(placeContaining(places, from).id, 'balme-library');
+  const r = findRoute(realGraph, from, byId('main-bank'), { leaving: balme });
+  assert.equal(r.fallback, false);
+  assert.ok(r.lengthM < 1200, `got ${r.lengthM}`);
+  assert.ok(r.points[1].lat < balme.lat, 'the first step heads south');
 });

@@ -12,7 +12,7 @@ const PLACE_B = placeAt(200, 10, [], 'place-b');
 
 // Harness: fake state, fake clock, spied findRoute. set() merges and re-notifies the
 // router like src/state.js does, so a route patch reaches onState too.
-function harness({ loadJson = async () => GRAPH_JSON } = {}) {
+function harness({ loadJson = async () => GRAPH_JSON, loadPlaces } = {}) {
   const clock = { t: 1_000_000 };
   const state = {
     user: { lat: null, lng: null, heading: null, headingAccuracy: null, accuracy: null },
@@ -30,6 +30,7 @@ function harness({ loadJson = async () => GRAPH_JSON } = {}) {
       calls.load++;
       return loadJson();
     },
+    loadPlaces,
     now: () => clock.t,
     set,
     findRoute: (...args) => {
@@ -253,4 +254,24 @@ test('a destination cleared while the graph loads leaves route null', async () =
   release();
   await pending;
   assert.equal(h.state.route, null);
+});
+
+test('a student inside a building gets a route that can leave by any side', async () => {
+  // Paths 10 m north and 20 m south of a 100 m block, joined far to the west.
+  const json = graphJson(
+    [[-400, 60], [100, 60], [-400, -70], [100, -70], [100, -300]],
+    [[0, 1, 'footway'], [0, 2, 'footway'], [2, 3, 'footway'], [3, 4, 'footway']],
+  );
+  const block = placeAt(0, 0, [[-50, -50], [50, -50], [50, 50], [-50, 50]], 'block');
+  const h = harness({ loadJson: async () => json, loadPlaces: async () => [block] });
+  await h.fix(0, 5);
+  await h.patch({ destination: placeAt(100, -300, [], 'south') });
+  assert.ok(h.state.route.lengthM < 420, `got ${h.state.route.lengthM}`);
+});
+
+test('a failed places load still gives a real route', async () => {
+  const h = harness({ loadPlaces: async () => { throw new Error('offline'); } });
+  await h.fix(0, 5);
+  await h.patch({ destination: PLACE_A });
+  assert.equal(h.state.route.fallback, false);
 });
