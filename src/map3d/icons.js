@@ -6,6 +6,11 @@ const glyph = (d) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="#fff" fill-rule="evenodd" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 
 export const ICONS = {
+  // Graduation cap.
+  academic: {
+    bg: '#8D5A2B',
+    svg: glyph('M12 3 1 9l11 6 9-4.9V17h2V9L12 3ZM5 13.2V17c0 1.8 3.1 3.5 7 3.5s7-1.7 7-3.5v-3.8L12 17l-7-3.8Z'),
+  },
   // Columned bank front: pediment, three columns, base.
   bank: {
     bg: '#1A73E8',

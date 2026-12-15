@@ -4,16 +4,18 @@
 // state.destination to the full place object (D2) and moves to the guide screen.
 
 import { get, set, subscribe, loadPlaces, loadPaths } from './state.js';
-import { distance } from './geo.js';
+import { distance, usableFix } from './geo.js';
 
 const MAX_RESULTS = 8;
 const WALK_M_PER_MIN = 80;
+const SAME_PLACE_M = 300; // same name this close = one place mapped twice (or a stop's two sides)
 
 // User-facing words -> category enum (decisions.md D9, plus the plain enum words).
 const CATEGORY_WORDS = {
   hall: 'hall', halls: 'hall', 'hall of residence': 'hall', 'halls of residence': 'hall', hostel: 'hall', hostels: 'hall',
   lecture: 'lecture', lectures: 'lecture', 'lecture theatre': 'lecture', 'lecture theatres': 'lecture',
   'lecture theater': 'lecture', 'lecture theaters': 'lecture', 'lecture hall': 'lecture', 'lecture halls': 'lecture',
+  school: 'academic', schools: 'academic', department: 'academic', departments: 'academic', dept: 'academic', faculty: 'academic', college: 'academic',
   library: 'library', libraries: 'library',
   admin: 'admin', administration: 'admin',
   eatery: 'eatery', eateries: 'eatery', food: 'eatery', restaurant: 'eatery', restaurants: 'eatery',
@@ -28,7 +30,7 @@ const CATEGORY_WORDS = {
 };
 
 export const CATEGORY_LABEL = {
-  hall: 'Hall of residence', lecture: 'Lecture hall', library: 'Library', admin: 'Administration',
+  hall: 'Hall of residence', lecture: 'Lecture hall', academic: 'School or department', library: 'Library', admin: 'Administration',
   eatery: 'Food', bank: 'Bank', health: 'Health', transport: 'Transport', gate: 'Gate',
   religious: 'Place of worship', sports: 'Sports', shop: 'Shop', other: 'Place',
 };
@@ -36,6 +38,7 @@ export const CATEGORY_LABEL = {
 const CHIPS = [
   { label: 'Lecture halls', cat: 'lecture' },
   { label: 'Halls', cat: 'hall' },
+  { label: 'Departments', cat: 'academic' },
   { label: 'Banks', cat: 'bank' },
   { label: 'Food', cat: 'eatery' },
 ];
@@ -61,6 +64,49 @@ function categoriesFor(q) {
   return cats;
 }
 
+const inCategory = (p, cat) => p.category === cat || (p.tags || []).includes(cat);
+
+// Edits (letters added, dropped, changed or swapped) to turn a into b, or max + 1.
+function edits(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2 = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1] ? 0 : 1;
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + same);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], prev2[j - 2] + 1);
+    }
+    prev2 = prev;
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+// How far a misspelt query is from a place's names: every query word must be close to
+// the start of a word in one name. Total edits, or Infinity. Short words must be exact,
+// because one letter makes a different code (JQB, NNB).
+function typoDistance(place, q) {
+  let best = Infinity;
+  for (const name of [place.name, ...(place.aliases || [])].map(norm)) {
+    const words = name.split(' ');
+    let total = 0;
+    for (const w of q.split(' ')) {
+      const max = w.length >= 8 ? 2 : w.length >= 5 ? 1 : 0;
+      let d = max + 1;
+      for (const n of words) {
+        for (const len of [w.length - 1, w.length, w.length + 1]) d = Math.min(d, edits(w, n.slice(0, len), max));
+        d = Math.min(d, edits(w, n, max));
+      }
+      if (d > max) { total = Infinity; break; }
+      total += d;
+    }
+    best = Math.min(best, total);
+  }
+  return best;
+}
+
 // Score one place against the normalised query; 0 = no match.
 function score(place, q, cats) {
   const names = [place.name, ...(place.aliases || [])].map(norm);
@@ -72,22 +118,59 @@ function score(place, q, cats) {
     else if (n.split(' ').some((w) => w.startsWith(q))) best = Math.max(best, 60);
     else if (n.includes(q)) best = Math.max(best, 40);
   }
-  if (cats.has(place.category)) best = Math.max(best, 30);
+  if ([...cats].some((c) => inCategory(place, c))) best = Math.max(best, 30);
   return best;
 }
 
-// Search by text and/or a category chip. With an origin, ties sort by distance.
+// Keeps the first (nearest, when sorted) of places that share a name within SAME_PLACE_M.
+function onePerPlace(list) {
+  const kept = new Map(); // normalised name -> places kept
+  return list.filter((p) => {
+    const k = norm(p.name);
+    const same = kept.get(k) || [];
+    if (same.some((o) => distance(o, p) < SAME_PLACE_M)) return false;
+    kept.set(k, [...same, p]);
+    return true;
+  });
+}
+
+// "near Balme Library" for each place in the list whose name another one shares.
+export function nearHints(list, places) {
+  const count = new Map();
+  for (const p of list) count.set(norm(p.name), (count.get(norm(p.name)) || 0) + 1);
+  const hints = new Map();
+  for (const p of list) {
+    if (count.get(norm(p.name)) < 2) continue;
+    let best = null;
+    for (const k of places) {
+      if (!k.description || norm(k.name) === norm(p.name)) continue;
+      const d = distance(p, k);
+      if (!best || d < best.d) best = { d, k };
+    }
+    if (best) hints.set(p.id, `near ${best.k.name}`);
+  }
+  return hints;
+}
+
+// Search by text and/or a category chip. With an origin, ties sort by distance. Only when
+// nothing matches the text as typed are misspellings tried.
 export function searchPlaces(places, query, { category = null, origin = null } = {}) {
   const q = norm(query);
   if (!q && !category) return [];
   const cats = q ? categoriesFor(q) : new Set();
   const dist = (p) => (origin ? distance(origin, p) : 0);
-  return places
-    .filter((p) => !category || p.category === category)
-    .map((p) => ({ p, s: q ? score(p, q, cats) : 1, d: dist(p) }))
-    .filter((r) => r.s > 0)
-    .sort((a, b) => b.s - a.s || a.d - b.d || a.p.name.localeCompare(b.p.name))
-    .map((r) => r.p);
+  const pool = places.filter((p) => !category || inCategory(p, category));
+  const ranked = (scoreOf) =>
+    onePerPlace(
+      pool
+        .map((p) => ({ p, s: scoreOf(p), d: dist(p) }))
+        .filter((r) => r.s > 0)
+        .sort((a, b) => b.s - a.s || a.d - b.d || a.p.name.localeCompare(b.p.name))
+        .map((r) => r.p),
+    );
+  if (!q) return ranked(() => 1);
+  const exact = ranked((p) => score(p, q, cats));
+  return exact.length ? exact : ranked((p) => Math.max(0, 10 - typoDistance(p, q) + (p.description ? 0.5 : 0))); // key places first
 }
 
 export function walkMinutes(m) {
@@ -142,11 +225,11 @@ async function loadWalker() {
   if (get().screen === 'identify') renderResults();
 }
 
-// Where distances are measured from: the GPS fix, else the identified place.
+// Where distances are measured from: a fix good enough to use or a picked start
+// (geo.js usableFix), else the identified place.
 function originNow() {
   const s = get();
-  const u = s.user || {};
-  if (typeof u.lat === 'number' && typeof u.lng === 'number') return { lat: u.lat, lng: u.lng };
+  if (usableFix(s.user)) return { lat: s.user.lat, lng: s.user.lng };
   if (s.current) return { lat: s.current.lat, lng: s.current.lng };
   return null;
 }
@@ -183,6 +266,8 @@ let statusEl;
 let chipEls = [];
 let category = null;
 let results = [];
+let lastOrigin = null;
+const REDRAW_M = 50;
 
 function renderStatus(message, kind = 'info', retry) {
   statusEl.replaceChildren();
@@ -223,8 +308,9 @@ function renderResults() {
     return;
   }
   renderStatus(all.length > MAX_RESULTS ? `Showing the ${MAX_RESULTS} best of ${all.length}. Type more to narrow it down.` : '');
+  const hints = nearHints(results, places);
   rows.forEach(({ place: p, metres }, i) => {
-    const parts = [CATEGORY_LABEL[p.category] || 'Place'];
+    const parts = [hints.get(p.id) || CATEGORY_LABEL[p.category] || 'Place'];
     if (metres !== null) parts.push(fmtDistance(metres), `${walkMinutes(metres)} min walk`);
     listEl.append(
       el(
@@ -344,7 +430,15 @@ function init() {
       category = null;
       renderChips();
     }
-    if (('current' in patch || 'screen' in patch) && get().screen === 'identify') renderResults();
+    if (get().screen !== 'identify') return;
+    // Redraw for a new starting point, not for every GPS jitter: that would move the
+    // rows under the student's finger.
+    const o = originNow();
+    const moved = !o !== !lastOrigin || (o && lastOrigin && distance(o, lastOrigin) > REDRAW_M);
+    if (moved || 'screen' in patch || 'current' in patch) {
+      lastOrigin = o;
+      renderResults();
+    }
   });
   load();
   loadWalker();

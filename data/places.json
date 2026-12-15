@@ -400,6 +400,9 @@
    "UGBS"
   ],
   "category": "lecture",
+  "tags": [
+   "academic"
+  ],
   "lat": 5.652809,
   "lng": -0.188627,
   "outline": [],
@@ -893,7 +896,7 @@
   "id": "african-studies-dept",
   "name": "African Studies Dept",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.651116,
   "lng": -0.181894,
   "outline": [
@@ -997,7 +1000,7 @@
   "id": "agric-science-extension",
   "name": "Agric Science Extension",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.649702,
   "lng": -0.184224,
   "outline": [
@@ -1306,7 +1309,7 @@
   "id": "amphitheatre-grounds",
   "name": "Amphitheatre Grounds",
   "aliases": [],
-  "category": "lecture",
+  "category": "other",
   "lat": 5.65064,
   "lng": -0.19371,
   "outline": [],
@@ -1409,7 +1412,7 @@
   "id": "archeology-lecturers-offices",
   "name": "Archeology Lecturers Offices",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.652838,
   "lng": -0.181148,
   "outline": [
@@ -1677,7 +1680,7 @@
   "id": "balme-library-fountain",
   "name": "Balme Library Fountain",
   "aliases": [],
-  "category": "library",
+  "category": "other",
   "lat": 5.651095,
   "lng": -0.187027,
   "outline": [
@@ -2414,7 +2417,7 @@
   "id": "business-department",
   "name": "Business Department",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.636053,
   "lng": -0.199457,
   "outline": [
@@ -2572,20 +2575,11 @@
   "photo": null
  },
  {
-  "id": "cedi-conference",
-  "name": "Cedi Conference",
-  "aliases": [],
-  "category": "other",
-  "lat": 5.651694,
-  "lng": -0.187931,
-  "outline": [],
-  "description": "",
-  "photo": null
- },
- {
   "id": "cedi-conference-centre",
   "name": "Cedi Conference Centre",
-  "aliases": [],
+  "aliases": [
+   "Cedi Conference"
+  ],
   "category": "admin",
   "lat": 5.651567,
   "lng": -0.188272,
@@ -2750,7 +2744,7 @@
   "id": "chemistry-department-extension",
   "name": "Chemistry Department Extension",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.652986,
   "lng": -0.185788,
   "outline": [
@@ -2802,7 +2796,7 @@
   "id": "chemistry-department-university-of-ghana",
   "name": "Chemistry Department, University of Ghana",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.652003,
   "lng": -0.185689,
   "outline": [
@@ -2863,7 +2857,7 @@
   "id": "college-of-agric-and-consumer-science-legon",
   "name": "College of Agric and Consumer Science, Legon",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.650143,
   "lng": -0.18376,
   "outline": [
@@ -2921,9 +2915,9 @@
  },
  {
   "id": "college-of-education",
-  "name": "college of education",
+  "name": "College of Education",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.653075,
   "lng": -0.18113,
   "outline": [
@@ -2951,7 +2945,7 @@
   "id": "college-of-health-sciences",
   "name": "College of Health Sciences",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.637016,
   "lng": -0.182907,
   "outline": [
@@ -3012,7 +3006,7 @@
   "id": "communication-dept",
   "name": "communication dept",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.651448,
   "lng": -0.18098,
   "outline": [
@@ -3040,7 +3034,7 @@
   "id": "computer-science-dept",
   "name": "Computer Science Dept",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.654442,
   "lng": -0.183745,
   "outline": [
@@ -3068,7 +3062,7 @@
   "id": "confucius-institute",
   "name": "Confucius Institute",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.649044,
   "lng": -0.189732,
   "outline": [],
@@ -3205,7 +3199,7 @@
   "id": "dance-washroom-and-store-room",
   "name": "Dance washroom and store room",
   "aliases": [],
-  "category": "shop",
+  "category": "other",
   "lat": 5.649622,
   "lng": -0.18107,
   "outline": [
@@ -3233,7 +3227,7 @@
   "id": "dep-t-of-history",
   "name": "Dep't of History",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.650354,
   "lng": -0.189701,
   "outline": [
@@ -3261,7 +3255,7 @@
   "id": "dep-t-of-sociology",
   "name": "Dep't of Sociology",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.6501,
   "lng": -0.190124,
   "outline": [
@@ -3289,7 +3283,7 @@
   "id": "department-of-agriculture-economics-and-agribusiness",
   "name": "Department of Agriculture Economics and Agribusiness",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.649606,
   "lng": -0.183472,
   "outline": [
@@ -3317,7 +3311,7 @@
   "id": "department-of-animal-biology-and-conservation-science",
   "name": "Department of Animal Biology and Conservation Science",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.653714,
   "lng": -0.187783,
   "outline": [],
@@ -3326,9 +3320,11 @@
  },
  {
   "id": "department-of-archaelogy",
-  "name": "Department of Archaelogy",
-  "aliases": [],
-  "category": "admin",
+  "name": "Department of Archaeology",
+  "aliases": [
+   "Department of Archaelogy"
+  ],
+  "category": "academic",
   "lat": 5.652033,
   "lng": -0.181141,
   "outline": [
@@ -3371,8 +3367,10 @@
  {
   "id": "department-of-economics-university-of-ghana",
   "name": "Department of Economics, University of Ghana",
-  "aliases": [],
-  "category": "admin",
+  "aliases": [
+   "Economics Department"
+  ],
+  "category": "academic",
   "lat": 5.651106,
   "lng": -0.187412,
   "outline": [
@@ -3432,7 +3430,7 @@
   "id": "department-of-family-and-consumer-sciences-annex-fcos",
   "name": "Department of Family and Consumer Sciences Annex, FCOS",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.652828,
   "lng": -0.18453,
   "outline": [],
@@ -3443,7 +3441,7 @@
   "id": "department-of-geography-and-resource-development-legon",
   "name": "Department of Geography and Resource Development, Legon",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.650977,
   "lng": -0.183303,
   "outline": [
@@ -3503,7 +3501,7 @@
   "id": "department-of-mathematics",
   "name": "Department of Mathematics",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.653876,
   "lng": -0.184413,
   "outline": [],
@@ -3555,21 +3553,10 @@
   "photo": null
  },
  {
-  "id": "department-of-physics",
-  "name": "Department of Physics",
-  "aliases": [],
-  "category": "admin",
-  "lat": 5.651437,
-  "lng": -0.186052,
-  "outline": [],
-  "description": "",
-  "photo": null
- },
- {
   "id": "department-of-plant-and-environmental-biology",
   "name": "Department of Plant and Environmental Biology",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.65369,
   "lng": -0.186553,
   "outline": [],
@@ -3580,7 +3567,7 @@
   "id": "department-of-plant-biology",
   "name": "Department of Plant Biology",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.654645,
   "lng": -0.183433,
   "outline": [
@@ -3616,7 +3603,7 @@
   "id": "dhl",
   "name": "DHL",
   "aliases": [],
-  "category": "admin",
+  "category": "shop",
   "lat": 5.648088,
   "lng": -0.179026,
   "outline": [],
@@ -3774,9 +3761,12 @@
  },
  {
   "id": "earth-science",
-  "name": "Earth Science",
-  "aliases": [],
-  "category": "lecture",
+  "name": "Earth Science Department",
+  "aliases": [
+   "Earth Science",
+   "Earth Science Department, Legon"
+  ],
+  "category": "academic",
   "lat": 5.651106,
   "lng": -0.184638,
   "outline": [
@@ -3797,17 +3787,6 @@
     -0.184818
    ]
   ],
-  "description": "",
-  "photo": null
- },
- {
-  "id": "earth-science-department-legon",
-  "name": "Earth Science Department, Legon",
-  "aliases": [],
-  "category": "admin",
-  "lat": 5.651209,
-  "lng": -0.184422,
-  "outline": [],
   "description": "",
   "photo": null
  },
@@ -4145,17 +4124,6 @@
   "photo": null
  },
  {
-  "id": "economics-department",
-  "name": "Economics Department",
-  "aliases": [],
-  "category": "admin",
-  "lat": 5.651166,
-  "lng": -0.187473,
-  "outline": [],
-  "description": "",
-  "photo": null
- },
- {
   "id": "ecowas-coastal-and-marine-resources",
   "name": "ECOWAS Coastal & Marine Resources",
   "aliases": [],
@@ -4362,7 +4330,7 @@
   "id": "faculty-of-arts-languages",
   "name": "Faculty of Arts, Languages",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.650956,
   "lng": -0.188337,
   "outline": [
@@ -4510,7 +4478,7 @@
   "id": "food-vendors",
   "name": "Food vendors",
   "aliases": [],
-  "category": "shop",
+  "category": "eatery",
   "lat": 5.651066,
   "lng": -0.192115,
   "outline": [],
@@ -4521,7 +4489,7 @@
   "id": "frank-torto-chemistry-building",
   "name": "Frank Torto Chemistry Building",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.6529,
   "lng": -0.185536,
   "outline": [
@@ -4692,7 +4660,7 @@
   "id": "geography-lecturers-office",
   "name": "Geography Lecturers office",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.651152,
   "lng": -0.182637,
   "outline": [
@@ -4770,7 +4738,7 @@
   "id": "gis-lab-a2",
   "name": "GIS Lab A2",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.650986,
   "lng": -0.183497,
   "outline": [],
@@ -4912,7 +4880,7 @@
   "id": "graduate-school-legon",
   "name": "Graduate School, Legon",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.653238,
   "lng": -0.190721,
   "outline": [
@@ -5043,7 +5011,7 @@
   "id": "home-science-annex",
   "name": "Home Science Annex",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.652807,
   "lng": -0.184518,
   "outline": [
@@ -5103,7 +5071,7 @@
   "id": "information-studies-department",
   "name": "Information Studies Department",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.655262,
   "lng": -0.187049,
   "outline": [
@@ -5131,7 +5099,7 @@
   "id": "information-studies-labs",
   "name": "Information Studies Labs",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.655384,
   "lng": -0.187405,
   "outline": [
@@ -5159,7 +5127,7 @@
   "id": "institute-for-environment-and-sanitation-studies",
   "name": "Institute For Environment & Sanitation Studies",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.653515,
   "lng": -0.181987,
   "outline": [],
@@ -5170,7 +5138,7 @@
   "id": "institute-of-statistical-and-social-and-economic-research-is",
   "name": "Institute of Statistical and Social and Economic Research (ISSER) Annex",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.655258,
   "lng": -0.184689,
   "outline": [
@@ -5354,7 +5322,7 @@
   "id": "international-house",
   "name": "International House",
   "aliases": [],
-  "category": "lecture",
+  "category": "admin",
   "lat": 5.653619,
   "lng": -0.181949,
   "outline": [
@@ -5869,7 +5837,7 @@
   "id": "k-folson-building",
   "name": "K Folson Building",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.655447,
   "lng": -0.18666,
   "outline": [
@@ -5903,9 +5871,12 @@
  },
  {
   "id": "k-a-busia-building-kab",
-  "name": "K. A. Busia Building, KAB",
-  "aliases": [],
-  "category": "other",
+  "name": "K. A. Busia Building",
+  "aliases": [
+   "K. A. Busia Building, KAB",
+   "KAB"
+  ],
+  "category": "academic",
   "lat": 5.652885,
   "lng": -0.182953,
   "outline": [
@@ -6601,7 +6572,10 @@
  {
   "id": "legon-interdenominational-church",
   "name": "Legon Interdenominational Church",
-  "aliases": [],
+  "aliases": [
+   "LIC legon interdenominatinal church",
+   "LIC"
+  ],
   "category": "religious",
   "lat": 5.655644,
   "lng": -0.190497,
@@ -6840,50 +6814,6 @@
   "photo": null
  },
  {
-  "id": "lic-legon-interdenominatinal-church",
-  "name": "LIC legon interdenominatinal church",
-  "aliases": [],
-  "category": "other",
-  "lat": 5.655525,
-  "lng": -0.19011,
-  "outline": [
-   [
-    5.655795,
-    -0.190249
-   ],
-   [
-    5.655808,
-    -0.19
-   ],
-   [
-    5.655281,
-    -0.189953
-   ],
-   [
-    5.65525,
-    -0.190125
-   ],
-   [
-    5.655266,
-    -0.190182
-   ],
-   [
-    5.655337,
-    -0.190252
-   ],
-   [
-    5.655534,
-    -0.190275
-   ],
-   [
-    5.655541,
-    -0.190221
-   ]
-  ],
-  "description": "",
-  "photo": null
- },
- {
   "id": "lizalex",
   "name": "lizalex",
   "aliases": [],
@@ -6915,7 +6845,7 @@
   "id": "maison-francais",
   "name": "Maison Francais",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.649314,
   "lng": -0.187567,
   "outline": [
@@ -6979,7 +6909,7 @@
   "id": "mathematics-dept",
   "name": "Mathematics Dept",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.65388,
   "lng": -0.18443,
   "outline": [
@@ -7015,7 +6945,7 @@
   "id": "maths-dept",
   "name": "Maths Dept",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.653857,
   "lng": -0.18384,
   "outline": [
@@ -7451,7 +7381,7 @@
   "id": "modern-language-department",
   "name": "Modern language department",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.649461,
   "lng": -0.189844,
   "outline": [
@@ -7490,7 +7420,7 @@
   "id": "n-block",
   "name": "N Block",
   "aliases": [],
-  "category": "other",
+  "category": "lecture",
   "lat": 5.654707,
   "lng": -0.187038,
   "outline": [
@@ -7689,7 +7619,7 @@
   "id": "new-labs",
   "name": "New Labs",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.664825,
   "lng": -0.175387,
   "outline": [
@@ -7731,9 +7661,12 @@
  },
  {
   "id": "new-n-block-nnb",
-  "name": "New N Block, NNB",
-  "aliases": [],
-  "category": "other",
+  "name": "New N Block",
+  "aliases": [
+   "New N Block, NNB",
+   "NNB"
+  ],
+  "category": "lecture",
   "lat": 5.655943,
   "lng": -0.187961,
   "outline": [
@@ -7959,7 +7892,7 @@
   "id": "old-labs-1",
   "name": "Old Labs 1",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.663363,
   "lng": -0.175202,
   "outline": [
@@ -7987,7 +7920,7 @@
   "id": "old-labs-2",
   "name": "Old Labs 2",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.663631,
   "lng": -0.175323,
   "outline": [
@@ -8015,7 +7948,7 @@
   "id": "old-law-faculty",
   "name": "Old law faculty",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.652855,
   "lng": -0.181517,
   "outline": [
@@ -8043,7 +7976,7 @@
   "id": "p-e-department",
   "name": "P.E Department",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.661755,
   "lng": -0.176691,
   "outline": [
@@ -8163,21 +8096,13 @@
   "photo": null
  },
  {
-  "id": "physics",
-  "name": "Physics",
-  "aliases": [],
-  "category": "lecture",
-  "lat": 5.651989,
-  "lng": -0.185895,
-  "outline": [],
-  "description": "",
-  "photo": null
- },
- {
   "id": "physics-department-university-of-ghana",
   "name": "Physics Department, University of Ghana",
-  "aliases": [],
-  "category": "admin",
+  "aliases": [
+   "Physics",
+   "Department of Physics"
+  ],
+  "category": "academic",
   "lat": 5.651073,
   "lng": -0.185744,
   "outline": [
@@ -8273,7 +8198,7 @@
   "id": "political-science-department",
   "name": "Political Science Department",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.65487,
   "lng": -0.186395,
   "outline": [
@@ -8362,7 +8287,7 @@
   "id": "psychology-department",
   "name": "Psychology Department",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.655083,
   "lng": -0.186734,
   "outline": [
@@ -8538,7 +8463,7 @@
   "id": "rsgis-lab-legon",
   "name": "RSGIS Lab, Legon",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.651309,
   "lng": -0.183539,
   "outline": [
@@ -8567,34 +8492,6 @@
   "photo": null
  },
  {
-  "id": "saint-thomas-acquinas",
-  "name": "saint thomas acquinas",
-  "aliases": [],
-  "category": "other",
-  "lat": 5.654653,
-  "lng": -0.190039,
-  "outline": [
-   [
-    5.654381,
-    -0.190097
-   ],
-   [
-    5.654399,
-    -0.189924
-   ],
-   [
-    5.654926,
-    -0.189982
-   ],
-   [
-    5.654907,
-    -0.190154
-   ]
-  ],
-  "description": "",
-  "photo": null
- },
- {
   "id": "samsung-shop",
   "name": "Samsung shop",
   "aliases": [],
@@ -8609,7 +8506,7 @@
   "id": "sarbah-field",
   "name": "Sarbah field",
   "aliases": [],
-  "category": "other",
+  "category": "sports",
   "lat": 5.645575,
   "lng": -0.18861,
   "outline": [
@@ -8637,7 +8534,7 @@
   "id": "school-of-communication-studies",
   "name": "School of Communication Studies",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.651751,
   "lng": -0.181291,
   "outline": [],
@@ -8648,7 +8545,7 @@
   "id": "school-of-engineering-sciences",
   "name": "School of Engineering Sciences",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.655617,
   "lng": -0.183014,
   "outline": [
@@ -8756,7 +8653,7 @@
   "id": "school-of-law",
   "name": "School of Law",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.654211,
   "lng": -0.183161,
   "outline": [
@@ -8784,7 +8681,7 @@
   "id": "school-of-nursing-and-midwifery",
   "name": "School Of Nursing and Midwifery",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.653519,
   "lng": -0.190093,
   "outline": [
@@ -8818,7 +8715,7 @@
   "aliases": [
    "School of Performing Art"
   ],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.649726,
   "lng": -0.181338,
   "outline": [
@@ -8846,7 +8743,7 @@
   "id": "school-of-social-science",
   "name": "School of Social Science",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.655082,
   "lng": -0.187305,
   "outline": [
@@ -8959,7 +8856,7 @@
   "id": "social-work-department",
   "name": "Social Work Department",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.654963,
   "lng": -0.187595,
   "outline": [
@@ -8987,7 +8884,7 @@
   "id": "soil-science",
   "name": "Soil Science",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.650128,
   "lng": -0.184798,
   "outline": [
@@ -9047,7 +8944,7 @@
   "id": "soil-science-2",
   "name": "Soil Science",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.650148,
   "lng": -0.182703,
   "outline": [
@@ -9118,7 +9015,7 @@
   "id": "src-union-building",
   "name": "SRC Union Building",
   "aliases": [],
-  "category": "lecture",
+  "category": "admin",
   "lat": 5.646965,
   "lng": -0.187717,
   "outline": [
@@ -9145,7 +9042,9 @@
  {
   "id": "st-thomas-aquinas-catholic-church",
   "name": "St. Thomas Aquinas Catholic Church",
-  "aliases": [],
+  "aliases": [
+   "saint thomas acquinas"
+  ],
   "category": "religious",
   "lat": 5.654759,
   "lng": -0.190344,
@@ -9248,7 +9147,7 @@
   "id": "statistics",
   "name": "Statistics",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.654013,
   "lng": -0.184086,
   "outline": [
@@ -9364,7 +9263,7 @@
   "id": "the-office-of-the-provost-of-college-of-education-isser-anne",
   "name": "The Office of the Provost of College of Education (ISSER Annex)",
   "aliases": [],
-  "category": "lecture",
+  "category": "admin",
   "lat": 5.655353,
   "lng": -0.184211,
   "outline": [
@@ -9453,7 +9352,10 @@
   "id": "ugbs-graduate-campus",
   "name": "UGBS Graduate Campus",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
+  "tags": [
+   "lecture"
+  ],
   "lat": 5.658706,
   "lng": -0.177594,
   "outline": [
@@ -9511,7 +9413,7 @@
   "id": "university-of-ghana-basic-school",
   "name": "University of Ghana Basic School",
   "aliases": [],
-  "category": "lecture",
+  "category": "other",
   "lat": 5.642615,
   "lng": -0.187807,
   "outline": [
@@ -9856,7 +9758,7 @@
   "id": "university-of-ghana-toyota-ghana-school-of-engineering-scien",
   "name": "University of Ghana–Toyota Ghana School of Engineering Sciences Training Centre",
   "aliases": [],
-  "category": "lecture",
+  "category": "academic",
   "lat": 5.664627,
   "lng": -0.194203,
   "outline": [
@@ -10096,7 +9998,7 @@
   "id": "volta-cafe",
   "name": "Volta Café",
   "aliases": [],
-  "category": "shop",
+  "category": "eatery",
   "lat": 5.651661,
   "lng": -0.189454,
   "outline": [],
@@ -10200,7 +10102,7 @@
   "id": "west-african-centre-for-cell-biology-of-infectious-pathogens",
   "name": "West African Centre for Cell Biology of Infectious Pathogens, WACCBIP",
   "aliases": [],
-  "category": "admin",
+  "category": "academic",
   "lat": 5.654767,
   "lng": -0.189556,
   "outline": [

@@ -31,7 +31,7 @@ const ARRIVE_MIN_M = 15;
 const ARRIVE_ACCURACY_CAP_M = 50;
 
 const CATEGORY_LABEL = {
-  hall: 'hall of residence', lecture: 'lecture hall', library: 'library', admin: 'administration',
+  hall: 'hall of residence', lecture: 'lecture hall', academic: 'school or department', library: 'library', admin: 'administration',
   eatery: 'food', bank: 'bank', health: 'health', transport: 'transport', gate: 'gate',
   religious: 'place of worship', sports: 'sports', shop: 'shop', other: 'place',
 };

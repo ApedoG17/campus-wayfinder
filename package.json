@@ -8,6 +8,7 @@
     "dev": "node scripts/dev.js",
     "test": "node --test",
     "fetch-places": "node scripts/fetch_places.js",
+    "fix-places": "node scripts/fix_places.js",
     "fetch-paths": "node scripts/fetch_paths.js",
     "fetch-map3d": "node scripts/fetch_map3d.js"
   },

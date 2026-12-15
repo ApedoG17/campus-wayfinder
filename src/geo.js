@@ -91,3 +91,17 @@ export function distanceToPlace(p, place) {
   }
   return best;
 }
+
+// The campus: within this of its middle counts as being here.
+export const CAMPUS = { lat: 5.6506, lng: -0.1869 };
+const CAMPUS_RADIUS_M = 2500;
+const ROUGH_FIX_M = 300; // a desktop's guess from its internet address is far worse than this
+
+// Can distances and a route start from this position? Yes for a place the student picked,
+// or a GPS fix on campus that isn't just a rough guess.
+export function usableFix(user) {
+  if (!user || !Number.isFinite(user.lat) || !Number.isFinite(user.lng)) return false;
+  if (user.picked) return true;
+  if (Number.isFinite(user.accuracy) && user.accuracy > ROUGH_FIX_M) return false;
+  return distance(user, CAMPUS) < CAMPUS_RADIUS_M;
+}
