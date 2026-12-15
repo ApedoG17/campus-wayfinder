@@ -2,12 +2,12 @@
 // Owner: orchestrator. Contract: contract/api.md, contract/decisions.md.
 
 const state = {
-  user: { lat: null, lng: null, heading: null, headingAccuracy: null, accuracy: null },
+  user: { lat: null, lng: null, heading: null, headingAccuracy: null, accuracy: null, picked: null }, // picked: { id, name } when the student chose where they are (D19)
   current: null,      // place object the student is at (set by flow)
   destination: null,  // place object the student is going to (set by search)
   candidates: [],     // place objects shown as top-3 pins when unsure
   view: 'map',        // 'map' | '3d'
-  screen: 'capture',  // 'capture' | 'identify' | 'guide' | 'arrived' (set by flow; see contract/ui-spec.md)
+  screen: 'identify', // 'capture' | 'identify' | 'guide' | 'arrived' (set by flow; see contract/ui-spec.md)
   route: null,        // walking route to destination, written only by route.js (decisions.md D16); null = straight line
 };
 

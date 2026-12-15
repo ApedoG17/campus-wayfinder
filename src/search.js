@@ -310,7 +310,7 @@ function renderResults() {
   renderStatus(all.length > MAX_RESULTS ? `Showing the ${MAX_RESULTS} best of ${all.length}. Type more to narrow it down.` : '');
   const hints = nearHints(results, places);
   rows.forEach(({ place: p, metres }, i) => {
-    const parts = [hints.get(p.id) || CATEGORY_LABEL[p.category] || 'Place'];
+    const parts = [hints.get(p.id) || CATEGORY_LABEL[category || p.category] || 'Place'];
     if (metres !== null) parts.push(fmtDistance(metres), `${walkMinutes(metres)} min walk`);
     listEl.append(
       el(

@@ -127,7 +127,7 @@ export function showCaptureStatus(message, kind = 'info', actions = []) {
   if (!message) return;
   statusEl.setAttribute('role', kind === 'error' ? 'alert' : 'status');
   const line = el('p', { class: 'cap-status-line' });
-  if (kind === 'loading') line.append(el('span', { class: 'spinner spinner-light', 'aria-hidden': 'true' }));
+  if (kind === 'loading') line.append(el('span', { class: 'spinner', 'aria-hidden': 'true' }));
   line.append(el('span', { text: message }));
   statusEl.append(line);
   if (actions.length) {
@@ -424,7 +424,7 @@ let stream = null;
 let camGen = 0;
 
 const CAM_MESSAGES = {
-  starting: 'Starting camera…',
+  starting: 'Starting camera… If your browser asks, choose Allow.',
   denied: 'Camera blocked. Allow camera for this site in your browser settings, or tap the shutter to use your camera app.',
   notfound: 'No camera found on this device. Tap the shutter to pick a photo, or upload one.',
   unavailable: 'Live camera is not available in this browser. Tap the shutter to use your camera app, or upload a photo.',
@@ -542,7 +542,7 @@ async function processPhoto(source) {
   if (fixResult.status === 'fulfilled') {
     fix = fixResult.value;
     gpsError = null;
-    set({ user: { ...get().user, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy } });
+    set({ user: { ...get().user, lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy, picked: null } });
   } else {
     gpsError = (fixResult.reason && fixResult.reason.code) || 'unavailable';
     // Fall back to a recent fix from the map's watchPosition, if any.
@@ -679,7 +679,6 @@ function initCapture() {
 
   root.replaceChildren(
     videoEl,
-    el('div', { class: 'cap-shade', 'aria-hidden': 'true' }),
     searchIconBtn,
     viewfinder,
     el('div', { class: 'cap-bottom' }, card, row),

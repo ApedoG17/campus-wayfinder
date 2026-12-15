@@ -1,6 +1,6 @@
 # Campus Wayfinder · UG Legon
 
-A phone web app for freshers. Take a photo and the app works out which building you are at (Claude vision, plus GPS and compass). Then pick a destination and follow a live arrow, a map or a 3D view. When you get there, a second photo confirms you have arrived.
+A phone web app for finding your way around UG Legon. Search for a building by the name students use, then follow a live compass, a map or a 3D view along the real footpaths. If GPS can't place you, pick where you are or take a photo of the building (Claude vision). When you get there, a photo can confirm you have arrived.
 
 ## Run locally
 
@@ -36,6 +36,16 @@ The `api/*.js` files are serverless functions. `vercel.json` bundles `data/**` w
 - Main Gate is the OSM building "Legon Main Entrance".
 - Coordinates still to check on a map: the positions of the four big halls (averaged from their blocks), and the choices for main bank and main bus stop.
 
+### Fixing a place
+
+Wrong category, missing nickname, or the same place listed twice? Edit `data/place-fixes.json` (the `_help` line explains each field), then run `npm run fix-places` and commit both files. For example:
+
+```json
+"new-n-block-nnb": { "category": "lecture", "name": "New N Block", "aliases": ["NNB"] }
+```
+
+Place ids are in `data/places.json`. Rebuilding from OpenStreetMap keeps these fixes.
+
 ### Fixing a wrong or missing path
 
 If a route sends you through a fence, or misses a shortcut everyone uses, note the two places it happened between and roughly where the path should go (a photo or a pin from a map app is plenty) and send it to the developer.
@@ -52,7 +62,8 @@ The two ends of an added line snap to existing paths within 3 m, and it joins an
 | Path | What |
 |---|---|
 | `index.html`, `src/state.js`, `src/geo.js` | Page skeleton, shared state, geo maths |
-| `src/capture.js`, `search.js`, `flow.js`, `ui.css` | Camera, search, screen flow, styles |
+| `src/search.js`, `start.js`, `capture.js`, `flow.js`, `ui.css` | Search, the "I'm at…" picker, camera, screen flow, styles |
+| `data/place-fixes.json`, `scripts/place-fixes.js`, `fix_places.js` | Hand corrections to places, and the script that applies them |
 | `src/map.js`, `guide.js`, `simulate.js` | Leaflet map, guide card, simulated walk |
 | `src/route-core.js`, `route.js` | Walking routes: path search and turn legs (no DOM), and the module that keeps `state.route` up to date |
 | `src/dial.js`, `heading.js` | The path-compass dial, and the compass/course heading logic |

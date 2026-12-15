@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0B0F17">
+  <meta name="theme-color" content="#F4F6F9">
   <title>Campus Wayfinder · UG Legon</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233B5BFD'/%3E%3Cpath d='M16 6l7 18-7-4-7 4z' fill='%23fff'/%3E%3C/svg%3E">
 
@@ -27,7 +27,7 @@
   </script>
 </head>
 <!-- data-screen mirrors state.screen: capture | identify | guide | arrived (contract/ui-spec.md) -->
-<body data-screen="capture">
+<body data-screen="identify">
   <!-- Overlay on the capture screen (mockup 1): GPS pill + compass pill. -->
   <header id="topbar">
     <h1 class="brand">Campus Wayfinder</h1>
@@ -44,6 +44,9 @@
     <!-- B: "You're at" card, picker, feedback (mockup 2); look-for card on guide (mockup 3);
          arrival screen (mockup 5) -->
     <section id="result" aria-live="polite"></section>
+
+    <!-- "From" row and the "I'm at..." picker (src/start.js, D19) -->
+    <section id="start" aria-label="Where you are starting from"></section>
 
     <!-- B: "Where to?" search (mockup 2) -->
     <section id="search" aria-label="Search for a destination"></section>
@@ -69,6 +72,7 @@
   <script type="module" src="/src/capture.js"></script>
   <script type="module" src="/src/search.js"></script>
   <script type="module" src="/src/flow.js"></script>
+  <script type="module" src="/src/start.js"></script>
   <script type="module" src="/src/map.js"></script>
   <!-- route.js owns state.route (decisions.md D16); load it before its consumers. -->
   <script type="module" src="/src/route.js"></script>

@@ -16,11 +16,10 @@
   --accent-soft: #EEF1FF;
   --success: #138A52;
   --danger: #B42318;
-  --gps: #3DDC97;
-  --dark: #0B0F17;
-  --camera: #121826;
-  --glass: rgba(15, 23, 42, .72);
-  --glass-border: rgba(255, 255, 255, .14);
+  --gps: #1FA971;
+  --camera: #E4E8EF; /* behind the camera picture, until it shows */
+  --glass: rgba(255, 255, 255, .94);
+  --glass-border: rgba(15, 23, 42, .1);
   --glass-light: rgba(255, 255, 255, .86);
   --glass-light-border: rgba(15, 23, 42, .08);
   --shadow-card: 0 12px 32px rgba(15, 23, 42, .14);
@@ -87,12 +86,13 @@ button:disabled { opacity: .55; cursor: default; }
 
 /* ================================================================ screen visibility */
 
-#topbar, #capture, #result, #search, #arrow, #viewport, #guide-top { display: none; }
+#topbar, #capture, #result, #start, #search, #arrow, #viewport, #guide-top { display: none; }
 
 body[data-screen="capture"] #topbar { display: flex; }
 body[data-screen="capture"] #capture { display: block; }
 
 body[data-screen="identify"] #result,
+body[data-screen="identify"] #start,
 body[data-screen="identify"] #search { display: block; }
 
 body[data-screen="guide"] #viewport { display: block; }
@@ -121,7 +121,6 @@ body:not([data-screen="arrived"]) .only-arrived { display: none !important; }
   animation: cw-spin .8s linear infinite;
   vertical-align: middle;
 }
-.spinner-light { border-color: #fff; border-right-color: transparent; }
 @keyframes cw-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 
@@ -237,7 +236,7 @@ body:not([data-screen="arrived"]) .only-arrived { display: none !important; }
   border: 1px solid var(--glass-border);
   border-radius: 999px;
   background: var(--glass);
-  color: #fff;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -256,7 +255,7 @@ body:not([data-screen="arrived"]) .only-arrived { display: none !important; }
   inset: 0;
   z-index: 10;
   background: var(--camera);
-  color: #fff;
+  color: var(--ink);
 }
 .glass-round {
   display: grid;
@@ -267,7 +266,7 @@ body:not([data-screen="arrived"]) .only-arrived { display: none !important; }
   border: 1px solid var(--glass-border);
   border-radius: 50%;
   background: var(--glass);
-  color: #fff;
+  color: var(--ink);
 }
 .cap-search-btn {
   position: absolute;
@@ -293,7 +292,8 @@ body:not([data-screen="arrived"]) .only-arrived { display: none !important; }
   object-fit: cover;
   border-radius: 6px;
 }
-.vf-corner { position: absolute; width: 38px; height: 38px; border: 0 solid #fff; }
+.vf-corner { position: absolute; width: 38px; height: 38px; border: 0 solid var(--ink); }
+#capture[data-cam="live"] .vf-corner { border-color: #fff; }
 .vf-tl { top: 0; left: 0; border-top-width: 3px; border-left-width: 3px; }
 .vf-tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; }
 .vf-bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; }
@@ -315,12 +315,12 @@ body:not([data-screen="arrived"]) .only-arrived { display: none !important; }
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
-.cap-title { font: 600 18px/1.3 var(--font-head); color: #fff; }
-.cap-hint { margin-top: 4px; font-size: 14px; line-height: 1.5; color: #C9D0DC; }
-.cap-status { margin-top: 6px; font-size: 14px; line-height: 1.45; color: #E6EAF1; }
+.cap-title { font: 600 18px/1.3 var(--font-head); color: var(--ink); }
+.cap-hint { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--body); }
+.cap-status { margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--body); }
 .cap-status-line { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.cap-status-error .cap-status-line { color: #FFD4D0; }
-.cap-status-warn .cap-status-line { color: #FCE7B2; }
+.cap-status-error .cap-status-line { color: var(--danger); }
+.cap-status-warn .cap-status-line { color: #7A4F0B; }
 .cap-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
 .cap-actions .glass-pill { height: var(--tap); padding: 0 16px; }
 
@@ -338,10 +338,11 @@ body:not([data-screen="arrived"]) .only-arrived { display: none !important; }
   height: 80px;
   border: 4px solid #fff;
   border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, .25);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.shutter-disc { width: 62px; height: 62px; border-radius: 50%; background: #fff; transition: transform .12s; }
+.shutter-disc { width: 62px; height: 62px; border-radius: 50%; background: var(--accent); transition: transform .12s; }
 .shutter:active .shutter-disc { transform: scale(.92); }
 
 /* ================================================================ 2 · identify */
@@ -406,6 +407,29 @@ body[data-screen="arrived"] #app {
 .picker-sub { margin-top: 6px; font-size: 14px; color: var(--body); }
 .picker-card .h-where { margin-top: 0; }
 .picker-card .place-list { margin-top: 12px; border: 1px solid var(--line); }
+
+/* "From" row and the "I'm at..." picker (start.js) */
+#start { margin-top: 16px; padding: 14px 16px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.from-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.from-text { flex: 1 1 auto; min-width: 0; }
+.from-eyebrow { font-size: 13px; color: var(--muted); }
+.from-title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.from-sub, .from-note { font-size: 13px; color: var(--muted); }
+.from-panel { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider); }
+.from-label { font-size: 14px; font-weight: 600; }
+.from-input {
+  width: 100%;
+  height: 44px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 16px; /* >= 16 px stops iOS zoom on focus */
+}
+.from-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.from-choice { width: 100%; min-height: 44px; padding: 8px 4px; border: 0; background: transparent; text-align: left; font-weight: 500; }
+.from-choice:active { background: var(--bg); }
 
 /* "Where to?" */
 .h-where {
@@ -692,16 +716,6 @@ body[data-screen="arrived"] #app { padding-bottom: calc(120px + var(--safe-botto
   background: #000;
 }
 /* Light shade: keeps the pills and card readable without hiding the feed. */
-.cap-shade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(to bottom,
-    rgba(11, 15, 23, .45) 0,
-    rgba(11, 15, 23, 0) 22%,
-    rgba(11, 15, 23, 0) 58%,
-    rgba(11, 15, 23, .5) 100%);
-}
 .viewfinder { z-index: 2; }
 .cap-bottom { z-index: 3; }
 #capture[data-cam="live"] .vf-corner { filter: drop-shadow(0 0 2px rgba(0, 0, 0, .45)); }
@@ -709,8 +723,8 @@ body[data-screen="arrived"] #app { padding-bottom: calc(120px + var(--safe-botto
 button.shutter { padding: 0; background: transparent; color: inherit; }
 button.shutter:disabled { opacity: .6; }
 
-.cap-cam-msg { margin-top: 6px; font-size: 13px; line-height: 1.45; color: #E6EAF1; }
-.cap-cam-msg[data-kind="denied"], .cap-cam-msg[data-kind="error"] { color: #FCE7B2; }
+.cap-cam-msg { margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--body); }
+.cap-cam-msg[data-kind="denied"], .cap-cam-msg[data-kind="error"] { color: #7A4F0B; }
 .cap-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
 .cap-tool { height: 36px; padding: 0 14px; font-size: 13px; cursor: pointer; }
 .cap-tool::after {
@@ -729,7 +743,7 @@ button.shutter:disabled { opacity: .6; }
   inset: 0;
   z-index: 50;
   background: var(--camera);
-  color: #fff;
+  color: var(--ink);
   pointer-events: auto;
 }
 .co-top {
@@ -762,7 +776,7 @@ button.shutter:disabled { opacity: .6; }
   border-radius: 16px;
   background: var(--glass);
 }
-.co-msg { font-size: 14px; line-height: 1.45; color: #E6EAF1; }
+.co-msg { font-size: 14px; line-height: 1.45; color: var(--body); }
 .co-fallback { height: var(--tap); padding: 0 18px; font-size: 14px; cursor: pointer; }
 /* A camera message replaces the generic hint so the card stays short. */
 .cap-card:has(.cap-cam-msg:not([hidden])) .cap-hint { display: none; }

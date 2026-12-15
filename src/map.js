@@ -3,6 +3,7 @@
 // Self-initialises on import (contract/decisions.md D1).
 
 import { get, set, subscribe } from './state.js';
+import { usableFix } from './geo.js';
 
 const UG_LEGON = [5.6506, -0.1869];
 const START_ZOOM = 16;
@@ -289,7 +290,10 @@ function init() {
   function onFix(pos) {
     if (simActive) return; // simulation owns state.user
     const { latitude, longitude, accuracy } = pos.coords;
-    set({ user: { ...get().user, lat: latitude, lng: longitude, accuracy } });
+    const fix = { lat: latitude, lng: longitude, accuracy };
+    // A start the student picked gives way only to a fix that can place them on campus.
+    if (get().user.picked && !usableFix(fix)) return;
+    set({ user: { ...get().user, ...fix, picked: null } });
   }
 
   function onGeoError(err) {
