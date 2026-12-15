@@ -432,13 +432,14 @@ body[data-screen="arrived"] #app {
 .from-choice { width: 100%; min-height: 44px; padding: 8px 4px; border: 0; background: transparent; text-align: left; font-weight: 500; }
 .from-choice:active { background: var(--bg); }
 
-/* "Add to your home screen" card (install.js) */
-#install { flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; padding: 14px 16px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); }
-.inst-icon { flex: 0 0 auto; border-radius: 12px; }
-.inst-text { flex: 1 1 200px; min-width: 0; }
+/* "Install Wayfinder" card (install.js) */
+#install { align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 20px; background: var(--accent-soft); }
+.inst-icon { flex: 0 0 auto; border-radius: 11px; }
+.inst-text { flex: 1 1 auto; min-width: 0; }
 .inst-title { font-size: 15px; font-weight: 600; }
-.inst-sub { font-size: 13px; color: var(--muted); }
-.inst-actions { display: flex; gap: 8px; margin-left: auto; }
+.inst-sub { font-size: 13px; line-height: 1.35; color: var(--body); }
+.inst-btn { flex: 0 0 auto; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; }
+#install .pill-btn { flex: 0 0 auto; }
 
 /* "Where to?" */
 .h-where {
