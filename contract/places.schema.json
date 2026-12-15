@@ -22,8 +22,13 @@
       },
       "category": {
         "type": "string",
-        "enum": ["hall", "lecture", "library", "admin", "eatery", "bank", "health", "transport", "gate", "religious", "sports", "shop", "other"],
-        "description": "Used by search (by category) and by the 3D view for block height (hall = 20 m; eatery/bank/shop/transport/gate = 8 m small amenities; everything else 12 m)."
+        "enum": ["hall", "lecture", "academic", "library", "admin", "eatery", "bank", "health", "transport", "gate", "religious", "sports", "shop", "other"],
+        "description": "The main category. lecture = has lecture rooms to look for; academic = a school, department or lab. Used by search (by category) and by the 3D view for block height (hall = 20 m; eatery/bank/shop/transport/gate = 8 m small amenities; everything else 12 m)."
+      },
+      "tags": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Optional. Other categories the place also belongs to (same values as category); search filters match them too."
       },
       "lat": { "type": "number", "minimum": -90, "maximum": 90, "description": "Centroid latitude (WGS84)" },
       "lng": { "type": "number", "minimum": -180, "maximum": 180, "description": "Centroid longitude (WGS84)" },

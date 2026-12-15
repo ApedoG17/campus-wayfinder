@@ -10,6 +10,7 @@
 // Flags: --raw <file> (cache the Overpass response), --keys-only (hand data if Overpass is down).
 
 import fs from 'node:fs';
+import { applyFixes, teachingCategory } from './place-fixes.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,7 +25,7 @@ const ENDPOINTS = [
   'https://overpass.kumi.systems/api/interpreter',
 ];
 const USER_AGENT = 'campus-wayfinder/0.1';
-const CATEGORIES = ['hall', 'lecture', 'library', 'admin', 'eatery', 'bank', 'health', 'transport', 'gate', 'religious', 'sports', 'shop', 'other'];
+const CATEGORIES = ['hall', 'lecture', 'academic', 'library', 'admin', 'eatery', 'bank', 'health', 'transport', 'gate', 'religious', 'sports', 'shop', 'other'];
 
 // The 15 key places. `osm` lists exact OSM names to match, in order of preference (checked
 // against OpenStreetMap on 2026-12-12). If none is found, the place is added from `fallback`.
@@ -237,12 +238,13 @@ function categorize(t) {
   if (/\bflats?\b|residence\b|quarters|bungalow|apartments?\b|courts$/i.test(name)) return 'other';
   if (bld === 'dormitory' || amen === 'dormitory'
     || (/\b(hall|hostel)\b|^pentagon\b/i.test(name) && !/lecture|dining|conference|exam|assembly|theatre|ict|office/i.test(name))) return 'hall';
-  // Teaching buildings.
-  if (/\blecture\b|theatre|\blt\b|classroom|auditorium|school|faculty|college|laborator|\blabs?\b/i.test(name)) return 'lecture';
-  // Departments, institutes, centres and offices.
-  if (/\bdep'?t\b|department|institute|cent(re|er)\b|\bisser\b|leciad|registry|administration|office|council|bursar|senate|secretariat|police|directorate|porters/i.test(name) || bld === 'office') return 'admin';
-  // Remaining named academic buildings (e.g. "Frank Torto Chemistry Building").
-  if (/science|statistics|math|chemistry|physics|biology|\blaw\b/i.test(name) || ['university', 'college', 'school'].includes(amen) || ['university', 'college', 'school'].includes(bld)) return 'lecture';
+  // Lecture blocks, then schools, departments and laboratories.
+  const teaching = teachingCategory(name);
+  if (teaching) return teaching;
+  // Centres and offices.
+  if (/cent(re|er)\b|\bisser\b|leciad|registry|administration|office|council|bursar|senate|secretariat|police|directorate|porters/i.test(name) || bld === 'office') return 'admin';
+  // Remaining named university buildings.
+  if (['university', 'college', 'school'].includes(amen) || ['university', 'college', 'school'].includes(bld)) return 'academic';
   return 'other';
 }
 
@@ -491,7 +493,7 @@ function linkPhotos(places) {
 function validate(places) {
   const errs = [];
   const ids = new Set();
-  const allowed = ['id', 'name', 'aliases', 'category', 'lat', 'lng', 'outline', 'description', 'photo'];
+  const allowed = ['id', 'name', 'aliases', 'category', 'tags', 'lat', 'lng', 'outline', 'description', 'photo'];
   places.forEach((p, i) => {
     const where = `#${i} ${p.id || '(no id)'}`;
     const extra = Object.keys(p).filter((k) => !allowed.includes(k));
@@ -502,6 +504,7 @@ function validate(places) {
     if (typeof p.name !== 'string' || !p.name.trim()) errs.push(`${where}: missing name`);
     if (!Array.isArray(p.aliases) || p.aliases.some((a) => typeof a !== 'string')) errs.push(`${where}: bad aliases`);
     if (!CATEGORIES.includes(p.category)) errs.push(`${where}: bad category ${p.category}`);
+    if (p.tags && (!Array.isArray(p.tags) || p.tags.some((t) => !CATEGORIES.includes(t)))) errs.push(`${where}: bad tags`);
     if (typeof p.lat !== 'number' || typeof p.lng !== 'number' || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) errs.push(`${where}: missing lat/lng`);
     else if (!inBbox(p.lat, p.lng)) errs.push(`${where}: lat/lng ${p.lat},${p.lng} outside bbox`);
     if (!Array.isArray(p.outline)) errs.push(`${where}: outline not an array`);
@@ -546,14 +549,18 @@ async function main() {
   dedupeAgainstKeys(places, merges);
   applyAliasRules(places);
   assignUniqueIds(places);
+  const { fixes } = JSON.parse(fs.readFileSync(path.join(root, 'data', 'place-fixes.json'), 'utf8'));
+  const fixed = applyFixes(places, fixes);
+  places = fixed.places;
+  console.log(`Hand fixes:${fixed.log.map((m) => '\n  ' + m).join('') || ' all applied'}`);
   const photoCount = linkPhotos(places);
 
   // Key places first, then the rest by name.
   const keyOrder = new Map(KEY_PLACES.map((k, i) => [k.id, i]));
   places.sort((a, b) => (keyOrder.get(a.id) ?? 1e9) - (keyOrder.get(b.id) ?? 1e9) || a.name.localeCompare(b.name));
 
-  const clean = places.map(({ id, name, aliases, category, lat, lng, outline, description, photo }) =>
-    ({ id, name, aliases, category, lat, lng, outline, description, photo }));
+  const clean = places.map(({ id, name, aliases, category, tags, lat, lng, outline, description, photo }) =>
+    ({ id, name, aliases, category, ...(tags?.length ? { tags } : {}), lat, lng, outline, description, photo }));
 
   const errs = validate(clean);
   if (errs.length) {

@@ -5,24 +5,25 @@ Reference renders (390 × 844): `contract/mockup/screen-1.png` … `screen-5.png
 
 | # | Mockup screen | `state.screen` | Shows |
 |---|---|---|---|
-| 1 | Snap | `capture` | `#topbar` overlay, `#capture` (dark, full screen) |
-| 2 | Where you are + where to | `identify` | `#result` (you're-at card / picker), `#search` |
+| 1 | Snap | `capture` | `#topbar` overlay, `#capture` (full screen) |
+| 2 | Home: where from + where to | `identify` | `#result` (header, you're-at card / picker), `#start` (From row), `#search` |
 | 3 | Live guide, 3D | `guide` + `view:'3d'` | `#viewport` full screen, `#guide-top`, bottom overlay: `#arrow` card + `#result` look-for card |
 | 4 | Live guide, map | `guide` + `view:'map'` | same as 3, map instead of 3D |
 | 5 | Arrival confirmed | `arrived` | `#result` (arrival screen) |
 
 ## Screen model
 
-- `state.screen` is new: `'capture' | 'identify' | 'guide' | 'arrived'`, default `'capture'`.
+- `state.screen` is new: `'capture' | 'identify' | 'guide' | 'arrived'`, default `'identify'` (D19).
 - **Only flow.js / capture.js / search.js (B) set it.** `state.js` mirrors it to `<body data-screen>`.
 - Transitions (B):
+  - identify → capture: the header's camera button, or "Take a photo" in the From picker.
+  - identify → guide: the header's map button browses the map with no destination.
   - capture → identify: after a locate reply, or when the user taps Search.
   - capture → guide: the user taps Map, which browses the map with no destination.
   - identify → guide: a destination is picked.
-  - guide → identify: × "End guidance" clears `destination`.
+  - guide → identify: × "End guidance" clears `destination`; × also closes map browsing.
   - guide → arrived: the photo is confirmed, or the user taps "I'm here".
-  - arrived → capture: "Go somewhere else" clears `destination`.
-  - identify → capture: the back button.
+  - arrived → identify: "Go somewhere else" clears `destination`.
 - `guide` with `destination === null` is plain map browsing. The arrow card is then hidden, and the pill reads "Campus map".
 - ui.css (B) shows and hides containers with `body[data-screen=…]` selectors. Modules never toggle another agent's container.
 - C: when `screen` becomes `'guide'` and `view === 'map'`, call `map.invalidateSize()` (this extends D6).
@@ -46,9 +47,9 @@ Use these as CSS custom properties. B defines them on `:root` in ui.css. C and D
 | `--accent-strong` | `#2B44C9` | text and icons on soft accent |
 | `--accent-soft` | `#EEF1FF` | "Yes", "I'm here", icon tiles |
 | `--success` | `#138A52` | "Signboard read · 94% sure", arrival tick |
-| `--gps` | `#3DDC97` | GPS dot on the dark screen |
-| `--dark` | `#0B0F17` (camera screen `#121826`) | screen 1 background |
-| `--glass` | `rgba(15,23,42,.72)` + border `rgba(255,255,255,.14)` | pills and buttons on the dark screen |
+| `--gps` | `#1FA971` | GPS dot on the camera screen |
+| `--camera` | `#E4E8EF` | behind the camera picture, until it shows |
+| `--glass` | `rgba(255,255,255,.94)` + border `rgba(15,23,42,.1)` | pills, buttons and cards over the camera picture |
 | `--glass-light` | `rgba(255,255,255,.86)` + border `rgba(15,23,42,.08)` | top bar on the 3D view |
 | `--shadow-card` | `0 12px 32px rgba(15,23,42,.14)` | guide card |
 | `--shadow-soft` | `0 1px 2px rgba(15,23,42,.06)` | you're-at card |
@@ -64,18 +65,19 @@ Touch targets: at least 44 px. Focus: a 3 px `--accent` outline with 2 px offset
 ## Per screen
 
 **1 · Snap (`capture`): B**
-- Full-screen dark background. A white viewfinder shows only its 4 corners: 300 px square, 3 px stroke, 38 px arms.
+- Light, like every other screen; only the live picture itself fills the background. The viewfinder shows only its 4 corners (`--ink`, white over the live picture): 300 px square, 3 px stroke, 38 px arms.
 - Top row (`#topbar`, top 56 px):
   - Glass pill with a green dot and "GPS ±6 m". B fills `#pills`.
   - Glass pill "Facing NE", which is `#compass-btn`. It reads "Enable compass" until permission.
   - Right: a 44 px round glass search button, which goes to identify.
 - Bottom (40 px):
-  - Glass card: "Where are you?" in Space Grotesk 18/600, then "Point at a building or its signboard and tap the shutter." in 14 px `#C9D0DC`.
-  - Row: a "Search" glass pill (92×44), the shutter, and a "Map" glass pill (92×44). The shutter is 80 px with a 4 px white ring around a 62 px white disc, and is the label for the file input.
+  - Glass card: "Where are you?" in Space Grotesk 18/600, then "Point at a building or its signboard and tap the shutter." in 14 px `--body`.
+  - Row: a "Search" glass pill (92×44), the shutter, and a "Map" glass pill (92×44). The shutter is 80 px with a 4 px white ring around a 62 px `--accent` disc, and is the label for the file input.
 - The `h1.brand` is visually hidden (sr-only) on every screen.
 
 **2 · Where you are + where to (`identify`): B**
-- Header: a 44 px white round back button (to capture) and a centred "UG Legon" in 13/500 `--muted`.
+- Header: a 44 px white round map button, a centred "UG Legon" in 13/500 `--muted`, and a 44 px white round camera button.
+- From row (`#start`, src/start.js): white, 20 px radius. "From", then "Your location" with the GPS accuracy, or the place picked. Without a usable fix it reads "Where are you?" with a Choose button, which opens "I'm at…": an input and six landmarks.
 - You're-at card:
   - White, 24 px radius, `--shadow-soft`.
   - A 72 px thumbnail of the user's photo (16 px radius).
@@ -84,7 +86,7 @@ Touch targets: at least 44 px. Focus: a 3 px `--accent` outline with 2 px offset
   - Divider, then "Was this correct?" with Yes (soft accent pill) and No (white pill).
 - "Where to?" in Space Grotesk 22/700.
 - Search input: 52 px tall, 16 px radius, 2 px `--accent` border, search icon.
-- Category chips: Lecture halls, Halls, Banks, Food. The selected chip is `--ink` with white text; the rest are white with a border.
+- Category chips: Lecture halls, Halls, Departments, Banks, Food. The selected chip is `--ink` with white text; the rest are white with a border.
 - Results list:
   - White, 20 px radius. Each row has a 40 px icon tile (`--accent-soft` with a blue building icon), the name in 15/600, then "Lecture hall · 380 m · 5 min walk" (distance along the walking route, the same as the guide card's; walk time is metres ÷ 80 per minute, rounded up; a straight line only when there is no route), and a chevron.
 - "NOT BALME LIBRARY? PICK ONE" (12/600 uppercase, `--muted`, 0.06em tracking) with candidate chips (white, 12 px radius). This replaces the old top-3 picker, which is shown inline here.

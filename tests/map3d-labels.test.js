@@ -169,8 +169,8 @@ test('anchorBox: centred labels, the pin sits above its anchor, rotation widens 
 
 // ---------- icons ----------
 
-test('ICONS covers the nine categories with a colour and a white single-path SVG', () => {
-  const cats = ['bank', 'eatery', 'library', 'health', 'hall', 'transport', 'religious', 'sports', 'admin'];
+test('ICONS covers the ten categories with a colour and a white single-path SVG', () => {
+  const cats = ['bank', 'eatery', 'library', 'health', 'hall', 'transport', 'religious', 'sports', 'academic', 'admin'];
   assert.deepEqual(Object.keys(ICONS).sort(), [...cats].sort());
   for (const k of cats) {
     const { bg, svg } = ICONS[k];

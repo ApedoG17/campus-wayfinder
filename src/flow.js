@@ -2,9 +2,10 @@
 // Owner: agent B. Self-initialises on import (D1). Listens for the
 // 'wayfinder:photo' event from capture.js.
 //
-//   capture --locate reply--> identify --destination--> guide --confirm / I'm here--> arrived
-//   identify --back--> capture        guide --x--> identify (or capture when browsing)
-//   arrived --Go somewhere else--> capture
+//   identify (home) --destination--> guide --confirm / I'm here--> arrived
+//   identify --camera button--> capture --locate reply--> identify
+//   identify --map button--> guide (browsing)        guide --x--> identify
+//   arrived --Go somewhere else--> identify
 //
 // Renders into #result (identify card, guide look-for card / arrival banner,
 // arrival screen), #guidebar (x + "To X" pill), and the "Not X? Pick one"
@@ -31,7 +32,7 @@ const ARRIVE_MIN_M = 15;
 const ARRIVE_ACCURACY_CAP_M = 50;
 
 const CATEGORY_LABEL = {
-  hall: 'hall of residence', lecture: 'lecture hall', library: 'library', admin: 'administration',
+  hall: 'hall of residence', lecture: 'lecture hall', academic: 'school or department', library: 'library', admin: 'administration',
   eatery: 'food', bank: 'bank', health: 'health', transport: 'transport', gate: 'gate',
   religious: 'place of worship', sports: 'sports', shop: 'shop', other: 'place',
 };
@@ -56,7 +57,7 @@ function btn(label, onClick, cls = 'pill-btn', extra = {}) {
 }
 
 const ICON = {
-  back: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  map: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 5L4 7v12l5-2 6 2 5-2V5l-5 2-6-2zM9 5v12M15 7v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   close: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   check: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   pin: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0113 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
@@ -298,12 +299,18 @@ function renderIdentify() {
     el('button', {
       type: 'button',
       class: 'round-btn',
-      'aria-label': 'Back to camera',
-      html: ICON.back,
-      onclick: () => set({ screen: 'capture' }),
+      'aria-label': 'Browse the campus map',
+      html: ICON.map,
+      onclick: () => set({ screen: 'guide' }),
     }),
     el('p', { class: 'id-place', text: 'UG Legon' }),
-    el('span', { class: 'round-spacer', 'aria-hidden': 'true' }),
+    el('button', {
+      type: 'button',
+      class: 'round-btn',
+      'aria-label': 'Find where you are with the camera',
+      html: ICON.camera,
+      onclick: openCamera,
+    }),
   );
   const parts = [header];
   if (info && info.mode === 'card') parts.push(youAreAtCard());
@@ -451,7 +458,7 @@ function renderGuidebar() {
     html: ICON.close,
     onclick: () => {
       if (get().destination) set({ destination: null, screen: 'identify' });
-      else set({ screen: 'capture' });
+      else set({ screen: 'identify' });
     },
   });
   const pill = el('p', { class: 'to-pill' });
@@ -680,7 +687,6 @@ async function openArrivalCamera(dest) {
     'div',
     { class: 'cam-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Photo of ${dest.name}` },
     video,
-    el('div', { class: 'cap-shade', 'aria-hidden': 'true' }),
     el('div', { class: 'co-top' }, el('p', { class: 'glass-pill co-title', text: `Snap ${shortName(dest)} to confirm` })),
     el(
       'div',
@@ -764,10 +770,13 @@ function markArrived(dest, how, shot = null, signboard = '') {
     el('h2', { class: 'arr-title', role: 'alert', text: `You've arrived at ${shortName(dest)}` }),
     el('p', { class: 'arr-sub', text: parts.join(' · ') }),
     el('div', { class: 'arr-feedback' }, feedbackRow(dest.id)),
-    el('div', { class: 'arr-bottom' }, btn('Go somewhere else', () => set({ destination: null, screen: 'capture' }), 'primary-btn')),
+    el('div', { class: 'arr-bottom' }, btn('Go somewhere else', () => set({ destination: null, screen: 'identify' }), 'primary-btn')),
   );
   arrivedEl.hidden = false;
-  set({ current: dest, candidates: [], screen: 'arrived' });
+  // Without GPS they are now here, so the next route starts here.
+  const u = get().user;
+  const user = u.picked ? { ...u, lat: dest.lat, lng: dest.lng, picked: { id: dest.id, name: dest.name } } : u;
+  set({ user, current: dest, candidates: [], screen: 'arrived' });
 }
 
 // ---------------------------------------------------------------- init

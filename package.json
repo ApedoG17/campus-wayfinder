@@ -2,12 +2,13 @@
   "name": "campus-wayfinder",
   "version": "0.1.0",
   "private": true,
-  "description": "Camera-first campus navigation for freshers at UG Legon",
+  "description": "Campus navigation for UG Legon",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.js",
     "test": "node --test",
     "fetch-places": "node scripts/fetch_places.js",
+    "fix-places": "node scripts/fix_places.js",
     "fetch-paths": "node scripts/fetch_paths.js",
     "fetch-map3d": "node scripts/fetch_map3d.js"
   },
