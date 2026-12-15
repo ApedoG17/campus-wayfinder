@@ -116,13 +116,31 @@ Touch targets: at least 44 px. Focus: a 3 px `--accent` outline with 2 px offset
   - Destination: an ink pin with a white centre dot and an ink label pill ("JQB", white 12/700).
   - User: a 9 px `--accent` dot with a 3 px white stroke and a 26 px halo at 14% opacity.
   - Zoom controls are hidden on the guide screen; pinch zoom only.
-- **D 3D** (mockup 3):
-  - Background `#E9EDF3`, ground `#F7F8FA` with edge `#DCE1E8`, roads `#E3E7EE`.
-  - Block faces: top `#FFFFFF`, sides `#E1E5EC` and `#CFD5DF`, edges `#D5DAE3`.
-  - Destination block: top `#6F86FF`, sides `#3B5BFD` and `#2B44C9`.
-  - Labels are white pills (12 px radius, 11.5/600 ink text). The destination label is an ink pill with white text.
-  - Route: dashed `--accent` from user to destination.
-  - User: an `--accent` dot with a white ring, a 16% halo, and a 28% heading cone when the heading is known.
+- **D 3D** (mockup 3): a Google-Maps-style map view, built by `src/scene3d.js` and `src/map3d/*` from `data/map3d.json` (D17).
+  - Look (exact values):
+
+    | Element | Value |
+    |---|---|
+    | Background / land | `#ECEEF1` / `#E9EBEE` |
+    | Grass / park / pitch / wood | `#CFE8C4` / `#C3E3B5` / `#B9DDB0` / `#B5D6A6` |
+    | Water | `#AAD3F7` |
+    | Car park / built-up land | `#E6E8EB` / `#ECEAE6` |
+    | Road fill / edge | `#FFFFFF` / `#CFD3D9` |
+    | Footpath fill / edge | `#FDFDFD` / `#DFE2E6` |
+    | Building top / wall / edge | `#F6F7F9` / `#D8DBE1` / `#C3C7CF` (edges at 55% opacity) |
+    | Destination top / wall | `#8FA5FF` / `#5D78F5` |
+    | Route / casing | `#3B5BFD` / `#FFFFFF` |
+
+  - Light: a hemisphere light (`#FFFFFF` / `#C9CED6`, 1.7) and a warm sun (`#FFFAF2`, 2.2) with soft shadows.
+  - Widths: roads 12 m (`major`, trunk 16 m), 7 m, 4.5 m, and footpaths 2.2 m. Route 4.6 m with a 7 m white casing, doubled beyond 700 m of camera distance.
+  - Route: solid `--accent` with a white casing, following `state.route`. The walked part is hidden. The last bit is dashed when it is over 40 m, and a fallback (no path) route is a dashed straight line.
+  - User: an `--accent` dot with a white ring, a halo, and a heading cone when the heading is known. The ring and dot keep their size on screen at any zoom; the halo and cone are capped at 16 m and 30 m.
+  - Destination: its building(s) in the destination colours, with an ink pin label ("JQB", white 12/700).
+  - Labels (Inter): street names 10.5/500 `#70757A`, building names 11/500 `#5F6368`, key places 12/600 `#202124`, plus small category icons. They are decluttered by priority (destination, place icons, building names, street names), and never sit under the top bar or the cards.
+  - Gestures: one-finger drag pans, pinch zooms, two-finger twist rotates, two-finger vertical drag tilts. On desktop: drag pans, right-drag or Ctrl/Cmd-drag rotates and tilts, the wheel zooms. Camera limits: distance 120-1600 m, pitch 25-70 degrees.
+  - Follow and free: the camera starts in follow (heading-up, you in the lower part of the visible band, pitch 33 degrees). Any gesture switches to free, and the camera stays where it is while your position and the route keep updating. A round white 44 px Re-centre button (target icon, `aria-label="Re-centre on you"`) then shows at bottom right, 12 px above the card stack. Tapping it eases back to follow over about 0.6 s. A new destination or Simulate walk also returns to follow. With no position fix the view starts free at an overview and Re-centre stays hidden.
+  - Attribution "(c) OpenStreetMap contributors" is always visible in the bottom-left corner. If `map3d.json` is missing, the 3D shows the named places as blocks on plain ground, with "Detailed 3D map unavailable" added to it.
+  - Quality: it renders only while the 3D view is visible and something changes. If frames average over 40 ms for 2 s it steps down: shadows off, then pixel ratio 1, then building edges hidden, and never back up.
 
 **5 · Arrival confirmed (`arrived`): B**
 - Banner: white, 16 px radius, bordered, with a pin icon and "Within 12 m. Snap the building to confirm." Once confirmed it reads "Matched by photo".
