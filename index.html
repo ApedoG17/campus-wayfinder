@@ -10,15 +10,20 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Wayfinder">
 
+  <!-- Nothing in <head> may hold up the first paint, so the splash shows at once (D22):
+       other sites' styles load as "print", then switch on; ui.css and Leaflet's script
+       come later in <body>. The modules every other one imports are fetched early. -->
+  <link rel="preload" href="/src/ui.css" as="style">
+  <link rel="modulepreload" href="/src/state.js">
+  <link rel="modulepreload" href="/src/geo.js">
+  <link rel="modulepreload" href="/src/heading.js">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        media="print" onload="this.media='all'">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="/src/ui.css">
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""
+        media="print" onload="this.media='all'">
 
   <script type="importmap">
   {
@@ -28,9 +33,26 @@
     }
   }
   </script>
+  <style>
+    /* The splash, inline so it needs nothing else. The note is for a slow connection. */
+    html { background: #F4F6F9; }
+    #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; background: #F4F6F9; color: #0F172A; font: 600 20px/1.3 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; transition: opacity .2s; }
+    #splash svg { width: 88px; height: 88px; margin-bottom: 16px; }
+    #splash p { margin: 0; }
+    #splash .splash-slow { margin-top: 8px; font-size: 14px; font-weight: 400; color: #5B6474; opacity: 0; animation: splash-slow .3s 8s forwards; }
+    @keyframes splash-slow { to { opacity: 1; } }
+    #splash.splash-done { opacity: 0; pointer-events: none; }
+  </style>
 </head>
 <!-- data-screen mirrors state.screen: capture | identify | guide | arrived (contract/ui-spec.md) -->
 <body data-screen="identify">
+  <div id="splash" role="status" aria-label="Loading Campus Wayfinder">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#3B5BFD"/><path d="M16 6l7 18-7-4-7 4z" fill="#fff"/></svg>
+    <p>Campus Wayfinder</p>
+    <p class="splash-slow">Still loading. Check your connection if this doesn’t change.</p>
+  </div>
+  <link rel="stylesheet" href="/src/ui.css">
+
   <!-- Overlay on the capture screen (mockup 1): GPS pill + compass pill. -->
   <header id="topbar">
     <h1 class="brand">Campus Wayfinder</h1>
@@ -80,6 +102,15 @@
   <script type="module" src="/src/flow.js"></script>
   <script type="module" src="/src/start.js"></script>
   <script type="module" src="/src/install.js"></script>
+  <!-- The first screen is ready here, so the splash goes (D22). -->
+  <script type="module">
+    const splash = document.getElementById('splash');
+    splash.classList.add('splash-done');
+    setTimeout(() => splash.remove(), 250);
+  </script>
+  <!-- Leaflet stays after the modules above: the first screen must not wait for it. -->
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="/src/map.js"></script>
   <!-- route.js owns state.route (decisions.md D16); load it before its consumers. -->
   <script type="module" src="/src/route.js"></script>
