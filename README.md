@@ -32,6 +32,7 @@ The `api/*.js` files are serverless functions. `vercel.json` bundles `data/**` w
 - The format is defined in `contract/places.schema.json`.
 - Reference photos for recognition go in `data/photos/<place-id>.jpg`. Set `photo` in places.json to match.
 - `data/paths.json` is the walking-path graph (footways, steps and the roads people walk on), also from OpenStreetMap. Rebuild it with `npm run fetch-paths`; it applies `data/path-overrides.geojson` on the way. Routes and the path compass need it; if it is missing the app falls back to a straight line and says "Straight line · no path found".
+- `data/map3d.json` is the 3D map data (every building, land areas and named roads, in local metres), also from OpenStreetMap. Rebuild it with `npm run fetch-map3d` (it splits the campus into tiles and retries Overpass). The format is `contract/map3d.schema.json`. If it is missing the 3D view still works, with only the named places as blocks, and says "Detailed 3D map unavailable".
 - Main Gate is the OSM building "Legon Main Entrance".
 - Coordinates still to check on a map: the positions of the four big halls (averaged from their blocks), and the choices for main bank and main bus stop.
 
@@ -55,11 +56,13 @@ The two ends of an added line snap to existing paths within 3 m, and it joins an
 | `src/map.js`, `guide.js`, `simulate.js` | Leaflet map, guide card, simulated walk |
 | `src/route-core.js`, `route.js` | Walking routes: path search and turn legs (no DOM), and the module that keeps `state.route` up to date |
 | `src/dial.js`, `heading.js` | The path-compass dial, and the compass/course heading logic |
-| `src/scene3d.js` | three.js 3D block view |
+| `src/scene3d.js` | Map-style 3D view: loads three.js, owns the camera (follow and free modes), the render loop and the Re-centre button |
+| `src/map3d/*` | The 3D parts: `world.js` (ground, areas, roads, buildings), `overlay.js` (route, you, destination), `labels.js` and `icons.js` (decluttered labels), `gestures.js`, `camera.js`, `quality.js` (adaptive quality) |
 | `api/locate.js`, `confirm.js`, `feedback.js` | Claude vision endpoints, feedback log |
 | `contract/` | API, data schema, UI spec, decisions, mockup renders |
 | `scripts/dev.js`, `fetch_places.js` | Local server, OSM import of places |
 | `scripts/fetch_paths.js`, `paths-lib.js` | OSM import of walking paths, and its pure helpers |
+| `scripts/fetch_map3d.js`, `map3d-lib.js` | OSM import of the 3D map data, and its pure helpers |
 | `data/path-overrides.geojson` | Hand-drawn path fixes |
 | `tests/` | `node --test` suites for routing, heading, dial and geo maths |
 
