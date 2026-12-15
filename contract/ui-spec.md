@@ -6,7 +6,7 @@ Reference renders (390 × 844): `contract/mockup/screen-1.png` … `screen-5.png
 | # | Mockup screen | `state.screen` | Shows |
 |---|---|---|---|
 | 1 | Snap | `capture` | `#topbar` overlay, `#capture` (full screen) |
-| 2 | Home: where from + where to | `identify` | `#result` (header, you're-at card / picker), `#start` (From row), `#search` |
+| 2 | Home: where from + where to | `identify` | `#viewport` (map strip), `#install`, `#result` (photo card, or you're-at card / picker), `#start` (From row), `#search` |
 | 3 | Live guide, 3D | `guide` + `view:'3d'` | `#viewport` full screen, `#guide-top`, bottom overlay: `#arrow` card + `#result` look-for card |
 | 4 | Live guide, map | `guide` + `view:'map'` | same as 3, map instead of 3D |
 | 5 | Arrival confirmed | `arrived` | `#result` (arrival screen) |
@@ -16,8 +16,8 @@ Reference renders (390 × 844): `contract/mockup/screen-1.png` … `screen-5.png
 - `state.screen` is new: `'capture' | 'identify' | 'guide' | 'arrived'`, default `'identify'` (D19).
 - **Only flow.js / capture.js / search.js (B) set it.** `state.js` mirrors it to `<body data-screen>`.
 - Transitions (B):
-  - identify → capture: the header's camera button, or "Take a photo" in the From picker.
-  - identify → guide: the header's map button browses the map with no destination.
+  - identify → capture: "Take a photo" or "Choose a picture" on the photo card, or "Take a photo" in the From picker.
+  - identify → guide: the map at the top browses the map with no destination.
   - capture → identify: after a locate reply, or when the user taps Search.
   - capture → guide: the user taps Map, which browses the map with no destination.
   - identify → guide: a destination is picked.
@@ -76,6 +76,8 @@ Touch targets: at least 44 px. Focus: a 3 px `--accent` outline with 2 px offset
 - The `h1.brand` is visually hidden (sr-only) on every screen.
 
 **2 · Where you are + where to (`identify`): B**
+
+Updated by D23; where an item below differs, this paragraph wins. A 204 px strip of map (fixed) with a round map button, then a white sheet, 20 px top corners, 16 px padding, in this order: install card; photo card (`--ink`, 20 px radius, drawing in a viewfinder, "Take a photo" in `--accent` and "Choose a picture"); trip card (From row and "Where to?" field, one 1 px outline, dotted line between dot and pin); one scrolling row of chips; "Main places near you" with minutes and metres on the right. First open only: `#setup`, full screen, over it.
 - Header: a 44 px white round map button, a centred "UG Legon" in 13/500 `--muted`, and a 44 px white round camera button.
 - Install card (`#install`, src/install.js), until the app is installed: `--accent-soft`, 20 px radius, the 44 px app icon, "Install Wayfinder", how to do it on this phone, and an `--accent` Install button where the browser allows one.
 - From row (`#start`, src/start.js): white, 20 px radius. "From", then "Your location" with the GPS accuracy, or the place picked. Without a usable fix it reads "Where are you?" with a Choose button, which opens "I'm at…": an input and six landmarks.

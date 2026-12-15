@@ -2,11 +2,14 @@
 // Owner: agent C. Uses the global `L` (Leaflet 1.9.4 classic script in index.html).
 // Self-initialises on import (contract/decisions.md D1).
 
-import { get, set, subscribe } from './state.js';
-import { usableFix } from './geo.js';
+import { get, set, subscribe, loadPlaces } from './state.js';
+import { usableFix, distance } from './geo.js';
 
 const UG_LEGON = [5.6506, -0.1869];
 const START_ZOOM = 16;
+const AT_PICKED_M = 40; // a chosen start this close to the GPS fix is simply where they are
+// Named on the home screen's map, where there is no pin yet. Few, so they don't collide.
+const HOME_LABELS = { 'balme-library': 'Balme Library', jqb: 'JQB', 'great-hall': 'Great Hall', 'night-market': 'Night Market', 'central-cafeteria': 'Cafeteria', 'main-gate': 'Main Gate' };
 
 // simulate.js announces when it owns state.user, so live GPS does not yank the dot back.
 // Window event (not an import) so a broken simulate.js cannot break the map (D1).
@@ -67,6 +70,10 @@ const CSS = `
 #map .leaflet-tooltip.cw-cand-tip{padding:3px 9px;border:0;border-radius:999px;background:#FFFFFF;color:var(--ink,#0F172A);
   font:600 11.5px/1.3 Inter,system-ui,sans-serif;box-shadow:0 2px 6px rgba(15,23,42,.18)}
 #map .leaflet-tooltip.cw-cand-tip::before{display:none}
+#map .leaflet-tooltip.cw-home-tip{padding:3px 8px;border:0;border-radius:8px;background:#FFFFFF;color:var(--ink,#0F172A);
+  font:500 12px/1.3 Inter,system-ui,sans-serif;box-shadow:0 1px 4px rgba(15,23,42,.18)}
+#map .leaflet-tooltip.cw-home-tip::before{display:none}
+#map .cw-home-dot{fill:var(--ink,#0F172A);fill-opacity:1;stroke:#FFFFFF;stroke-width:2px}
 #map .leaflet-top.leaflet-right .leaflet-control-attribution{margin-top:104px;border-radius:8px 0 0 8px;
   background:rgba(255,255,255,.8);font-size:10px}
 `;
@@ -167,6 +174,23 @@ function init() {
     follow = true;
   }
 
+  // Home screen: the student, or the middle of campus, in the strip of map that shows.
+  const homeLabels = L.layerGroup();
+  loadPlaces()
+    .then((places) => {
+      for (const p of places) {
+        if (!HOME_LABELS[p.id]) continue;
+        L.circleMarker([p.lat, p.lng], { className: 'cw-home-dot', radius: 5, interactive: false })
+          .bindTooltip(HOME_LABELS[p.id], { permanent: true, direction: 'top', offset: [0, -6], className: 'cw-home-tip' })
+          .addTo(homeLabels);
+      }
+    })
+    .catch(() => {}); // search.js reports it
+
+  function showHome(s) {
+    map.setView(usableFix(s.user) ? [s.user.lat, s.user.lng] : UG_LEGON, START_ZOOM, { animate: false });
+  }
+
   function drawUser(s) {
     const u = s.user;
     if (!hasPos(u)) {
@@ -180,7 +204,10 @@ function init() {
     show(userHalo, true);
     show(userDot, true);
 
-    if (firstFix) {
+    if (s.screen === 'identify') {
+      // Not for every GPS jitter: only once the dot nears the edge of the strip.
+      if (usableFix(u) && !map.getBounds().pad(-0.25).contains(ll)) showHome(s);
+    } else if (firstFix) {
       firstFix = false;
       if (hasPos(s.destination)) fitGuide(s);
       else map.setView(ll, Math.max(map.getZoom(), START_ZOOM));
@@ -292,7 +319,9 @@ function init() {
     const { latitude, longitude, accuracy } = pos.coords;
     const fix = { lat: latitude, lng: longitude, accuracy };
     // A start the student picked gives way only to a fix that can place them on campus.
-    if (get().user.picked && !usableFix(fix)) return;
+    // One chosen over a working GPS stays, unless they are standing at it anyway.
+    const u = get().user;
+    if (u.picked && (!usableFix(fix) || (u.picked.keep && distance(u, fix) > AT_PICKED_M))) return;
     set({ user: { ...get().user, ...fix, picked: null } });
   }
 
@@ -305,7 +334,7 @@ function init() {
   }
 
   function startWatch() {
-    if (watchId !== null || simActive || geoDenied || document.hidden) return;
+    if (get().holdGps || watchId !== null || simActive || geoDenied || document.hidden) return;
     if (!('geolocation' in navigator)) return;
     watchId = navigator.geolocation.watchPosition(onFix, onGeoError, {
       enableHighAccuracy: true,
@@ -333,6 +362,11 @@ function init() {
   // --- state wiring -------------------------------------------------------
   function onState(s, patch) {
     const all = !patch;
+    // Home shows a strip of map and the guide all of it: measure before fitting anything.
+    if (patch && 'screen' in patch && s.screen === 'guide' && s.view === 'map') {
+      map.stop();
+      map.invalidateSize({ animate: false });
+    }
     if (all || 'destination' in patch) drawDestination(s);
     if (all || 'user' in patch) drawUser(s);
     // Heading-only user updates (~7 Hz) do not move the line.
@@ -343,6 +377,19 @@ function init() {
       if (r && r.destId !== fittedRouteKey) fitGuide(s);
     }
     if (all || 'candidates' in patch) drawCandidates(s);
+
+    if (patch && 'holdGps' in patch) startWatch();
+
+    const home = s.screen === 'identify';
+    if (all || 'screen' in patch) {
+      show(homeLabels, home);
+      if (home) {
+        requestAnimationFrame(() => {
+          map.invalidateSize({ animate: false });
+          if (get().screen === 'identify') showHome(get());
+        });
+      }
+    }
 
     // Leaflet mis-sizes while hidden: resize when the map becomes visible (D6, ui-spec).
     // ui.css / D reveal it in their own subscribers, so wait a frame.

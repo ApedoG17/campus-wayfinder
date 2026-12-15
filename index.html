@@ -8,6 +8,19 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233B5BFD'/%3E%3Cpath d='M16 6l7 18-7-4-7 4z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <!-- What an installed iPhone app shows before the page loads, one per screen size -->
+  <link rel="apple-touch-startup-image" href="/icons/launch/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/launch/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <meta name="apple-mobile-web-app-title" content="Wayfinder">
 
   <!-- Nothing in <head> may hold up the first paint, so the splash shows at once (D22):
@@ -38,6 +51,11 @@
     html { background: #F4F6F9; }
     #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; background: #F4F6F9; color: #0F172A; font: 600 20px/1.3 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; transition: opacity .2s; }
     #splash svg { width: 88px; height: 88px; margin-bottom: 16px; }
+    #splash .splash-route { width: 132px; height: 24px; margin: 16px 0 0; }
+    .splash-route circle, .splash-pin { opacity: 0; animation: splash-dot .2s forwards; }
+    .splash-route circle:nth-child(1) { animation-delay: .2s; } .splash-route circle:nth-child(2) { animation-delay: .35s; } .splash-route circle:nth-child(3) { animation-delay: .5s; } .splash-route circle:nth-child(4) { animation-delay: .65s; } .splash-route circle:nth-child(5) { animation-delay: .8s; } .splash-route circle:nth-child(6) { animation-delay: .95s; }
+    .splash-pin { animation-delay: 1.15s; }
+    @keyframes splash-dot { to { opacity: 1; } }
     #splash p { margin: 0; }
     #splash .splash-slow { margin-top: 8px; font-size: 14px; font-weight: 400; color: #5B6474; opacity: 0; animation: splash-slow .3s 8s forwards; }
     @keyframes splash-slow { to { opacity: 1; } }
@@ -49,9 +67,14 @@
   <div id="splash" role="status" aria-label="Loading Campus Wayfinder">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#3B5BFD"/><path d="M16 6l7 18-7-4-7 4z" fill="#fff"/></svg>
     <p>Campus Wayfinder</p>
+    <svg class="splash-route" viewBox="0 0 132 24" aria-hidden="true"><ellipse cx="8" cy="12" rx="6" ry="6" fill="#3B5BFD"/><g fill="#9AA3B2"><circle cx="28" cy="12" r="2.5"/><circle cx="43" cy="12" r="2.5"/><circle cx="58" cy="12" r="2.5"/><circle cx="73" cy="12" r="2.5"/><circle cx="88" cy="12" r="2.5"/><circle cx="103" cy="12" r="2.5"/></g><path class="splash-pin" d="M122 1c-4.2 0-7.5 3.3-7.5 7.4C114.5 14 122 22 122 22s7.5-8 7.5-13.6C129.5 4.3 126.2 1 122 1z" fill="#0F172A"/></svg>
     <p class="splash-slow">Still loading. Check your connection if this doesn’t change.</p>
   </div>
+  <script>window.cwSplashAt = performance.now();</script>
   <link rel="stylesheet" href="/src/ui.css">
+
+  <!-- First open: asks for compass, location and camera (src/setup.js, D23) -->
+  <section id="setup" role="dialog" aria-modal="true" aria-labelledby="setup-title" hidden></section>
 
   <!-- Overlay on the capture screen (mockup 1): GPS pill + compass pill. -->
   <header id="topbar">
@@ -102,11 +125,14 @@
   <script type="module" src="/src/flow.js"></script>
   <script type="module" src="/src/start.js"></script>
   <script type="module" src="/src/install.js"></script>
-  <!-- The first screen is ready here, so the splash goes (D22). -->
+  <script type="module" src="/src/setup.js"></script>
+  <!-- The first screen is ready here. The splash goes once its route has drawn (D22). -->
   <script type="module">
     const splash = document.getElementById('splash');
-    splash.classList.add('splash-done');
-    setTimeout(() => splash.remove(), 250);
+    setTimeout(() => {
+      splash.classList.add('splash-done');
+      setTimeout(() => splash.remove(), 250);
+    }, Math.max(0, window.cwSplashAt + 2000 - performance.now()));
   </script>
   <!-- Leaflet stays after the modules above: the first screen must not wait for it. -->
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"

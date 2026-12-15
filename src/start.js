@@ -1,8 +1,8 @@
 // "From" row on the search screen (#start): where distances and the route start.
 // Self-initialises on import (contract/decisions.md D1). With a usable GPS fix it just
-// says so. Without one the student picks the place they are at, which becomes
-// state.user (user.picked = { id, name }) and state.current, until a good GPS fix
-// arrives (map.js) or they pick another (D19).
+// says so. The student can pick another place, which becomes state.user (user.picked =
+// { id, name, keep }) and state.current. Picked without GPS, it lasts until a good fix
+// arrives (map.js, D19); picked over a working GPS, until "Use my location" (D23).
 
 import { get, set, subscribe, loadPlaces } from './state.js';
 import { usableFix } from './geo.js';
@@ -10,25 +10,26 @@ import { searchPlaces } from './search.js';
 
 const SHOWN = 6;
 
-// What the row says for a position: { title, sub, action } (action null = no button).
+// What the row says for a position: { title, sub, action }.
 export function startText(user) {
   if (user && user.picked) return { title: user.picked.name, sub: 'The starting point you chose', action: 'Change' };
   if (usableFix(user)) {
     const acc = Number.isFinite(user.accuracy) ? ` (within ${Math.max(1, Math.round(user.accuracy))} m)` : '';
-    return { title: 'Your location', sub: `From GPS${acc}`, action: null };
+    return { title: 'Your location', sub: `From GPS${acc}`, action: 'Change' };
   }
   const hasFix = user && Number.isFinite(user.lat);
   return {
     title: 'Where are you?',
-    sub: hasFix ? 'GPS can’t place you on campus, so pick a spot' : 'No location yet. Pick the place you’re at',
+    sub: hasFix ? 'GPS can’t place you on campus, so pick a spot' : 'Pick a place to start from',
     action: 'Choose',
   };
 }
 
 // The state patch for "I'm at <place>". Heading is kept: the compass still works.
 export function pickedAt(user, place) {
+  const keep = user.picked ? !!user.picked.keep : usableFix(user);
   return {
-    user: { ...user, lat: place.lat, lng: place.lng, accuracy: null, picked: { id: place.id, name: place.name } },
+    user: { ...user, lat: place.lat, lng: place.lng, accuracy: null, picked: { id: place.id, name: place.name, keep } },
     current: place,
     candidates: [],
   };
@@ -55,13 +56,15 @@ function init() {
   const title = make('p', 'from-title');
   const sub = make('p', 'from-sub');
   const text = make('div', 'from-text');
-  text.append(make('p', 'from-eyebrow', 'From'), title, sub);
-  const toggle = make('button', 'pill-btn from-btn');
+  text.append(make('p', 'visually-hidden', 'From'), title, sub);
+  const toggle = make('button', 'link-btn');
   toggle.type = 'button';
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'start-panel');
   const row = make('div', 'from-row');
-  row.append(text, toggle);
+  const dot = make('span', 'from-dot');
+  dot.setAttribute('aria-hidden', 'true');
+  row.append(dot, text, toggle);
 
   const panel = make('div', 'from-panel');
   panel.id = 'start-panel';
@@ -79,16 +82,23 @@ function init() {
     show(false);
     set({ screen: 'capture' });
   });
-  panel.append(label, input, list, note, snap);
+  const gps = make('button', 'pill-btn pill-wide', 'Use my location');
+  gps.type = 'button';
+  gps.addEventListener('click', () => {
+    // The next GPS reading (a second or two) fills the position in.
+    set({ user: { ...get().user, lat: null, lng: null, accuracy: null, picked: null }, current: null });
+    show(false);
+    toggle.focus();
+  });
+  panel.append(gps, label, input, list, note, snap);
   root.replaceChildren(row, panel);
 
   function renderRow() {
     const t = startText(get().user);
     title.textContent = t.title;
     sub.textContent = t.sub;
-    toggle.hidden = !t.action;
-    toggle.textContent = open ? 'Close' : t.action || '';
-    if (!t.action && open) show(false);
+    toggle.textContent = open ? 'Close' : t.action;
+    gps.hidden = !get().user?.picked?.keep;
   }
 
   function renderList() {

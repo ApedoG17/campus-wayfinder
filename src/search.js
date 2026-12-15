@@ -225,6 +225,10 @@ async function loadWalker() {
   if (get().screen === 'identify') renderResults();
 }
 
+// The list before anything is typed: the places described by hand (nearest first once the
+// walking distances are known).
+export const mainPlaces = (places) => places.filter((p) => p.description);
+
 // Where distances are measured from: a fix good enough to use or a picked start
 // (geo.js usableFix), else the identified place.
 function originNow() {
@@ -250,11 +254,29 @@ function el(tag, attrs = {}, ...children) {
 const ICON = {
   search:
     '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  building:
-    '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M5 20V9.5L12 5l7 4.5V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  pin: '<svg viewBox="0 0 30 38" width="18" height="23" aria-hidden="true" focusable="false"><path d="M15 0C6.7 0 0 6.6 0 14.8 0 25.6 15 38 15 38s15-12.4 15-23.2C30 6.6 23.3 0 15 0z" fill="currentColor"/><circle cx="15" cy="14.5" r="5.2" fill="#fff"/></svg>',
   chevron:
     '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+
+// One line icon per kind of place.
+const PLACE_ICON = {
+  library: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"/>',
+  lecture: '<path d="M3 10l9-4 9 4-9 4zM7 12v4c3 2 7 2 10 0v-4"/>',
+  admin: '<path d="M4 20h16M6 20v-9M10 20v-9M14 20v-9M18 20v-9M4 11l8-6 8 6z"/>',
+  eatery: '<path d="M7 4v16M4.5 4v4a2.5 2.5 0 005 0V4M17 20v-7c-3 0-3-9 0-9z"/>',
+  bank: '<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.2"/>',
+  health: '<path d="M4 6h16v13H4zM12 9.5v6M9 12.5h6"/>',
+  transport: '<path d="M5 5h14v12H5zM5 12h14M8 17v2M16 17v2"/>',
+  gate: '<path d="M5 20V5M19 20V5M5 8h14M5 14h14M12 8v6"/>',
+  hall: '<path d="M3 18V7M3 14h18v4M21 14a4 4 0 00-4-4h-7v4"/>',
+  sports: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>',
+  shop: '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/>',
+  other: '<path d="M5 20V9.5L12 5l7 4.5V20zM10 20v-5h4v5"/>',
+};
+PLACE_ICON.academic = PLACE_ICON.lecture;
+const placeIcon = (cat) =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${PLACE_ICON[cat] || PLACE_ICON.other}</svg>`;
 
 // ---------------------------------------------------------------- UI
 
@@ -262,6 +284,7 @@ const root = typeof document !== 'undefined' ? document.getElementById('search')
 let places = [];
 let input;
 let listEl;
+let headEl;
 let statusEl;
 let chipEls = [];
 let category = null;
@@ -286,16 +309,13 @@ function renderStatus(message, kind = 'info', retry) {
 function renderResults() {
   const q = input.value;
   listEl.replaceChildren();
-  if (!norm(q) && !category) {
-    listEl.hidden = true;
-    if (places.length) renderStatus('');
-    return;
-  }
+  headEl.hidden = true;
   if (!places.length) return; // still loading or failed; status says so
+  const main = !norm(q) && !category;
   const origin = originNow();
-  const all = searchPlaces(places, q, { category, origin });
+  const all = main ? mainPlaces(places) : searchPlaces(places, q, { category, origin });
   // While the paths load, rows show no distance rather than one about to change.
-  const shown = all.slice(0, MAX_RESULTS);
+  const shown = main ? all : all.slice(0, MAX_RESULTS);
   const rows =
     origin && walker
       ? withWalk(shown, origin, walker.metresTo(origin), { byDistance: !norm(q) })
@@ -307,11 +327,12 @@ function renderResults() {
     renderStatus(`No place matches ${what}. Try another name, a nickname like “JQB”, or a type like “halls” or “banks”.`, 'info');
     return;
   }
-  renderStatus(all.length > MAX_RESULTS ? `Showing the ${MAX_RESULTS} best of ${all.length}. Type more to narrow it down.` : '');
+  headEl.hidden = !main;
+  headEl.textContent = rows[0].metres === null ? 'Main places' : 'Main places near you';
+  renderStatus(shown.length < all.length ? `Showing the ${MAX_RESULTS} best of ${all.length}. Type more to narrow it down.` : '');
   const hints = nearHints(results, places);
-  rows.forEach(({ place: p, metres }, i) => {
-    const parts = [hints.get(p.id) || CATEGORY_LABEL[category || p.category] || 'Place'];
-    if (metres !== null) parts.push(fmtDistance(metres), `${walkMinutes(metres)} min walk`);
+  rows.forEach(({ place: p, metres }) => {
+    const sub = hints.get(p.id) || CATEGORY_LABEL[category || p.category] || 'Place';
     listEl.append(
       el(
         'li',
@@ -319,14 +340,22 @@ function renderResults() {
         el(
           'button',
           { type: 'button', class: 'place-row', onclick: () => choose(p) },
-          el('span', { class: `icon-tile${i === 0 ? ' icon-tile-accent' : ''}`, html: ICON.building }),
+          el('span', { class: 'icon-tile', html: placeIcon(p.category) }),
           el(
             'span',
             { class: 'place-row-text' },
             el('span', { class: 'place-row-name', text: p.name }),
-            el('span', { class: 'place-row-sub', text: parts.join(' · ') }),
+            el('span', { class: 'place-row-sub', text: sub }),
           ),
-          el('span', { class: 'place-row-chev', html: ICON.chevron }),
+          metres === null
+            ? el('span', { class: 'place-row-chev', html: ICON.chevron })
+            : el(
+                'span',
+                { class: 'place-row-walk' },
+                el('span', { class: 'place-row-min', text: `${walkMinutes(metres)} min` }),
+                el('span', { class: 'visually-hidden', text: ' walk, ' }),
+                el('span', { class: 'place-row-sub', text: fmtDistance(metres) }),
+              ),
         ),
       ),
     );
@@ -377,7 +406,7 @@ function init() {
     id: inputId,
     type: 'search',
     class: 'search-input',
-    placeholder: 'Search a building, e.g. JQB',
+    placeholder: 'Where to?',
     autocomplete: 'off',
     autocapitalize: 'off',
     spellcheck: 'false',
@@ -394,7 +423,9 @@ function init() {
       renderResults();
     }
   });
-  const field = el('div', { class: 'search-field' }, el('span', { class: 'search-icon', html: ICON.search }), input);
+  // Make room for the results above the phone's keyboard.
+  input.addEventListener('focus', () => setTimeout(() => (document.getElementById('start') || root).scrollIntoView({ block: 'start', behavior: 'smooth' }), 50));
+  const field = el('div', { class: 'search-field' }, el('span', { class: 'search-pin', html: ICON.pin }), input, el('span', { class: 'search-icon', html: ICON.search }));
 
   const chipRow = el('div', { class: 'chip-row', role: 'group', 'aria-label': 'Filter by type' });
   chipEls = CHIPS.map(({ label, cat }) => {
@@ -414,12 +445,14 @@ function init() {
   });
 
   listEl = el('ul', { id: 'search-results', class: 'place-list', hidden: true, 'aria-label': 'Matching places' });
+  headEl = el('h2', { class: 'list-head', hidden: true });
   statusEl = el('div', { class: 'status', role: 'status', hidden: true });
   root.replaceChildren(
-    el('label', { for: inputId, class: 'h-where', text: 'Where to?' }),
+    el('label', { for: inputId, class: 'visually-hidden', text: 'Where to? Search for a building, e.g. JQB' }),
     field,
     chipRow,
     statusEl,
+    headEl,
     listEl,
   );
   // Distances depend on where the user is; refresh when that becomes known.
