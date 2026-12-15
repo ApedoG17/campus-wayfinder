@@ -62,6 +62,7 @@ The two ends of an added line snap to existing paths within 3 m, and it joins an
 | Path | What |
 |---|---|
 | `index.html`, `src/state.js`, `src/geo.js` | Page skeleton, shared state, geo maths |
+| `manifest.webmanifest`, `icons/`, `src/install.js` | What makes it installable, and the card that offers it |
 | `src/search.js`, `start.js`, `capture.js`, `flow.js`, `ui.css` | Search, the "I'm at…" picker, camera, screen flow, styles |
 | `data/place-fixes.json`, `scripts/place-fixes.js`, `fix_places.js` | Hand corrections to places, and the script that applies them |
 | `src/map.js`, `guide.js`, `simulate.js` | Leaflet map, guide card, simulated walk |
