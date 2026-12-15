@@ -64,7 +64,7 @@ The two ends of an added line snap to existing paths within 3 m, and it joins an
 | `scripts/fetch_paths.js`, `paths-lib.js` | OSM import of walking paths, and its pure helpers |
 | `scripts/fetch_map3d.js`, `map3d-lib.js` | OSM import of the 3D map data, and its pure helpers |
 | `data/path-overrides.geojson` | Hand-drawn path fixes |
-| `tests/` | `node --test` suites for routing, heading, dial and geo maths |
+| `tests/` | `node --test` suites for routing, heading, dial and geo maths, and the 3D view (`map3d-*`: data import, camera, gestures, labels, overlay, quality, world) |
 
 ## Credits
 

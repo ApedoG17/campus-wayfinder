@@ -65,7 +65,11 @@ const roadColors = (cls) =>
   cls === 'path' ? { casing: STYLE.pathEdge, fill: STYLE.path } : { casing: STYLE.roadEdge, fill: STYLE.road };
 
 const GROUND_SIZE = 8000;
-const CHUNK = 200;
+// Work-unit sizes: one unit (a chunk, or one merge) stays well under a
+// frame budget on a phone, so the first 3D open never stalls for long.
+export const BUILDING_CHUNK = 50;
+export const ROAD_CHUNK = 50;
+export const AREA_CHUNK = 50;
 const EDGE_THRESHOLD_DEG = 30;
 const DISC_SEGMENTS = 12;
 
@@ -215,9 +219,11 @@ export function createWorld(THREE, BufferGeometryUtils, data) {
     addFlat(g, STYLE.land, { role: 'ground' });
   }
 
-  function buildAreas() {
-    const byCls = new Map();
-    for (const [cls, ring, holes] of areas) {
+  const areaGeoms = new Map(); // cls -> [geometry]
+  function buildAreaChunk(from) {
+    const to = Math.min(areas.length, from + AREA_CHUNK);
+    for (let i = from; i < to; i++) {
+      const [cls, ring, holes] = areas[i];
       if (!(cls in AREA_COLOR)) continue;
       const outline = toPoints(ring);
       if (outline.length < 3) continue;
@@ -225,11 +231,14 @@ export function createWorld(THREE, BufferGeometryUtils, data) {
       const g = new THREE.ShapeGeometry(shapeFrom(outline, hs)).rotateX(-Math.PI / 2);
       g.deleteAttribute('uv');
       g.translate(0, Y.area(cls), 0);
-      if (!byCls.has(cls)) byCls.set(cls, []);
-      byCls.get(cls).push(g);
+      if (!areaGeoms.has(cls)) areaGeoms.set(cls, []);
+      areaGeoms.get(cls).push(g);
     }
+  }
+
+  function finishAreas() {
     for (const cls of AREA_ORDER) {
-      const g = merge(byCls.get(cls) || []);
+      const g = merge(areaGeoms.get(cls) || []);
       if (g) addFlat(g, AREA_COLOR[cls], { role: 'area', cls });
     }
   }
@@ -288,7 +297,7 @@ export function createWorld(THREE, BufferGeometryUtils, data) {
   const layers = new Map(); // road cls -> { casing: [], fill: [] }
 
   function buildRoadChunk(from) {
-    const to = Math.min(roads.length, from + CHUNK);
+    const to = Math.min(roads.length, from + ROAD_CHUNK);
     for (let i = from; i < to; i++) {
       const [cls, , line] = roads[i];
       if (!(cls in ROAD_WIDTH)) continue;
@@ -303,14 +312,13 @@ export function createWorld(THREE, BufferGeometryUtils, data) {
     }
   }
 
-  function finishRoads() {
-    for (const cls of ROAD_ORDER) {
-      const L = layers.get(cls);
-      if (!L) continue;
-      const col = roadColors(cls);
-      addFlat(merge(L.casing), col.casing, { role: 'road', cls, part: 'casing' });
-      addFlat(merge(L.fill), col.fill, { role: 'road', cls, part: 'fill' });
-    }
+  // One merge per unit, in ROAD_ORDER (addFlat's renderOrder follows the
+  // call order): each class's casing, then its fill.
+  function finishRoadPart(cls, part) {
+    const L = layers.get(cls);
+    if (!L) return;
+    const col = roadColors(cls);
+    addFlat(merge(L[part]), col[part], { role: 'road', cls, part });
   }
 
   const top = new THREE.Color(STYLE.bldTop);
@@ -319,7 +327,7 @@ export function createWorld(THREE, BufferGeometryUtils, data) {
   const eGeoms = [];
 
   function buildChunk(from) {
-    const to = Math.min(buildings.length, from + CHUNK);
+    const to = Math.min(buildings.length, from + BUILDING_CHUNK);
     for (let i = from; i < to; i++) {
       const b = buildings[i];
       const g = new THREE.ExtrudeGeometry(shapeFrom(b.outline, b.holes), { depth: b.h, bevelEnabled: false });
@@ -338,15 +346,23 @@ export function createWorld(THREE, BufferGeometryUtils, data) {
     }
   }
 
+  // Two units: the building merge, then the edge merge.
   function finishBuildings() {
     const g = merge(bGeoms.splice(0));
-    const e = merge(eGeoms.splice(0));
-    if (!g) return;
+    if (!g) {
+      eGeoms.splice(0).forEach((x) => x.dispose());
+      return;
+    }
     buildingMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
     buildingMesh.userData = { role: 'buildings' };
     buildingMesh.castShadow = shadows;
     buildingMesh.receiveShadow = shadows;
     group.add(buildingMesh);
+  }
+
+  function finishEdges() {
+    const e = merge(eGeoms.splice(0));
+    if (!e) return;
     edgesMesh = new THREE.LineSegments(
       e,
       new THREE.LineBasicMaterial({ color: STYLE.bldEdge, transparent: true, opacity: STYLE.bldEdgeOpacity }),
@@ -356,13 +372,15 @@ export function createWorld(THREE, BufferGeometryUtils, data) {
     group.add(edgesMesh);
   }
 
-  // Work queue: ground, areas, roads in chunks then their merge, buildings in
-  // chunks then their merge.
-  const queue = [buildGround, buildAreas];
-  for (let i = 0; i < roads.length; i += CHUNK) queue.push(() => buildRoadChunk(i));
-  queue.push(finishRoads);
-  for (let i = 0; i < buildings.length; i += CHUNK) queue.push(() => buildChunk(i));
-  queue.push(finishBuildings);
+  // Work queue: ground; areas, roads and buildings each in chunks, then their
+  // merges (roads one class layer per unit, buildings then edges).
+  const queue = [buildGround];
+  for (let i = 0; i < areas.length; i += AREA_CHUNK) queue.push(() => buildAreaChunk(i));
+  queue.push(finishAreas);
+  for (let i = 0; i < roads.length; i += ROAD_CHUNK) queue.push(() => buildRoadChunk(i));
+  for (const cls of ROAD_ORDER) for (const part of ['casing', 'fill']) queue.push(() => finishRoadPart(cls, part));
+  for (let i = 0; i < buildings.length; i += BUILDING_CHUNK) queue.push(() => buildChunk(i));
+  queue.push(finishBuildings, finishEdges);
 
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 

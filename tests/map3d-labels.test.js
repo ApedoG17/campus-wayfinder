@@ -288,3 +288,32 @@ test('label layer: works without document.fonts', () => {
   layer.update(camera, [cand('A', 0, 0)], {}, { now: 0 });
   assert.equal(layer.element.children.length, 1);
 });
+
+test('label layer: an empty-text keep-out box has no element and is never measured', () => {
+  let reads = 0;
+  const { container } = stubDom(() => { reads++; return { w: 40, h: 14 }; });
+  const layer = createLabelLayer(container);
+  const you = { id: 'you', kind: 'you', priority: -1, text: '', x: 0, y: 0, z: 0, w: 30, h: 30 };
+  const A = cand('A', 0.02, 0); // overlaps the box
+  const B = cand('B', 0.6, 0);
+  layer.update(camera, [you, A, B], {}, { now: 0 });
+  assert.deepEqual(layer.element.children.map((e) => e.textContent), ['A', 'B']);
+  const visible = () => layer.element.children.filter((e) => e.style.visibility === 'visible').map((e) => e.textContent);
+  assert.deepEqual(visible(), ['B']); // the box still keeps A off your dot
+  const after = reads;
+  layer.update(camera, [you, A, B], {}, { now: 1000, force: true });
+  assert.equal(reads, after);
+});
+
+test('label layer: only shown labels carry will-change', () => {
+  const { container } = stubDom(() => ({ w: 40, h: 14 }));
+  const layer = createLabelLayer(container);
+  const A = cand('A', 0, 0);
+  const B = cand('B', 0.02, 0); // hidden behind A
+  layer.update(camera, [A, B], {}, { now: 0 });
+  const [a, b] = layer.element.children;
+  assert.equal(a.style.willChange, 'transform');
+  assert.ok(!b.style.willChange);
+  layer.update(camera, [B], {}, { now: 10 });
+  assert.equal(b.style.willChange, 'transform');
+});

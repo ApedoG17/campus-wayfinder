@@ -6,6 +6,9 @@
 // World axes: x = metres east, z = metres south (north is -z), y = up.
 // Rebuilds happen only on change: route identity, destId, width band, or a
 // new `rest` from setProgressRest (the caller throttles that to 1 s).
+// Without a real route (none yet, a fallback, or one for another place) the
+// line is, as on the Map, a dashed straight line from you to the destination,
+// moved by setStraight (the caller throttles that too).
 
 const RAD = Math.PI / 180;
 
@@ -306,16 +309,18 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
   }
 
   // --- route ---
-  const cur = { route: null, destId: undefined, style: null, rest: null, band: 1 };
+  const cur = { route: null, destId: undefined, style: null, rest: null, band: 1, straight: null };
+  const isSolid = () => cur.style === 'solid';
 
   function rebuildRoute() {
     clear(routeGroup);
-    if (!cur.style) return;
-    const src = cur.rest || cur.route.points;
+    let src;
+    if (isSolid()) src = cur.rest || cur.route.points;
+    else if (cur.straight) src = cur.straight;
+    else return;
     const pts = src.map((p) => project(p.lat, p.lng));
     if (pts.length < 2) return;
-    const { solid, dashed } =
-      cur.style === 'fallback' ? { solid: [], dashed: pts } : splitLastBit(pts, cur.route.lastBitM);
+    const { solid, dashed } = isSolid() ? splitLastBit(pts, cur.route.lastBitM) : { solid: [], dashed: pts };
     const k = cur.band;
     const casing = flatBuilder();
     const fill = flatBuilder();
@@ -347,14 +352,26 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     const next = Array.isArray(rest) ? rest : null;
     if (next === cur.rest) return;
     cur.rest = next;
-    if (cur.style) rebuildRoute();
+    if (isSolid()) rebuildRoute();
+  }
+
+  // The straight line's ends ({lat, lng} each); either missing -> none.
+  // Drawn only while there is no real route for the destination.
+  function setStraight(from, to) {
+    const ok = (p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+    const next = ok(from) && ok(to) ? [{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }] : null;
+    const prev = cur.straight;
+    const same2 = (a, b) => a.lat === b.lat && a.lng === b.lng;
+    if (next === prev || (next && prev && same2(next[0], prev[0]) && same2(next[1], prev[1]))) return;
+    cur.straight = next;
+    if (!isSolid()) rebuildRoute();
   }
 
   function setBand(band) {
     const b = band === 2 ? 2 : 1;
     if (b === cur.band) return;
     cur.band = b;
-    if (cur.style) rebuildRoute();
+    if (isSolid() || cur.straight) rebuildRoute();
   }
 
   // --- destination ---
@@ -399,5 +416,5 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     }
   }
 
-  return { group, setRoute, setProgressRest, setUser, setDestination, setBand, setMarkerScale };
+  return { group, setRoute, setProgressRest, setStraight, setUser, setDestination, setBand, setMarkerScale };
 }

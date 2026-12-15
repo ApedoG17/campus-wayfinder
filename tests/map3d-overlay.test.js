@@ -266,11 +266,22 @@ test('createOverlay: same route identity does not rebuild; setProgressRest does'
   assert.ok(fill.geometry.boundingBox.max.z < -100);
 });
 
-test('createOverlay: fallback route is drawn as dashes (several separate pieces, gaps undrawn)', () => {
+const A = { lat: 5.6506, lng: -0.1869 };
+const C = { lat: 5.6516, lng: -0.1859 };
+const fillBox = (o) => {
+  const fill = meshesIn(o, 'route').find((m) => m.material.color.getHex() === STYLE.route);
+  if (!fill) return null;
+  fill.geometry.computeBoundingBox();
+  return fill.geometry.boundingBox;
+};
+
+test('createOverlay: fallback route is drawn as a dashed straight line you -> destination (several pieces, gaps undrawn)', () => {
   const ov = make();
   ov.setRoute(routeOf({ fallback: true }), 'd');
+  assert.equal(meshesIn(ov, 'route').length, 0); // no position yet: nothing, as on the Map
+  ov.setStraight(A, C);
   const solid = make();
-  solid.setRoute(routeOf(), 'd');
+  solid.setRoute(routeOf({ points: [A, C] }), 'd');
   const area = (o) => {
     const fill = meshesIn(o, 'route').find((m) => m.material.color.getHex() === STYLE.route);
     const g = fill.geometry.index ? fill.geometry.toNonIndexed() : fill.geometry;
@@ -286,6 +297,43 @@ test('createOverlay: fallback route is drawn as dashes (several separate pieces,
   };
   const ratio = area(ov) / area(solid);
   assert.ok(ratio > 0.4 && ratio < 0.65, `dash area ratio ${ratio}`);
+  // it runs along the diagonal, not the route's corner at (lat 5.6516, lng -0.1869)
+  const corner = project(5.6516, -0.1869);
+  const b = fillBox(ov);
+  const pa = project(A.lat, A.lng), pc = project(C.lat, C.lng);
+  const mid = { x: (pa.x + pc.x) / 2, z: (pa.z + pc.z) / 2 };
+  assert.ok(Math.abs(b.min.x - corner.x) > 1 || Math.abs(b.min.z - corner.z) > 1);
+  assert.ok(b.min.x <= mid.x && b.max.x >= mid.x && b.min.z <= mid.z && b.max.z >= mid.z);
+});
+
+test('createOverlay: no route -> straight line follows you; cleared without an end; a real route wins', () => {
+  const ov = make();
+  ov.setRoute(null, 'd');
+  ov.setStraight(A, C);
+  const first = meshesIn(ov, 'route')[0];
+  assert.ok(first);
+  ov.setStraight({ ...A }, { ...C }); // same ends: no rebuild
+  assert.equal(meshesIn(ov, 'route')[0], first);
+  const B = { lat: 5.6496, lng: -0.1879 }; // you moved south-west
+  ov.setStraight(B, C);
+  const pb = project(B.lat, B.lng);
+  assert.ok(fillBox(ov).min.x < pb.x + 3 && fillBox(ov).max.z > pb.z - 3);
+  assert.notEqual(meshesIn(ov, 'route')[0], first);
+  ov.setStraight(null, C);
+  assert.equal(meshesIn(ov, 'route').length, 0);
+  ov.setStraight(A, C);
+  // a route for another place is no route: the straight line stays
+  ov.setRoute(routeOf(), 'other');
+  assert.ok(meshesIn(ov, 'route').length >= 2);
+  // a real route replaces it and later straight updates leave it alone
+  const r = routeOf();
+  ov.setRoute(r, 'd');
+  const routeMesh = meshesIn(ov, 'route')[0];
+  ov.setStraight(B, C);
+  assert.equal(meshesIn(ov, 'route')[0], routeMesh);
+  // back to no route: the latest straight line
+  ov.setRoute(null, 'd');
+  assert.ok(fillBox(ov).min.x < pb.x + 3);
 });
 
 test('createOverlay: setUser places the marker; heading null -> no cone', () => {

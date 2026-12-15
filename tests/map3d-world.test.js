@@ -9,6 +9,8 @@ import {
   Y,
   worldDataFromPlaces,
   createWorld,
+  BUILDING_CHUNK,
+  ROAD_CHUNK,
 } from '../src/map3d/world.js';
 
 const ORIGIN = { lat: 5.6506, lng: -0.1869 };
@@ -209,14 +211,16 @@ test('createWorld: roads are built over several steps when there are many', () =
   const roads = [];
   for (let i = 0; i < 450; i++) roads.push(['path', null, [i * 5, 0, i * 5, 40]]);
   const w = createWorld(THREE, BufferGeometryUtils, { origin: ORIGIN, buildings: [], roads });
+  const none = buildAll(createWorld(THREE, BufferGeometryUtils, { origin: ORIGIN, buildings: [], roads: [] }), 0);
   const falses = buildAll(w, 0);
-  // ground, areas, >= 3 road chunks, road merge
-  assert.ok(falses >= 5, `expected >= 5 unfinished steps, got ${falses}`);
+  // one unit per ROAD_CHUNK roads on top of the same fixed units
+  assert.equal(ROAD_CHUNK, 50);
+  assert.equal(falses - none, Math.ceil(450 / ROAD_CHUNK));
   const parts = w.group.children.filter((o) => o.userData.role === 'road').map((o) => o.userData.part);
   assert.deepEqual(parts, ['casing', 'fill']);
 });
 
-test('createWorld: step(0) builds in chunks of 200 buildings', () => {
+test('createWorld: step(0) builds in chunks of 50 buildings', () => {
   const buildings = [];
   for (let i = 0; i < 450; i++) {
     const x = (i % 30) * 30;
@@ -224,8 +228,10 @@ test('createWorld: step(0) builds in chunks of 200 buildings', () => {
     buildings.push([6, null, rect(x, z, x + 10, z + 10), []]);
   }
   const world = createWorld(THREE, BufferGeometryUtils, { ...FIXTURE, buildings });
+  const none = buildAll(createWorld(THREE, BufferGeometryUtils, { ...FIXTURE, buildings: [] }), 0);
   const falses = buildAll(world, 0);
-  assert.ok(falses >= 2, `expected >= 2 unfinished steps, got ${falses}`);
+  assert.equal(BUILDING_CHUNK, 50);
+  assert.equal(falses - none, Math.ceil(450 / BUILDING_CHUNK));
   assert.equal(world.buildings.length, 450);
   const bMesh = world.group.children.find((o) => o.userData.role === 'buildings');
   bMesh.geometry.computeBoundingBox();

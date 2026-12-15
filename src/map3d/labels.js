@@ -101,14 +101,52 @@ function estimate(kind, text, hasIcon) {
   return { w: n * 6, h: 14 };
 }
 
+// A uniform grid over the buildings' outline bounding boxes, cached per
+// buildings array: point-in-footprint lookups then test only the few
+// buildings in the point's cell, which keeps labelCandidates (places x
+// buildings) to a few ms.
+const GRID_M = 60;
+const gridCache = new WeakMap();
+function gridOf(buildings) {
+  const hit = gridCache.get(buildings);
+  if (hit && hit.n === buildings.length) return hit;
+  const cells = new Map();
+  buildings.forEach((b, i) => {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const p of toPoints(b.outline)) {
+      if (p.x < x0) x0 = p.x;
+      if (p.x > x1) x1 = p.x;
+      if (p.z < z0) z0 = p.z;
+      if (p.z > z1) z1 = p.z;
+    }
+    if (!(x1 >= x0 && z1 >= z0)) return;
+    for (let cx = Math.floor(x0 / GRID_M); cx <= Math.floor(x1 / GRID_M); cx++) {
+      for (let cz = Math.floor(z0 / GRID_M); cz <= Math.floor(z1 / GRID_M); cz++) {
+        const k = `${cx},${cz}`;
+        if (!cells.has(k)) cells.set(k, []);
+        cells.get(k).push(i);
+      }
+    }
+  });
+  const grid = { n: buildings.length, cells };
+  gridCache.set(buildings, grid);
+  return grid;
+}
+const NONE = [];
+const cellAt = (grid, x, z) => grid.cells.get(`${Math.floor(x / GRID_M)},${Math.floor(z / GRID_M)}`) || NONE;
+
 export function labelCandidates({ places = [], buildings = [], roads = [], project, destId = null }) {
   const out = [];
-  const labelled = []; // local points of places that get a label
+  const grid = gridOf(buildings);
+  const covered = new Set(); // buildings holding a labelled place
 
   // Height of the tallest building whose footprint holds a point (0 if none).
   const heightAt = (x, z) => {
     let h = 0;
-    for (const b of buildings) if (b.h > h && footprintContains(b, x, z)) h = b.h;
+    for (const i of cellAt(grid, x, z)) {
+      const b = buildings[i];
+      if (b.h > h && footprintContains(b, x, z)) h = b.h;
+    }
     return h;
   };
 
@@ -117,7 +155,7 @@ export function labelCandidates({ places = [], buildings = [], roads = [], proje
     const icon = Object.hasOwn(ICONS, p.category) ? p.category : undefined;
     if (!isDest && !icon && !p.description) continue;
     const { x, z } = project(p.lat, p.lng);
-    labelled.push({ x, z });
+    for (const i of cellAt(grid, x, z)) if (footprintContains(buildings[i], x, z)) covered.add(i);
     const kind = isDest ? 'dest' : 'poi';
     const text = shortName(p);
     const ground = heightAt(x, z);
@@ -138,7 +176,7 @@ export function labelCandidates({ places = [], buildings = [], roads = [], proje
   const named = [];
   buildings.forEach((b, i) => {
     if (!b.name) return;
-    if (labelled.some((p) => footprintContains(b, p.x, p.z))) return;
+    if (covered.has(i)) return;
     named.push({ b, i, area: footprintArea(b) });
   });
   named.sort((a, b) => b.area - a.area);
@@ -267,7 +305,7 @@ const HALO = '0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff';
 const CSS = `
 .m3d-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .m3d-lbl{position:absolute;left:0;top:0;pointer-events:none;visibility:hidden;white-space:nowrap;
-  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:${HALO};will-change:transform}
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:${HALO}}
 .m3d-road{font-size:10.5px;font-weight:500;line-height:1.2;color:#70757A;letter-spacing:.02em}
 .m3d-building{font-size:11px;font-weight:500;line-height:1.2;color:#5F6368;white-space:normal;
   max-width:${BUILDING_WRAP}px;width:max-content;text-align:center}
@@ -354,9 +392,11 @@ export function createLabelLayer(container) {
     return it;
   }
 
+  // Only shown labels get their own compositor layer (will-change).
   function hide(it) {
     if (!it.shown) return;
     it.el.style.visibility = 'hidden';
+    it.el.style.willChange = '';
     it.shown = false;
   }
 
@@ -397,8 +437,11 @@ export function createLabelLayer(container) {
 
     if (redo) {
       // Create new elements first, then measure them together (one layout).
+      // A candidate without text (the box kept clear over your dot) is only a
+      // keep-out box of its given size: it has no element.
       const fresh = [];
       for (const { c } of placed.values()) {
+        if (!c.text) continue;
         const it = item(c);
         if (!it.w) fresh.push(it);
       }
@@ -408,9 +451,9 @@ export function createLabelLayer(container) {
       }
       const boxes = [];
       for (const { c, sx, sy, angle } of placed.values()) {
-        const it = items.get(c.id);
-        const w = it.w || c.w;
-        const h = it.h || c.h;
+        const it = c.text ? items.get(c.id) : null;
+        const w = (it && it.w) || c.w;
+        const h = (it && it.h) || c.h;
         boxes.push({ id: c.id, priority: c.priority, ...anchorBox(c.kind, sx, sy, w, h, angle) });
       }
       accepted = declutter(boxes, { top, bottom, width, height });
@@ -430,6 +473,7 @@ export function createLabelLayer(container) {
       it.el.style.transform = `translate(${p.sx.toFixed(1)}px,${p.sy.toFixed(1)}px) ${shift}${turn}`;
       if (!it.shown) {
         it.el.style.visibility = 'visible';
+        it.el.style.willChange = 'transform';
         it.shown = true;
       }
     }

@@ -204,8 +204,10 @@ function init() {
       owning = true;
       headingBefore = s.user.heading ?? null;
       accuracyBefore = s.user.headingAccuracy ?? null;
-      announce(true);
     }
+    // Every walk start, not only the first: the 3D view re-centres on it, and
+    // map.js treats a repeat as a no-op (watchPosition is already paused).
+    announce(true);
     target = s.destination;
     line = routeLine(s.route, target);
     along = 0;

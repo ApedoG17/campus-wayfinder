@@ -10,8 +10,12 @@
 //   where something changed (dirty) or the camera is easing.
 // - Camera: follow (heading-up, camera.js followRig) or free (after any
 //   gesture). The Re-centre button eases back to follow in 0.6 s.
-// - Any error inside the 3D is logged once and stops the 3D; the Map view and
-//   guidance never depend on this module (D1). Reads state.route only (D16).
+// - A failed download (three.js, the modules, places.json, or map3d.json for
+//   any reason but a 404 or bad JSON) shows "3D view unavailable" and is
+//   retried on the next 3D open. Any error inside the running 3D is logged
+//   once, shows the same note and stops the 3D for the session. Either way the
+//   Map view, the toggle and guidance never depend on this module (D1).
+//   Reads state.route only (D16).
 
 import { get, set, subscribe, loadPlaces } from './state.js';
 
@@ -48,7 +52,8 @@ let lib = null; // { THREE, BGU, camera, world, overlay, labels, gestures, quali
 let libPromise = null;
 let dataPromise = null;
 let ctx = null; // everything built on the first 3D open
-let failed = false;
+let failed = false; // a runtime error: the 3D stays off for the session
+let attribEl = null; // attribution corner, also used before ctx exists
 let running = false;
 let rafId = 0;
 let dirty = true;
@@ -61,6 +66,40 @@ function fail(err) {
   if (!failed) console.error('[scene3d] 3D view stopped', err);
   failed = true;
   stopLoop();
+  try {
+    setUnavailable(true);
+  } catch {
+    // the note is best effort
+  }
+}
+
+// The attribution corner (created once, kept across retries).
+function ensureAttrib() {
+  if (!attribEl) {
+    attribEl = document.createElement('div');
+    attribEl.className = 's3d-attrib';
+    const osm = document.createElement('span');
+    osm.textContent = '© OpenStreetMap contributors';
+    attribEl.appendChild(osm);
+    els.scene.appendChild(attribEl);
+  }
+  return attribEl;
+}
+
+// One line in the attribution corner while the 3D can't start or has stopped.
+function setUnavailable(on) {
+  const a = ensureAttrib();
+  let note = a.querySelector('.s3d-unavail');
+  if (on && !note) {
+    note = document.createElement('span');
+    note.className = 's3d-unavail';
+    note.textContent = '3D view unavailable';
+    a.appendChild(note);
+  } else if (!on && note) {
+    note.remove();
+  }
+  // Keep it above the cards even before the 3D has measured anything.
+  if (on && !ctx) a.style.bottom = `${coveredBand().bottom + 6}px`;
 }
 
 function loadLib() {
@@ -87,21 +126,27 @@ function loadLib() {
   return libPromise;
 }
 
-// data/map3d.json, or null when missing or unreadable (fallback world).
+// data/map3d.json, or null when it is missing (404) or not valid map data
+// (fallback world, kept for the session). Any other failure (network, other
+// HTTP status) rejects and is retried on the next call.
 function loadMap3d() {
   if (!dataPromise) {
+    const absent = (err) => {
+      console.warn('[scene3d] detailed 3D map unavailable, using places.json outlines', err);
+      return null;
+    };
     dataPromise = fetch('/data/map3d.json')
       .then((r) => {
+        if (r.status === 404) return absent(new Error('map3d.json 404'));
         if (!r.ok) throw new Error(`map3d.json ${r.status}`);
-        return r.json();
-      })
-      .then((d) => {
-        if (!d || !Array.isArray(d.buildings)) throw new Error('map3d.json: no buildings');
-        return d;
+        return r.json().then(
+          (d) => (d && Array.isArray(d.buildings) ? d : absent(new Error('map3d.json: no buildings'))),
+          (err) => absent(err), // invalid JSON
+        );
       })
       .catch((err) => {
-        console.warn('[scene3d] detailed 3D map unavailable, using places.json outlines', err);
-        return null;
+        dataPromise = null; // transient: try again on the next 3D open
+        throw err;
       });
   }
   return dataPromise;
@@ -161,9 +206,18 @@ async function start3d() {
   if (starting || failed) return;
   starting = true;
   try {
-    await loadLib();
-    const [places, data] = await Promise.all([loadPlaces(), loadMap3d()]);
+    let places, data;
+    try {
+      await loadLib();
+      [places, data] = await Promise.all([loadPlaces(), loadMap3d()]);
+    } catch (err) {
+      // A download failed: say so and try again on the next 3D open.
+      console.warn('[scene3d] 3D view could not load; retrying on the next open', err);
+      setUnavailable(true);
+      return;
+    }
     if (!isActive()) return;
+    setUnavailable(false);
     if (!ctx) init3d(places, data);
     measure();
     dirty = true;
@@ -213,17 +267,12 @@ function init3d(places, data) {
   scene.add(overlay.group);
   const labels = lib.labels.createLabelLayer(els.scene);
 
-  const attrib = document.createElement('div');
-  attrib.className = 's3d-attrib';
-  const osm = document.createElement('span');
-  osm.textContent = '© OpenStreetMap contributors';
-  attrib.appendChild(osm);
+  const attrib = ensureAttrib();
   if (!data) {
     const note = document.createElement('span');
     note.textContent = 'Detailed 3D map unavailable';
     attrib.appendChild(note);
   }
-  els.scene.appendChild(attrib);
 
   const recentre = document.createElement('button');
   recentre.type = 'button';
@@ -261,6 +310,9 @@ function init3d(places, data) {
     routeDest: undefined,
     restAt: -Infinity,
     restTimer: 0,
+    straightAt: -Infinity, // straight line you -> destination (no real route)
+    straightTimer: 0,
+    candsPending: false, // label candidates wait for the world build
     // loop
     lastT: 0,
     renderedLast: false,
@@ -322,16 +374,10 @@ function onResize() {
 
 // Canvas size, plus the px covered by #guide-top (top) and the main#app card
 // stack (bottom), measured live (spec Decision 3).
-function measure() {
+function coveredBand() {
   const r = els.scene.getBoundingClientRect();
   const w = Math.round(r.width) || window.innerWidth;
   const h = Math.round(r.height) || window.innerHeight;
-  if (w !== ctx.size.w || h !== ctx.size.h) {
-    ctx.renderer.setSize(w, h, false);
-    ctx.camera.aspect = w / h;
-    ctx.camera.updateProjectionMatrix();
-    ctx.size = { w, h };
-  }
   const top0 = r.top || 0;
   let top = 0;
   let bottom = 0;
@@ -339,6 +385,17 @@ function measure() {
   if (gt && gt.height > 0) top = Math.max(0, Math.min(h, Math.round(gt.bottom - top0)));
   const app = els.app && els.app.getBoundingClientRect();
   if (app && app.width > 0) bottom = Math.max(0, Math.min(h - top, Math.round(top0 + h - app.top)));
+  return { w, h, top, bottom };
+}
+
+function measure() {
+  const { w, h, top, bottom } = coveredBand();
+  if (w !== ctx.size.w || h !== ctx.size.h) {
+    ctx.renderer.setSize(w, h, false);
+    ctx.camera.aspect = w / h;
+    ctx.camera.updateProjectionMatrix();
+    ctx.size = { w, h };
+  }
   ctx.band = { top, bottom };
   stats.band = ctx.band;
   ctx.recentre.style.bottom = `${bottom + RECENTRE_GAP}px`;
@@ -560,6 +617,7 @@ function syncUser(user) {
     // A first fix while the view is still the system's overview: follow.
     if (ok && ctx.auto) dispatch({ type: 'recentre' });
   }
+  syncStraight(ok !== had);
   markDirty();
 }
 
@@ -580,17 +638,30 @@ function syncDestination(place) {
   ctx.destId = id;
   ctx.dest = place && hasPos(place) ? ctx.project(place.lat, place.lng) : null;
   ctx.overlay.setDestination(place, ctx.world.buildings);
-  ctx.placeCands = lib.labels.labelCandidates({
-    places: ctx.places,
-    buildings: ctx.world.buildings,
-    roads: ctx.roads,
-    project: ctx.project,
-    destId: id,
-  });
-  rebuildCands();
+  refreshPlaceCands();
   if (!Number.isFinite(get().user && get().user.heading)) updateFollowHeading(get().user);
   markDirty();
   return true;
+}
+
+// The places' label candidates for the current destination. Kept out of the
+// first open's critical path: while the world is still being built there are
+// none yet, and the first frame after the build computes them.
+function refreshPlaceCands() {
+  if (!ctx.worldDone) {
+    ctx.candsPending = true;
+    ctx.placeCands = [];
+  } else {
+    ctx.candsPending = false;
+    ctx.placeCands = lib.labels.labelCandidates({
+      places: ctx.places,
+      buildings: ctx.world.buildings,
+      roads: ctx.roads,
+      project: ctx.project,
+      destId: ctx.destId,
+    });
+  }
+  rebuildCands();
 }
 
 // Label candidates = the places' labels plus, while there's a fix, an empty
@@ -608,6 +679,7 @@ function rebuildCands() {
 // Rebuild the route only when its points or destination change; the walked
 // part (progress.rest) is pushed at most once a second (spec §5).
 function syncRoute(route) {
+  syncStraight(true);
   const destId = ctx.destId;
   if (!route || route.points !== ctx.routePoints || destId !== ctx.routeDest) {
     ctx.overlay.setRoute(route || null, destId);
@@ -622,6 +694,25 @@ function syncRoute(route) {
   const wait = ctx.restAt + PROGRESS_MS - performance.now();
   if (wait <= 0) pushRest();
   else if (!ctx.restTimer) ctx.restTimer = setTimeout(() => guard(pushRest), wait);
+}
+
+// As on the Map: without a real route, a dashed straight line from you to the
+// destination (overlay.setStraight draws it only then). Moves with you at
+// most once a second; a gained or lost fix, a new destination or route
+// update it at once.
+function syncStraight(now) {
+  const wait = ctx.straightAt + PROGRESS_MS - performance.now();
+  if (now || wait <= 0) pushStraight();
+  else if (!ctx.straightTimer) ctx.straightTimer = setTimeout(() => guard(pushStraight), wait);
+}
+
+function pushStraight() {
+  clearTimeout(ctx.straightTimer);
+  ctx.straightTimer = 0;
+  ctx.straightAt = performance.now();
+  const s = get();
+  ctx.overlay.setStraight(hasPos(s.user) ? s.user : null, hasPos(s.destination) ? s.destination : null);
+  markDirty();
 }
 
 function pushRest() {
@@ -704,11 +795,19 @@ function tick(now) {
 
   let building = false;
   if (!ctx.worldDone) {
+    // Most build units only add to pending geometry; render only when a
+    // merge put a new mesh in the scene (or the build ended).
+    const meshes = ctx.world.group.children.length;
     ctx.worldDone = ctx.world.step(8);
     building = !ctx.worldDone;
     stats.building = building;
-    dirty = true;
+    if (ctx.worldDone || ctx.world.group.children.length !== meshes) dirty = true;
     if (ctx.worldDone) ctx.settle = true; // new building heights under the labels
+  } else if (ctx.candsPending) {
+    // the frame after the build: the label candidates (refreshPlaceCands)
+    refreshPlaceCands();
+    dirty = true;
+    ctx.settle = true;
   }
 
   const moving = updateRig(dt, now);
@@ -720,10 +819,13 @@ function tick(now) {
     ctx.renderer.render(ctx.scene, ctx.camera);
     ctx.labels.update(ctx.camera, ctx.cands, labelBand());
     stats.frameMs = performance.now() - t0;
+    // Clear dirty before a quality step: the step resizes or changes the
+    // canvas after this render (a resize clears it), and its markDirty()
+    // must survive so the next frame draws again.
+    dirty = false;
     // Frame times only count back-to-back rendered frames after the build.
     if (ctx.renderedLast && !building && !ctx.wasBuilding && gap) applyQuality(ctx.quality.push(gap, now));
     ctx.renderedLast = true;
-    dirty = false;
     renderCount++;
   } else {
     ctx.renderedLast = false;
@@ -814,7 +916,13 @@ function init() {
   });
 
   window.addEventListener(SIM_EVENT, (e) => {
-    if (e.detail && e.detail.active) guard(() => dispatch({ type: 'simulate' }));
+    if (!(e.detail && e.detail.active)) return;
+    guard(() => {
+      // A walk starts: follow now if there's a fix, else from its first fix
+      // (syncUser re-centres while auto), even after a pan.
+      ctx.auto = true;
+      dispatch({ type: 'simulate' });
+    });
   });
 
   lastView = get().view;
@@ -823,7 +931,7 @@ function init() {
   // Warm the downloads in idle time so the first switch to 3D is quick.
   const warm = () => {
     loadLib().catch(() => {});
-    loadMap3d();
+    loadMap3d().catch(() => {});
   };
   if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 5000 });
   else setTimeout(warm, 2000);
