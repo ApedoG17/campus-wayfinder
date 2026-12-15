@@ -3,25 +3,22 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { installOffer, detectPhone } from '../src/install.js';
 
-const DAY = 86_400_000;
-const base = { standalone: false, canPrompt: false, ios: false, inApp: false, saved: { used: true }, now: 100 * DAY };
+const base = { standalone: false, installed: false, canPrompt: false, ios: false, android: false, inApp: false };
 
-test('offered only after directions were used, and never in the installed app', () => {
-  assert.equal(installOffer({ ...base, canPrompt: true, saved: {} }), null);
+test('shown on the first visit, and until it is installed', () => {
   assert.equal(installOffer({ ...base, canPrompt: true }), 'prompt');
+  assert.equal(installOffer({ ...base, canPrompt: true, installed: true }), null);
   assert.equal(installOffer({ ...base, canPrompt: true, standalone: true }), null);
-  assert.equal(installOffer({ ...base, canPrompt: true, saved: { used: true, installed: true } }), null);
 });
 
-test('"Not now" holds for 30 days', () => {
-  const at = (days) => installOffer({ ...base, canPrompt: true, saved: { used: true, snoozedAt: base.now - days * DAY } });
-  assert.equal(at(29), null);
-  assert.equal(at(31), 'prompt');
-});
-
-test('iPhones get instructions, except inside other apps; browsers that cannot install get nothing', () => {
+test('phones whose browser has no install prompt get instructions', () => {
   assert.equal(installOffer({ ...base, ios: true }), 'ios');
-  assert.equal(installOffer({ ...base, ios: true, inApp: true }), null);
+  assert.equal(installOffer({ ...base, android: true }), 'android');
+  assert.equal(installOffer({ ...base, ios: true, inApp: true }), 'browser');
+  assert.equal(installOffer({ ...base, android: true, inApp: true }), 'browser');
+});
+
+test('a computer that cannot install it sees nothing', () => {
   assert.equal(installOffer(base), null);
 });
 
@@ -30,6 +27,7 @@ test('detectPhone knows iPhones, iPads posing as Macs, and in-app browsers', () 
   assert.equal(detectPhone({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 5 }).ios, true);
   assert.equal(detectPhone({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 0 }).ios, false);
   assert.equal(detectPhone({ userAgent: 'Mozilla/5.0 (iPhone) Instagram 300.0' }).inApp, true);
+  assert.equal(detectPhone({ userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A155F) Chrome/130 Mobile' }).android, true);
 });
 
 test('the manifest is linked, and every icon exists at the size it claims', () => {

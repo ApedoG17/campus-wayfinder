@@ -77,6 +77,7 @@ Touch targets: at least 44 px. Focus: a 3 px `--accent` outline with 2 px offset
 
 **2 · Where you are + where to (`identify`): B**
 - Header: a 44 px white round map button, a centred "UG Legon" in 13/500 `--muted`, and a 44 px white round camera button.
+- Install card (`#install`, src/install.js), until the app is installed: `--accent-soft`, 20 px radius, the 44 px app icon, "Install Wayfinder", how to do it on this phone, and an `--accent` Install button where the browser allows one.
 - From row (`#start`, src/start.js): white, 20 px radius. "From", then "Your location" with the GPS accuracy, or the place picked. Without a usable fix it reads "Where are you?" with a Choose button, which opens "I'm at…": an input and six landmarks.
 - You're-at card:
   - White, 24 px radius, `--shadow-soft`.

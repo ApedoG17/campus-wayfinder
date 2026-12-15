@@ -1,29 +1,39 @@
-// "Add to your home screen" card on the search screen (#install, decisions.md D21).
-// Self-initialises on import (D1). Shown only after the student has followed directions
-// once, never inside the installed app, and not again for 30 days after "Not now".
+// "Install Wayfinder" card at the top of the search screen (#install, decisions.md D21).
+// Self-initialises on import (D1). Always shown until the app is installed, wherever
+// installing is possible.
 
-import { get, subscribe } from './state.js';
-
-const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 const KEY = 'cw-install';
 
-// Which card to show: 'prompt' (the browser can install it for us), 'ios' (explain the
-// Share menu) or null. saved = { used, snoozedAt, installed }.
-export function installOffer({ standalone, canPrompt, ios, inApp, saved = {}, now }) {
-  if (standalone || saved.installed || !saved.used) return null;
-  if (saved.snoozedAt && now - saved.snoozedAt < SNOOZE_MS) return null;
+// Which card to show, or null:
+//   'prompt'  the browser can install it for us
+//   'browser' opened inside another app, which can't install: use a real browser
+//   'ios'     explain the Share menu
+//   'android' explain the browser menu
+// installed = this browser saw it installed, or the student said they added it.
+export function installOffer({ standalone, installed, canPrompt, ios, android, inApp }) {
+  if (standalone || installed) return null;
   if (canPrompt) return 'prompt';
-  return ios && !inApp ? 'ios' : null;
+  if (inApp && (ios || android)) return 'browser';
+  if (ios) return 'ios';
+  return android ? 'android' : null;
 }
 
 // iPads report themselves as Macs, but Macs have no touch screen. Browsers inside other
-// apps (Instagram, Facebook...) have no "Add to Home Screen".
+// apps (Instagram, Facebook...) can't install anything.
 export function detectPhone({ userAgent = '', platform = '', maxTouchPoints = 0 } = {}) {
   return {
     ios: /iPhone|iPad|iPod/.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1),
+    android: /Android/.test(userAgent),
     inApp: /FBAN|FBAV|Instagram|Snapchat|musical_ly|BytedanceWebview|Line\//i.test(userAgent),
   };
 }
+
+const HOW = {
+  prompt: 'Open it from your home screen, like any other app.',
+  browser: 'Open this page in Safari or Chrome to install it.',
+  ios: 'Tap your browser’s Share button, then “Add to Home Screen”.',
+  android: 'Open your browser’s menu, then tap “Install” or “Add to Home screen”.',
+};
 
 function init() {
   const root = document.getElementById('install');
@@ -31,20 +41,22 @@ function init() {
   const phone = detectPhone(navigator);
   let prompt = null; // the browser's saved install prompt (Android, desktop Chrome and Edge)
 
-  // Storage can be off (private windows): then the card just isn't remembered.
-  let saved = {};
+  // Storage can be off (private windows): then it just isn't remembered.
+  let installed = false;
   try {
-    saved = JSON.parse(localStorage.getItem(KEY)) || {};
+    installed = !!(JSON.parse(localStorage.getItem(KEY)) || {}).installed;
   } catch {
-    saved = {};
+    installed = false;
   }
-  function save(patch) {
-    saved = { ...saved, ...patch };
+  function markInstalled() {
+    installed = true;
+    prompt = null;
     try {
-      localStorage.setItem(KEY, JSON.stringify(saved));
+      localStorage.setItem(KEY, JSON.stringify({ installed: true }));
     } catch {
       /* not remembered */
     }
+    render();
   }
 
   const make = (tag, cls, text) => {
@@ -62,55 +74,38 @@ function init() {
 
   function render() {
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-    const offer = installOffer({ standalone, canPrompt: !!prompt, ...phone, saved, now: Date.now() });
+    const offer = installOffer({ standalone, installed, canPrompt: !!prompt, ...phone });
     root.hidden = !offer;
     root.replaceChildren();
     if (!offer) return;
     const icon = make('img', 'inst-icon');
-    Object.assign(icon, { src: '/icons/icon-192.png', alt: '', width: 48, height: 48 });
+    Object.assign(icon, { src: '/icons/icon-192.png', alt: '', width: 44, height: 44 });
     const text = make('div', 'inst-text');
-    text.append(
-      make('p', 'inst-title', 'Keep Wayfinder on your phone'),
-      make('p', 'inst-sub', offer === 'ios' ? 'Tap your browser’s Share button, then “Add to Home Screen”.' : 'Open it from your home screen, like any other app.'),
-    );
-    const actions = make('div', 'inst-actions');
-    actions.append(
-      button('pill-btn', 'Not now', () => {
-        save({ snoozedAt: Date.now() });
-        render();
-      }),
-    );
+    text.append(make('p', 'inst-title', 'Install Wayfinder'), make('p', 'inst-sub', HOW[offer]));
+    root.append(icon, text);
     if (offer === 'prompt') {
-      actions.append(
-        button('pill-btn pill-yes', 'Add', async () => {
+      root.append(
+        button('inst-btn', 'Install', async () => {
           const p = prompt;
-          prompt = null; // a prompt can be used only once
+          prompt = null; // a prompt can be used only once; the menu still works after it
           p.prompt();
-          const { outcome } = await p.userChoice;
-          if (outcome !== 'accepted') save({ snoozedAt: Date.now() });
+          await p.userChoice;
           render();
         }),
       );
+    } else if (offer !== 'browser') {
+      // A web page can't see that it was added this way, so let them say so.
+      root.append(button('pill-btn', 'I’ve added it', markInstalled));
     }
-    root.append(icon, text, actions);
   }
 
   window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault(); // we offer it at a better moment
+    e.preventDefault(); // our card offers it instead
     prompt = e;
+    installed = false; // the browser only asks when it isn't installed (or was removed)
     render();
   });
-  window.addEventListener('appinstalled', () => {
-    prompt = null;
-    save({ installed: true });
-    render();
-  });
-  subscribe((_s, patch) => {
-    if (!('screen' in patch)) return;
-    const s = get();
-    if (s.screen === 'guide' && s.destination && !saved.used) save({ used: true });
-    if (s.screen === 'identify') render();
-  });
+  window.addEventListener('appinstalled', markInstalled);
   render();
 }
 
