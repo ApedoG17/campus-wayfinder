@@ -1,6 +1,6 @@
 // Pure routing logic for walking routes. Must stay DOM-free (imported by Node tests and scripts/).
 import {
-  distance, bearing, relativeAngle, interpolate, toLocal, nearestOnSegment, distanceToPlace,
+  distance, bearing, relativeAngle, interpolate, toLocal, nearestOnSegment, distanceToPlace, pointInPolygon,
 } from './geo.js';
 
 // Cost multiplier per metre, by path class.
@@ -337,6 +337,35 @@ function nearestOnPlace(p, place) {
   return best.point;
 }
 
+// The place whose outline holds p (the smallest one when several do), or null.
+export function placeContaining(places, p) {
+  if (!Array.isArray(places) || !validPoint(p)) return null;
+  let best = null;
+  let bestArea = Infinity;
+  for (const place of places) {
+    const o = place.outline;
+    if (!o || o.length < 3 || !pointInPolygon(p, o)) continue;
+    let a = 0;
+    for (let i = 0, j = o.length - 1; i < o.length; j = i++) a += (o[j][1] - p.lng) * (o[i][0] - p.lat) - (o[i][1] - p.lng) * (o[j][0] - p.lat);
+    if (Math.abs(a) < bestArea) {
+      best = place;
+      bestArea = Math.abs(a);
+    }
+  }
+  return best;
+}
+
+// placeCandidates, remembered per graph and place object: search asks for the same
+// places again on every keystroke.
+const candidateCache = new WeakMap();
+function candidatesFor(graph, place) {
+  let byPlace = candidateCache.get(graph);
+  if (!byPlace) candidateCache.set(graph, (byPlace = new WeakMap()));
+  let cands = byPlace.get(place);
+  if (!cands) byPlace.set(place, (cands = placeCandidates(graph, place)));
+  return cands;
+}
+
 // Destination candidates (ruling R8b): graph snaps of every outline vertex and every
 // outline edge midpoint (the centroid if no outline), deduped, kept only within
 // ENTRANCE_SLACK_M of the nearest. Each carries lastM, its straight last bit to the outline.
@@ -400,21 +429,29 @@ export function straightRoute(from, place) {
 // falls back to straightRoute when there is no graph, no path, or the student is
 // more than SNAP_MAX_M from the graph. A far destination just gets a long last bit.
 // Returns null (the only non-Route result) when from or place is invalid.
-export function findRoute(graph, from, place) {
+// leaving: the place the student is inside, if any (placeContaining). Its sides are then
+// all possible ways out, as the destination's are ways in, and the shortest walk wins;
+// otherwise the route starts at the nearest path.
+export function findRoute(graph, from, place, { leaving = null } = {}) {
   if (!validPoint(from) || !validPoint(place)) return null;
   try {
     if (!graph || !graph.nodes || !graph.nodes.length) return straightRoute(from, place);
     // Off campus: skip snapping entirely.
     if (outsideGraphM(graph, from) > SNAP_MAX_M) return straightRoute(from, place);
-    const start = snapToGraph(graph, from);
-    if (!start || start.distM > SNAP_MAX_M) return straightRoute(from, place);
+    const nearest = snapToGraph(graph, from);
+    if (!nearest || nearest.distM > SNAP_MAX_M) return straightRoute(from, place);
+    const starts = [{ ...nearest, firstM: distance(from, nearest.point) }];
+    for (const c of leaving ? candidatesFor(graph, leaving) : []) {
+      const firstM = distance(from, c.point);
+      if (firstM <= SNAP_MAX_M) starts.push({ ...c, firstM });
+    }
     // Ruling R6: only the student's snap is limited; the destination never falls back by distance.
-    const cands = placeCandidates(graph, place);
+    const cands = candidatesFor(graph, place);
     if (!cands.length) return straightRoute(from, place);
 
-    const found = search(graph, start, cands, place);
+    const found = search(graph, starts, cands, place);
     if (!found) return straightRoute(from, place);
-    const { ids: nodeIds, end } = found;
+    const { ids: nodeIds, start, end } = found;
     const building = end.building;
     const raw = [
       { lat: from.lat, lng: from.lng },
@@ -438,22 +475,18 @@ export function findRoute(graph, from, place) {
   }
 }
 
-// A* from the start snap to a super-target T. The start edge and every candidate's
-// edge are split virtually; each candidate links to T with cost = its last bit (x1.0).
+// A* from a super-source S to a super-target T. Every start's and every candidate's
+// edge is split virtually; S links to each start with cost = its first bit, and each
+// candidate links to T with cost = its last bit (both x1.0).
 // Heuristic: distance to the place (<= remaining path + last bit, all multipliers >= 1;
 // x0.999 absorbs the local-projection vs haversine difference).
-// Returns { ids: real node ids along the path (possibly empty), end: chosen candidate } or null.
-function search(graph, start, cands, place) {
+// Returns { ids: real node ids along the path (possibly empty), start, end: the chosen
+// start and candidate } or null.
+function search(graph, starts, cands, place) {
   const { nodes, adj, edges } = graph;
   const n = nodes.length;
   const S = n, T = n + 1;
-  const se = edges[start.edge];
-
-  const fromS = [
-    { to: se.a, cost: start.t * se.cost },
-    { to: se.b, cost: (1 - start.t) * se.cost },
-  ];
-  const sToT = new Map(); // fromS index -> candidate, for direct S -> T arcs on the start edge
+  const fromS = []; // { to, cost, start, cand? }; cand only on direct S -> T arcs
   const toT = new Map(); // node -> { cost, cand }
   const setT = (node, cost, cand) => {
     const cur = toT.get(node);
@@ -463,17 +496,22 @@ function search(graph, start, cands, place) {
     const ce = edges[c.edge];
     setT(ce.a, c.t * ce.cost + c.lastM, c);
     setT(ce.b, (1 - c.t) * ce.cost + c.lastM, c);
-    if (c.edge === start.edge) {
-      sToT.set(fromS.length, c);
-      fromS.push({ to: T, cost: Math.abs(start.t - c.t) * se.cost + c.lastM });
+  }
+  for (const s of starts) {
+    const se = edges[s.edge];
+    fromS.push({ to: se.a, cost: s.firstM + s.t * se.cost, start: s });
+    fromS.push({ to: se.b, cost: s.firstM + (1 - s.t) * se.cost, start: s });
+    for (const c of cands) {
+      if (c.edge === s.edge) fromS.push({ to: T, cost: s.firstM + Math.abs(s.t - c.t) * se.cost + c.lastM, start: s, cand: c });
     }
   }
 
   const g = new Float64Array(n + 2).fill(Infinity);
   const prev = new Int32Array(n + 2).fill(-1);
   const closed = new Uint8Array(n + 2);
+  const startAt = new Map(); // node S reached last -> the start used
   let endCand = null;
-  const h = (i) => (i === T ? 0 : 0.999 * distanceToPlace(i === S ? start.point : nodes[i], place));
+  const h = (i) => (i === T || i === S ? 0 : 0.999 * distanceToPlace(nodes[i], place));
   const heap = new MinHeap();
 
   g[S] = 0;
@@ -483,17 +521,18 @@ function search(graph, start, cands, place) {
     if (closed[u]) continue;
     closed[u] = 1;
     if (u === T) break;
-    const relax = (v, c, cand) => {
+    const relax = (v, c, cand, start) => {
       const ng = g[u] + c;
       if (ng < g[v]) {
         g[v] = ng;
         prev[v] = u;
         if (v === T) endCand = cand;
+        if (start) startAt.set(v, start);
         heap.push(ng + h(v), v);
       }
     };
     if (u === S) {
-      fromS.forEach((arc, k) => relax(arc.to, arc.cost, sToT.get(k)));
+      for (const arc of fromS) relax(arc.to, arc.cost, arc.cand, arc.start);
       continue;
     }
     for (const { to, edge } of adj[u]) relax(to, edges[edge].cost);
@@ -503,7 +542,8 @@ function search(graph, start, cands, place) {
   if (!closed[T]) return null;
   const ids = [];
   for (let v = prev[T]; v !== S && v !== -1; v = prev[v]) ids.push(v);
-  return { ids: ids.reverse(), end: endCand };
+  ids.reverse();
+  return { ids, start: startAt.get(ids.length ? ids[0] : T), end: endCand };
 }
 
 // Binary min-heap of (priority, value) pairs.

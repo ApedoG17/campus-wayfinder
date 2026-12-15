@@ -43,19 +43,26 @@ export function subscribe(fn) {
   return () => subscribers.delete(fn);
 }
 
-// Shared, memoised load of data/places.json (see contract/decisions.md D2).
-let placesPromise = null;
-export function loadPlaces() {
-  if (!placesPromise) {
-    placesPromise = fetch('/data/places.json')
-      .then((r) => {
-        if (!r.ok) throw new Error(`places.json ${r.status}`);
-        return r.json();
-      })
-      .catch((err) => {
-        placesPromise = null; // allow retry
-        throw err;
-      });
-  }
-  return placesPromise;
+// Shared, memoised JSON load; a failure is forgotten so the next call retries.
+function memoJson(name) {
+  let promise = null;
+  return () => {
+    if (!promise) {
+      promise = fetch(`/data/${name}`)
+        .then((r) => {
+          if (!r.ok) throw new Error(`${name} ${r.status}`);
+          return r.json();
+        })
+        .catch((err) => {
+          promise = null; // allow retry
+          throw err;
+        });
+    }
+    return promise;
+  };
 }
+
+// data/places.json (see contract/decisions.md D2).
+export const loadPlaces = memoJson('places.json');
+// data/paths.json, the walking-path graph (route.js and search.js).
+export const loadPaths = memoJson('paths.json');

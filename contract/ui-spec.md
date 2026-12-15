@@ -86,7 +86,7 @@ Touch targets: at least 44 px. Focus: a 3 px `--accent` outline with 2 px offset
 - Search input: 52 px tall, 16 px radius, 2 px `--accent` border, search icon.
 - Category chips: Lecture halls, Halls, Banks, Food. The selected chip is `--ink` with white text; the rest are white with a border.
 - Results list:
-  - White, 20 px radius. Each row has a 40 px icon tile (`--accent-soft` with a blue building icon), the name in 15/600, then "Lecture hall · 380 m · 5 min walk" (walk time is metres ÷ 80 per minute, rounded up), and a chevron.
+  - White, 20 px radius. Each row has a 40 px icon tile (`--accent-soft` with a blue building icon), the name in 15/600, then "Lecture hall · 380 m · 5 min walk" (distance along the walking route, the same as the guide card's; walk time is metres ÷ 80 per minute, rounded up; a straight line only when there is no route), and a chevron.
 - "NOT BALME LIBRARY? PICK ONE" (12/600 uppercase, `--muted`, 0.06em tracking) with candidate chips (white, 12 px radius). This replaces the old top-3 picker, which is shown inline here.
 - Low confidence: show "Where are you? Pick one" in place of the you're-at card, with the candidates as larger rows.
 
