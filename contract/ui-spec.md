@@ -91,6 +91,12 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
   - "You're at" (13 px muted), the name in Space Grotesk 24/700, then a `--success` tick with "Signboard read · 94% sure". Without signboard text it reads "Matched by photo · N% sure".
   - The description in 14 px `--body`.
   - Divider, then "Was this correct?" with Yes (soft accent pill) and No (white pill).
+  - A 48 px link button, "Know it by another name?" ("Known by another name, like "JQB"?" when the place has a short alias). It opens a form (D26):
+    - "What do you call Balme Library?", a 48 px field.
+    - A hint saying the team checks every name and nothing about the student is sent.
+    - Errors in `--danger`.
+    - 48 px Send (`pill-yes`) and Cancel pills.
+    - Afterwards it reads "Thanks, the team will check it."
 - "Where to?" in Space Grotesk 22/700.
 - Search input: 52 px tall, 16 px radius, 2 px `--accent` border, search icon.
 - Category chips: Lecture halls, Halls, Departments, Banks, Food. The selected chip is `--ink` with white text; the rest are white with a border.
@@ -158,7 +164,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
 - The arrival photo the user took: full width, 28 px radius, max 300 px tall. When `signboard_text` exists, a dark pill overlays it with "Signboard: …".
 - A 64 px `--success` circle with a white tick.
 - "You've arrived at JQB" in Space Grotesk 30/700, then "Matched by photo · 380 m in 5 min from Balme Library" in 14 px muted. "I'm here" arrivals read "Marked by you".
-- The feedback row (Yes/No), as on screen 2.
+- The feedback row (Yes/No) and "Know it by another name?", as on screen 2.
 - Pinned at the bottom: "Go somewhere else", a 56 px `--ink` button with an 18 px radius.
 
 **6 · My exams (`exams`): exams.js (D24)**

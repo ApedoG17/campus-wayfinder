@@ -50,6 +50,17 @@ Wrong category, missing nickname, or the same place listed twice? Edit `data/pla
 
 Place ids are in `data/places.json`. Rebuilding from OpenStreetMap keeps these fixes.
 
+### Names students suggest
+
+Students can suggest another name for a place ("Know it by another name?"). Suggestions wait in Supabase; nothing reaches search on its own. With `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` in `.env.local` (or set in Vercel for the app itself):
+
+```sh
+npm run review-suggestions                  # the new ones, with the place name
+npm run review-suggestions -- accept <id>   # or: -- reject <id>
+```
+
+For an accepted name, add it to that place's `aliases` in `data/place-fixes.json` and run `npm run fix-places`.
+
 ### Fixing a wrong or missing path
 
 If a route sends you through a fence, or misses a shortcut everyone uses, note the two places it happened between and roughly where the path should go (a photo or a pin from a map app is plenty) and send it to the developer.
