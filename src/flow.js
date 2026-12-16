@@ -13,6 +13,7 @@
 
 import { get, set, subscribe, loadPlaces } from './state.js';
 import { distance, distanceToPlace } from './geo.js';
+import { roomDetail, roomWords } from './room-codes.js';
 import { suggestNameRow } from './name-suggest.js';
 import {
   compressPhoto,
@@ -551,6 +552,7 @@ function renderGuide(force = false) {
           { class: 'lf-text' },
           el('p', { class: 'lf-eyebrow', text: 'Look for this building' }),
           el('p', { class: 'lf-name', text: `${shortName(dest)} · ${CATEGORY_LABEL[dest.category] || 'place'}` }),
+          dest.room ? el('p', { class: 'lf-room', text: roomDetail(dest.room) }) : null,
         ),
         btn("I'm here", () => markArrived(dest, 'manual'), 'soft-btn', { 'aria-label': `I'm here at ${dest.name}` }),
       ),
@@ -795,6 +797,7 @@ function markArrived(dest, how, shot = null, signboard = '') {
     el('div', { class: 'arr-tick', html: ICON.bigCheck }),
     el('h2', { class: 'arr-title', role: 'alert', text: `You've arrived at ${shortName(dest)}` }),
     el('p', { class: 'arr-sub', text: parts.join(' · ') }),
+    ...(dest.room ? [el('p', { class: 'arr-room', text: roomWords(dest.room) })] : []),
     el('div', { class: 'arr-feedback' }, feedbackRow(dest.id), suggestNameRow(dest)),
     el('div', { class: 'arr-bottom' }, btn('Go somewhere else', () => set({ destination: null, screen: 'identify' }), 'primary-btn')),
   ].filter(Boolean));

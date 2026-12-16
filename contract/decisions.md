@@ -61,3 +61,16 @@ These are the smallest reasonable choices made where the charter and the briefs 
     - A name the place already has, or one already waiting as `'new'` for that place or spot, is skipped without telling the student.
   - **Map:** the map on the home screen is a picture with no tap handling (D23), so there is no long-press on an unnamed spot yet. The API already takes `{ lat, lng, name }` for when it does.
   - **Storage:** the table has RLS on and no rights for `anon` or `authenticated`. Only the Vercel function, with `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`, and the review script touch it. The small Supabase REST helper is local to the function until #40's is merged.
+- **D27. Room codes in search.** Issue #36. Typing a room code ("JQB 19", "JQB19", "NNB LT1", "KAB F2", "N block 2", or STS spellings like "JONES QUARTEY BUILDING (ROOM 9)") shows the building first, with the room under it.
+  - **Reading the code** (`src/room-codes.js`, pure):
+    - The building part is read with the venue-alias rules (`data/venue-aliases.json`, D24). If no rule names the building, a place name or alias at the start does ("KAB").
+    - The building must be written by a short name (JQB, NNB, KAB, GCB, N Block, or any 3-5 letter place name or alias), or the text must say Room, Rm, LT or Lab itself ("Maths room 12"). So "MATH 123", "STAT 111" and "LAW 101" stay course codes (D28), not rooms.
+    - What is left must be a room code: a number, "Room 9", "Lab 2", "LT1", "F2" or "SF-F1".
+    - Filler words (building, dept, lecture, main, batch…) and floor words are dropped. Anything else means "not a room code", so plain search carries on.
+  - **Floor and door:** come only from `data/rooms.json`, never from the typed text. It is empty until the room lists from #35 are collected on campus. Its shape is `{ "<place_id>": { "<room>": { "floor", "entrance", "note" } } }`, and room names are matched ignoring case, spaces and "Room".
+    - A known room reads "Room 19 · First floor".
+    - An unknown one reads "Room 19 (floor not known yet)".
+  - **Routing:** "Take me there" (tapping the row, or Enter) routes to the building. The room rides along as `destination.room` ({ room, floor, entrance, note }), which only search sets.
+    - The guide's last step adds the door and the room: "JQB is ahead. Go in by the north door. Room 19 is on the first floor."
+    - The look-for card and the arrival screen show the room too.
+  - **Loading:** `loadVenueAliases()` and `loadRooms()` in state.js load these files. Search doesn't wait for them.
