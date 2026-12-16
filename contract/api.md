@@ -12,6 +12,12 @@ The full schema is in [places.schema.json](places.schema.json). Served staticall
 
 `{ "<place_id>": { "<room>": { "floor": "First floor", "entrance": "north door", "note": "" } } }`. Keys starting with `_` are ignored. The file is empty until the room lists from #35 are collected. Room names are matched ignoring case, spaces and a leading "Room". Served statically. `loadRooms()` in `src/state.js` loads it for room-code search (decisions.md D27). `loadVenueAliases()` loads `data/venue-aliases.json` for the building part of a room code.
 
+## data/course-venues.json
+
+`{ "DCIT204": [{ "kind": "lecture", "day": "Mon", "time": "09:30", "place_id": "jqb", "room": "19" }] }`. The key is the course code in capitals with no space. `kind` is lecture, tutorial or lab. `day` is Mon to Sun. `time` is 24 h HH:MM, Ghana time. `place_id` is from places.json, and `room` is optional. Keys starting with `_` are ignored.
+
+The file is empty until the team's lecture-venue table exists (decision on #34). Served statically. `loadCourseVenues()` in `src/state.js` loads it for course-code search (decisions.md D28), which also calls `GET /api/exams` with the one course code.
+
 ## POST /api/locate
 
 Request body (JSON):
