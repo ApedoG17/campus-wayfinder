@@ -6,13 +6,16 @@
 //   identify --photo card--> capture --locate reply--> identify
 //   identify --map button--> guide (browsing)        guide --x--> identify
 //   arrived --Go somewhere else--> identify
+//   identify --Continue (a trip saved before the app closed)--> guide
 //
 // Renders into #result (identify card, guide look-for card / arrival banner,
 // arrival screen), #guidebar (x + "To X" pill), and the "Not X? Pick one"
 // chips under the identify card (all B containers).
 
 import { get, set, subscribe, loadPlaces } from './state.js';
-import { distance, distanceToPlace } from './geo.js';
+import { distance, distanceToPlace, usableFix } from './geo.js';
+import { pickedAt } from './start.js';
+import { checkHere, photoVerdict, saveTrip, loadTrip, clearTrip } from './trip.js';
 import {
   compressPhoto,
   showCaptureStatus,
@@ -304,8 +307,74 @@ function renderIdentify() {
   if (info && info.mode === 'card') parts.push(youAreAtCard(), altEl);
   else if (info && info.mode === 'picker') parts.push(pickerCard());
   else parts.push(snapCard());
+  if (resume) parts.splice(1, 0, resumeCard());
   identifyEl.replaceChildren(...parts);
   renderAlt();
+}
+
+// ---------------------------------------------------------------- saved trip (#62, D25)
+
+let resume = null; // { trip, dest } offered on the home screen after the app was closed
+
+// localStorage itself can throw (blocked site data); trip.js copes with undefined.
+function storage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+function rememberTrip() {
+  const s = get();
+  if (s.screen !== 'guide' || !s.destination || !guideStart) return;
+  const { destId, fromName, t0, routeM } = guideStart;
+  saveTrip(storage(), { destId, fromName, t0, routeM, pickedId: s.user.picked ? s.user.picked.id : null });
+}
+
+async function offerTrip() {
+  const trip = loadTrip(storage());
+  if (!trip) return;
+  let places;
+  try {
+    places = await loadPlaces();
+  } catch {
+    window.addEventListener('online', offerTrip, { once: true });
+    return;
+  }
+  const dest = places.find((p) => p.id === trip.destId);
+  if (!dest || get().destination) return; // gone from the data, or already going somewhere
+  resume = { trip, dest, from: places.find((p) => p.id === trip.pickedId) || null };
+  renderIdentify();
+}
+
+function continueTrip() {
+  const { trip, dest, from } = resume;
+  // start: null = we no longer know where it began, so the old length is kept, never remeasured.
+  guideStart = { destId: dest.id, fromName: trip.fromName, start: null, t0: trip.t0, routeM: trip.routeM };
+  // The start they chose is only a stand-in until GPS can place them.
+  const back = from && !usableFix(get().user) ? pickedAt(get().user, from) : {};
+  set({ ...back, destination: dest, screen: 'guide' });
+}
+
+function resumeCard() {
+  const { dest } = resume;
+  return el(
+    'section',
+    { class: 'banner resume-card', 'aria-label': 'Your last trip' },
+    el('span', { class: 'banner-icon', html: ICON.pin }),
+    el('p', { class: 'banner-text', text: `Continue to ${shortName(dest)}?` }),
+    el(
+      'div',
+      { class: 'banner-actions' },
+      btn('End trip', () => {
+        resume = null;
+        clearTrip(storage());
+        renderIdentify();
+      }),
+      btn('Continue', continueTrip, 'soft-btn', { 'aria-label': `Continue to ${dest.name}` }),
+    ),
+  );
 }
 
 const SNAP_ART = `<svg viewBox="0 0 112 112" aria-hidden="true" focusable="false">
@@ -449,7 +518,8 @@ function renderAlt() {
 
 // Arrival state for the current destination.
 let promptedFor = null; // destination id already prompted (once per destination)
-let arrival = { stage: 'none' }; // none | prompt | checking | error | nomatch
+// none | prompt | checking | error | nomatch | maybe (unsure match) | away | unsure (GPS on "I'm here")
+let arrival = { stage: 'none' };
 let guideStart = null; // { destId, fromName, start, t0, routeM }
 let lastGuideKey = '';
 
@@ -469,6 +539,30 @@ function checkArrival() {
     arrival = { stage: 'prompt' };
     renderGuide(true);
   }
+}
+
+// "I'm here": believed when GPS agrees or the student insists, questioned when it doesn't (#61).
+async function tapHere(dest, { shot = null, photoTried = false } = {}) {
+  let places = [];
+  try {
+    places = await loadPlaces();
+  } catch {
+    /* the check still works, it just can't name where they are */
+  }
+  if (!stillCurrent(dest) || get().screen !== 'guide') return;
+  const r = checkHere(get().user, dest, places);
+  if (r.verdict === 'here' || (r.verdict === 'unsure' && photoTried)) {
+    markArrived(dest, 'manual', shot);
+    return;
+  }
+  arrival = { stage: r.verdict, metres: r.metres, near: r.near, photoUrl: shot };
+  renderGuide(true);
+}
+
+function keepGoing() {
+  promptedFor = null; // ask again when they get there
+  arrival = { stage: 'none' };
+  renderGuide(true);
 }
 
 function renderGuidebar() {
@@ -550,7 +644,7 @@ function renderGuide(force = false) {
           el('p', { class: 'lf-eyebrow', text: 'Look for this building' }),
           el('p', { class: 'lf-name', text: `${shortName(dest)} · ${CATEGORY_LABEL[dest.category] || 'place'}` }),
         ),
-        btn("I'm here", () => markArrived(dest, 'manual'), 'soft-btn', { 'aria-label': `I'm here at ${dest.name}` }),
+        btn("I'm here", () => tapHere(dest), 'soft-btn', { 'aria-label': `I'm here at ${dest.name}` }),
       ),
     );
     return;
@@ -563,7 +657,12 @@ function renderGuide(force = false) {
     content = [
       pin,
       el('p', { class: 'banner-text', text: `${within}Snap the building to confirm.` }),
-      ...arrivalCamera(dest, `Take a photo of ${dest.name} to confirm`),
+      el(
+        'div',
+        { class: 'banner-actions' },
+        ...arrivalCamera(dest, `Take a photo of ${dest.name} to confirm`),
+        btn("I'm here", () => tapHere(dest), 'soft-btn'),
+      ),
     ];
   } else if (arrival.stage === 'checking') {
     content = [
@@ -577,8 +676,43 @@ function renderGuide(force = false) {
       el(
         'div',
         { class: 'banner-actions' },
-        btn("I'm here", () => markArrived(dest, 'manual', arrival.photoUrl), 'soft-btn'),
+        btn("I'm here", () => tapHere(dest, { shot: arrival.photoUrl, photoTried: true }), 'soft-btn'),
         arrival.retry ? btn('Try again', arrival.retry, 'pill-btn') : null,
+      ),
+    ];
+  } else if (arrival.stage === 'away') {
+    const far = `${shortName(dest)} is about ${fmtDistance(arrival.metres)} away.`;
+    content = [
+      pin,
+      el('p', { class: 'banner-text', text: arrival.near ? `You look closer to ${shortName(arrival.near)}. ${far}` : `You don’t look to be there yet. ${far}` }),
+      el(
+        'div',
+        { class: 'banner-actions' },
+        btn("I'm really here", () => markArrived(dest, 'manual', arrival.photoUrl)),
+        btn('Keep going', keepGoing, 'soft-btn'),
+      ),
+    ];
+  } else if (arrival.stage === 'unsure') {
+    content = [
+      pin,
+      el('p', { class: 'banner-text', text: `GPS can’t tell if this is ${shortName(dest)}. Snap the building to check, or confirm it yourself.` }),
+      el(
+        'div',
+        { class: 'banner-actions' },
+        ...arrivalCamera(dest, `Take a photo of ${dest.name} to confirm`),
+        btn('Not yet', keepGoing),
+        btn("Yes, I'm here", () => markArrived(dest, 'manual'), 'soft-btn'),
+      ),
+    ];
+  } else if (arrival.stage === 'maybe') {
+    content = [
+      pin,
+      el('p', { class: 'banner-text', text: `This might be ${shortName(dest)}, but the photo isn’t clear enough to be sure. Try one of the signboard.` }),
+      el(
+        'div',
+        { class: 'banner-actions' },
+        ...arrivalCamera(dest, 'Try another photo'),
+        btn("I'm here", () => tapHere(dest, { shot: arrival.photoUrl, photoTried: true }), 'soft-btn'),
       ),
     ];
   } else {
@@ -590,7 +724,7 @@ function renderGuide(force = false) {
         'div',
         { class: 'banner-actions' },
         ...arrivalCamera(dest, 'Try another photo'),
-        btn("I'm here", () => markArrived(dest, 'manual', arrival.photoUrl), 'soft-btn'),
+        btn("I'm here", () => tapHere(dest, { shot: arrival.photoUrl, photoTried: true }), 'soft-btn'),
       ),
     ];
   }
@@ -637,10 +771,11 @@ async function confirmArrival(dest, file, image) {
     return;
   }
   if (!stillCurrent(dest)) return;
-  if (data && data.match === true) {
+  const verdict = photoVerdict(data);
+  if (verdict === 'yes') {
     markArrived(dest, 'photo', shot, typeof data.signboard_text === 'string' ? data.signboard_text.trim() : '');
   } else {
-    arrival = { stage: 'nomatch', photoUrl: shot };
+    arrival = { stage: verdict === 'unsure' ? 'maybe' : 'nomatch', photoUrl: shot };
     renderGuide(true);
   }
 }
@@ -766,8 +901,8 @@ document.addEventListener('visibilitychange', () => {
 function markArrived(dest, how, shot = null, signboard = '') {
   const start = guideStart && guideStart.destId === dest.id ? guideStart : null;
   const parts = [how === 'photo' ? 'Matched by photo' : 'Marked by you'];
-  if (start && start.start) {
-    const d = start.routeM ?? distance(start.start, dest);
+  const d = start && (start.routeM ?? (start.start ? distance(start.start, dest) : null));
+  if (d != null) {
     const mins = Math.max(1, Math.ceil((Date.now() - start.t0) / 60000));
     parts.push(`${fmtDistance(d)} in ${mins} min from ${start.fromName || 'your start point'}`);
   }
@@ -814,9 +949,10 @@ function syncDestFlag() {
 // Remember the walking-route length for this guidance run (first matching, non-fallback route only).
 function captureRouteLength() {
   const r = get().route;
-  if (!guideStart || guideStart.routeM != null || !r || r.fallback) return;
+  if (!guideStart || !guideStart.start || guideStart.routeM != null || !r || r.fallback) return;
   if (r.destId !== guideStart.destId || !(r.lengthM > 0)) return;
   guideStart.routeM = r.lengthM;
+  rememberTrip();
 }
 
 function onScreenOrDest() {
@@ -826,6 +962,7 @@ function onScreenOrDest() {
     guideStart = { destId: dest.id, fromName: s.current ? shortName(s.current) : null, start: originNow(), t0: Date.now(), routeM: null };
   }
   captureRouteLength();
+  rememberTrip();
   renderGuidebar();
   renderGuide();
   checkArrival();
@@ -853,8 +990,16 @@ function init() {
         promptedFor = null;
         arrival = { stage: 'none' };
       }
-      if (!dest) guideStart = null;
+      if (!dest) {
+        guideStart = null;
+        clearTrip(storage());
+      }
+      if (resume) {
+        resume = null;
+        renderIdentify();
+      }
     }
+    if ('screen' in patch && get().screen === 'arrived') clearTrip(storage());
     if ('destination' in patch || 'screen' in patch) onScreenOrDest();
     else if ('route' in patch) captureRouteLength();
     else if ('user' in patch) {
@@ -863,7 +1008,13 @@ function init() {
     }
   });
 
+  // The last moment a phone is sure to give us before it closes the app.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) rememberTrip();
+  });
+
   onScreenOrDest();
+  offerTrip();
 }
 
 init();

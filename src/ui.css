@@ -702,12 +702,14 @@ body[data-screen="guide"] #result { order: 2; }
 .banner-error { border-color: var(--danger); }
 .banner-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex-basis: 100%; }
 .banner-actions .pill-btn { height: 44px; }
+.resume-card { margin-bottom: 12px; }
 .cam-btn {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
   width: 44px;
   height: 44px;
+  border: 0;
   border-radius: 50%;
   background: var(--accent);
   color: #fff;
