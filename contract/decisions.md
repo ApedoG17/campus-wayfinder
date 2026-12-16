@@ -50,3 +50,14 @@ These are the smallest reasonable choices made where the charter and the briefs 
   - **Storage:** Supabase tables `push_subscriptions` and `reminders`, with RLS on, no policies and no rights for `anon` or `authenticated`. Only the Vercel functions touch them, with the service key, over PostgREST.
   - **iPhone:** push works only from the Home Screen app (iOS 16.4 or later). In Safari, the switch is disabled and the screen says "Add Wayfinder to your Home Screen first, then turn on reminders here." The permission is asked from the switch's tap, as iPhones require.
   - **Syncing:** the app syncs on every open, and a moment after the papers, the index number or the start place change (including a new last known spot when that is the start). Each sync replaces all of the phone's unsent reminders.
+- **D26. Name suggestions.** Issue #41. The "You're at" card and the arrival screen offer "Know it by another name?" ("Known by another name, like "JQB"?" when the place has a short alias). It opens a labelled field and Send, and then says "Thanks, the team will check it."
+  - `POST /api/name-suggest` puts the name in `public.name_suggestions` with status `'new'`. It never goes straight into search. An accepted name is added by hand to that place's `aliases` in `data/place-fixes.json` (D20), and `npm run fix-places` builds it in.
+  - `npm run review-suggestions` lists the new suggestions with the place name, and `-- accept <id>` or `-- reject <id>` marks one.
+  - **Privacy (#33):** a row holds the place id or a spot (lat and lng, to 4 decimals, inside UG Legon), the name and `created_at`. Nothing else is read from the request: no student name, email, IP or device id.
+  - **Checks** (`src/name-suggest-core.js`, shared by the phone and the server):
+    - Spaces are trimmed and collapsed, and the name is 2 to 80 characters.
+    - Links, HTML and control characters are refused.
+    - The `place_id` must be in places.json.
+    - A name the place already has, or one already waiting as `'new'` for that place or spot, is skipped without telling the student.
+  - **Map:** the map on the home screen is a picture with no tap handling (D23), so there is no long-press on an unnamed spot yet. The API already takes `{ lat, lng, name }` for when it does.
+  - **Storage:** the table has RLS on and no rights for `anon` or `authenticated`. Only the Vercel function, with `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`, and the review script touch it. The small Supabase REST helper is local to the function until #40's is merged.
