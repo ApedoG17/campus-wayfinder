@@ -127,6 +127,58 @@ Response 200:
 - 502 `read_failed` when Claude takes longer than 50 s (`vercel.json` gives this function `maxDuration` 60; the others keep 15), errors, refuses, or replies with something other than the JSON asked for. Also when the file isn't the picture or PDF its `type` says, or when no API key is set.
 - 400 `bad_input` for a missing, empty or doubled input or an unknown `type`. 413 `too_large` for a body over 4 MB. 405 for any method other than POST. `Cache-Control: no-store`.
 
+## Exam reminders (#40, decisions.md D25)
+
+Only the push address, random reminder keys and send times reach these endpoints, with no course, room, name or index number. Supabase is reached with the service key, server-side only. Every response has `Cache-Control: no-store`. When the needed environment variables are not set, the endpoints return 503 `not_configured`; when the database can't be reached, 502 `store_unavailable`.
+
+Environment variables (Vercel, Production and Preview; never commit their values):
+
+| Name | What it is |
+| --- | --- |
+| `SUPABASE_URL` | `https://<project>.supabase.co` |
+| `SUPABASE_SERVICE_KEY` | The service-role or secret key. Server only. A legacy JWT key is also sent as `Authorization: Bearer`. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | From `npm run vapid-keys`. A new pair stops every existing subscription. |
+| `VAPID_SUBJECT` | `mailto:` address for push services to contact. |
+| `REMINDERS_CRON_SECRET` | A long random string. The Supabase cron job sends it. |
+
+### GET /api/reminders-config
+
+Returns `{ "publicKey": "<VAPID public key>" }`, so the key isn't written into the page.
+
+### POST /api/reminders-sync
+
+```json
+{ "subscription": { "endpoint": "https://fcm.googleapis.com/fcm/send/…", "keys": { "p256dh": "…", "auth": "…" } },
+  "reminders": [{ "key": "m2SiF7Fb_za-15_gpZ16Ow", "send_at": "2027-01-23T06:40:00.000Z" }] }
+```
+
+- Upserts the subscription by `endpoint` and sets `last_seen_at`. Then it deletes that phone's unsent reminders and inserts the list. A key already sent is left alone (`on_conflict` ignore).
+- Checks:
+  - The endpoint is https, on a known push service (FCM, Apple, Mozilla, Windows).
+  - `keys.p256dh` and `keys.auth` are base64url strings.
+  - At most 40 reminders.
+  - Each `key` is 8 to 64 of `[A-Za-z0-9_-]`, with no repeats.
+  - Each `send_at` is in the future and within 120 days.
+- Response: `{ "ok": true, "count": 2 }`. 400 `bad_input` otherwise.
+
+### POST /api/reminders-off
+
+`{ "endpoint": "…" }` deletes that subscription. Its reminders go with it (`on delete cascade`). Idempotent. Response: `{ "ok": true }`.
+
+### POST /api/reminders-send
+
+Only with `Authorization: Bearer <REMINDERS_CRON_SECRET>`, compared in constant time; 401 `unauthorized` otherwise.
+
+1. Picks reminders that are unsent, have `attempts < 3`, and have `now() - 30 min < send_at <= now()`. Oldest first, at most 200.
+2. For each one, sends a web push (VAPID) with payload `{ "key": "…" }` and TTL 1800 s.
+3. Records the result:
+   - Success sets `sent_at`.
+   - 404 or 410 deletes the subscription.
+   - Any other error adds 1 to `attempts`.
+4. Deletes reminders sent more than 7 days ago, and unsent ones due more than 7 days ago.
+
+Response: `{ "due": 4, "sent": 1, "gone": 2, "failed": 1, "cleaned": 0 }`.
+
 ## Errors (all endpoints)
 
 `{ "error": { "code": "bad_input", "message": "…" } }`, with status 400 for bad input, 413 for a body over 4 MB, 502 for a Claude failure (except where `/api/locate` falls back as above; `read_failed` on `/api/exams-read`) or for `sts_unavailable` on `/api/exams`, and 405 for a method the endpoint doesn't accept.

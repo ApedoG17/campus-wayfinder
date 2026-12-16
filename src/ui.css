@@ -1191,6 +1191,25 @@ body[data-screen="exams"] #app {
 .ex-results:empty { display: none; }
 .ex-result { width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--divider); background: transparent; text-align: left; font-weight: 500; }
 .ex-result:active { background: var(--bg); }
+
+/* Exam reminders (#40, D25): a switch, "Leave from", and "Leave by" on each paper */
+.rm { margin-top: 12px; padding: 12px 16px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.rm-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
+.rm-switch:disabled { opacity: .55; }
+.rm-label { font-size: 16px; font-weight: 600; }
+.rm-track { position: relative; flex: 0 0 auto; width: 52px; height: 32px; border-radius: 999px; background: var(--line); transition: background .15s; }
+.rm-thumb { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .25); transition: transform .15s; }
+.rm-switch[aria-checked="true"] .rm-track { background: var(--accent); }
+.rm-switch[aria-checked="true"] .rm-thumb { transform: translateX(20px); }
+.rm-from { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--divider); }
+.rm-from-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.rm-from-label { font-size: 13px; color: var(--muted); }
+.rm-from-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.rm-from .link-btn { height: 48px; }
+.rm .ex-actions .pill-btn { height: 48px; padding: 0 20px; }
+.ex-leave { margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--accent-strong); }
+.ex-flash { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .rm-track, .rm-thumb { transition: none; } }
 .ex-venue-now { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; font-size: 14px; color: var(--body); }
 
 .ex-add {
