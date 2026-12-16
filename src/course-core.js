@@ -4,22 +4,14 @@
 // and its exam papers from GET /api/exams. Only the course code is ever sent: never the index number.
 
 import { fromApi, sortPapers, isPast, startsAt, MAX_CODES } from './exams-core.js';
+import { placePrefixes } from './room-codes.js';
+
+// The short place names room codes use (D27): the same set tells a room ("JQB 190") from a course.
+export { placePrefixes };
 
 const CODE_RE = /^([A-Za-z]{3,5})\s*-?\s*(\d{3})$/;
 // Letters that are both a place's alias and a real course prefix: the course wins.
 const COURSE_FIRST = new Set(['UGBS']);
-
-// Short place names and aliases ("JQB", "NNB", "KAB"): with a number after them they are a room
-// (#36), not a course.
-export function placePrefixes(places) {
-  const out = new Set();
-  for (const p of places || []) {
-    for (const n of [p.name, ...(p.aliases || [])]) {
-      if (typeof n === 'string' && /^[A-Za-z]{3,5}$/.test(n.trim())) out.add(n.trim().toUpperCase());
-    }
-  }
-  return out;
-}
 
 // "dcit 323" -> "DCIT323"; null when it isn't a course code.
 export function courseCodeOf(query, prefixes = new Set()) {

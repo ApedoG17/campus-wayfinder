@@ -8,6 +8,7 @@ import {
 } from '../src/course-core.js';
 import { emptyStore } from '../src/exams-core.js';
 import { parseRoomCode } from '../src/room-codes.js';
+import { roomResult } from '../src/search.js';
 
 const places = JSON.parse(readFileSync(new URL('../data/places.json', import.meta.url)));
 const rules = JSON.parse(readFileSync(new URL('../data/venue-aliases.json', import.meta.url))).rules;
@@ -35,6 +36,23 @@ test('course codes vs place names and room codes', () => {
     assert.equal(courseCodeOf(q, prefixes), null, q);
   }
   assert.ok(prefixes.has('JQB') && prefixes.has('KAB') && !prefixes.has('DCIT'));
+});
+
+test('one or the other: a course card only, or a room row only', () => {
+  // What search shows: a course card when courseCodeOf matches, and then never a room row.
+  const shows = (q) => {
+    const course = courseCodeOf(q, prefixes);
+    const room = course ? null : roomResult(q, places, rules, {});
+    return { course, room: room && `${room.place.id} ${room.room.room}` };
+  };
+  for (const [q, code] of [['MATH 123', 'MATH123'], ['math 123', 'MATH123'], ['STAT 111', 'STAT111'], ['LAW 101', 'LAW101']]) {
+    assert.deepEqual(shows(q), { course: code, room: null }, q);
+    assert.equal(roomResult(q, places, rules, {}), null, `${q} is not a room either`);
+  }
+  for (const [q, room] of [['JQB 19', 'jqb Room 19'], ['NNB LT1', 'new-n-block-nnb LT1'], ['KAB F2', 'k-a-busia-building-kab F2'],
+    ['N block 2', 'n-block Room 2'], ['Maths room 12', 'department-of-mathematics Room 12']]) {
+    assert.deepEqual(shows(q), { course: null, room }, q);
+  }
 });
 
 test('lecture venues: the table ships empty and documented; entries are checked and sorted', () => {
