@@ -184,6 +184,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - If the venue has a `place_id`: a 52 px `--ink` "Take me there" button. If not: the note in a `--chip` box (online, other campus, ask your department).
     - With no room for this student and several rooms: "Which room is yours?" and 56 px rows of room name and index range.
     - 48 px Edit and Delete pills. Delete offers Undo.
+  - Sittings that aren't the student's (D24): after each course's own papers come 48 px collapsed `<details>` sections titled "UGRC210: Not your batch (1)" and "UGRC210: Resit (1)". They are white, 16 px radius and bordered, and hold the same cards with a "This is mine" pill (`pill-yes`). A single room outside the student's range reads "For index numbers … – …, not yours" and has no "Take me there". With no index number and several sittings, an `--accent-soft` line reads "UGRC210 has 3 sittings. Add your index number to see your batch", with an "Add index number" button.
   - Edit form, inline in the card:
     - Date and time inputs side by side.
     - A building search, using the places search, with 48 px results.

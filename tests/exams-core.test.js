@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   pickVenue, chosenVenue, sortPapers, nextPaper, mergeRefresh, editPaper, manualPaper, fromApi,
   loadStore, saveStore, emptyStore, parseCodes, examsUrl, cleanIndex,
-  fmtDate, fmtTime, relDay, isPast, STORE_KEY, STORE_VERSION,
+  fmtDate, fmtTime, relDay, isPast, STORE_KEY, STORE_VERSION, sittingFor, isFolded,
 } from '../src/exams-core.js';
 
 const V = (name, from, to, extra = {}) => ({ name, from, to, place_id: 'p', kind: 'place', note: null, detail: null, ...extra });
@@ -255,4 +255,82 @@ test('dates and times read the way students say them', () => {
   assert.equal(relDay('2026-09-13', NOW), 'in 3 days');
   assert.equal(relDay('2026-09-09', NOW), 'yesterday');
   assert.equal(relDay('2026-09-05', NOW), '5 days ago');
+});
+
+// ---------------------------------------------------------------- sittings (batches and resits)
+
+test('pickVenue: a lone venue whose range leaves the index out is another batch\'s room', () => {
+  const lone = [V("N' BLOCK / K. FOLSON BLDG.", '22394650', '22416632')];
+  assert.equal(pickVenue(lone, '22300000'), null);
+  assert.equal(pickVenue(lone, '22400000').name, "N' BLOCK / K. FOLSON BLDG.");
+  assert.equal(pickVenue(lone, '').name, "N' BLOCK / K. FOLSON BLDG."); // no index: unchanged
+});
+
+// UGRC210 as STS returned it (2026-12-16): two batches and a supplementary resit.
+const UGRC210 = [
+  api('UGRC210', '2026-09-22', '11:30', [V('CENTRAL CAFETERIA', null, null)], 'ACADEMIC WRITING II (SUPPLEMENTARY)'),
+  api('UGRC210-Batch-2', '2026-09-16', '11:30', [V("N' BLOCK / K. FOLSON BLDG.", '22394650', '22416632')], 'ACADEMIC WRITING II - MAIN CAMPUS ONLY - BATCH 2'),
+  api('UGRC210-Batch-1', '2026-09-16', '07:30', [
+    V('JONES QUARTEY BLDG. (FIRST FLOOR)', '22272513', '22379532'),
+    V('LARWAY/ ORACCA TETTEH BLDG.', '22379594', '22391845'),
+    V('FCOS/ HOME SCIENCE ANNEX', '10618053', '22272375'),
+    V('SCHOOL OF AGRIC LT3', '22391849', '22394561'),
+  ], 'ACADEMIC WRITING II - MAIN CAMPUS ONLY - BATCH 1'),
+].map(fromApi);
+const by = (list, code) => list.find((p) => p.code === code);
+
+test('sittingFor: UGRC210 with an index in Batch-2\'s range', () => {
+  const index = '22400000';
+  assert.equal(sittingFor(by(UGRC210, 'UGRC210-Batch-2'), index), 'mine');
+  assert.equal(sittingFor(by(UGRC210, 'UGRC210-Batch-1'), index), 'not_mine');
+  assert.equal(sittingFor(by(UGRC210, 'UGRC210'), index), 'resit');
+  assert.equal(chosenVenue(by(UGRC210, 'UGRC210-Batch-2'), index).venue.name, "N' BLOCK / K. FOLSON BLDG.");
+  assert.equal(chosenVenue(by(UGRC210, 'UGRC210-Batch-1'), index).venue, null);
+});
+
+test('sittingFor: and with an index in Batch-1\'s range, Batch-2 is not theirs', () => {
+  const index = '22300000';
+  assert.equal(sittingFor(by(UGRC210, 'UGRC210-Batch-1'), index), 'mine');
+  assert.equal(sittingFor(by(UGRC210, 'UGRC210-Batch-2'), index), 'not_mine');
+  assert.equal(chosenVenue(by(UGRC210, 'UGRC210-Batch-2'), index).venue, null); // never routed to Batch-2's room
+});
+
+test('sittingFor: no index or missing ranges is unknown; the resit is still a resit', () => {
+  for (const p of UGRC210.slice(1)) assert.equal(sittingFor(p, ''), 'unknown');
+  assert.equal(sittingFor(by(UGRC210, 'UGRC210'), ''), 'resit');
+  const noRanges = fromApi(api('DCIT204', '2026-08-31', '07:30', [V('A', null, null), V('B', '1', '2')]));
+  assert.equal(sittingFor(noRanges, '22400000'), 'unknown');
+});
+
+test('sittingFor: "This is mine", a room pick, a set venue or a paper added by hand is mine', () => {
+  const b1 = by(UGRC210, 'UGRC210-Batch-1');
+  assert.equal(sittingFor({ ...b1, mine: true }, '22400000'), 'mine');
+  assert.equal(sittingFor({ ...b1, pick: 'SCHOOL OF AGRIC LT3' }, '22400000'), 'mine');
+  assert.equal(sittingFor({ ...by(UGRC210, 'UGRC210'), mine: true }, '22400000'), 'mine');
+  assert.equal(sittingFor(manualPaper({ code: 'UGRC210', title: 'SUPPLEMENTARY' }), '22400000'), 'mine');
+  // Marked as theirs, a lone room outside the range is still shown for it.
+  assert.equal(chosenVenue({ ...by(UGRC210, 'UGRC210-Batch-2'), mine: true }, '22300000').venue.name, "N' BLOCK / K. FOLSON BLDG.");
+});
+
+test('nextPaper skips folded papers (another batch, a resit)', () => {
+  const now = Date.UTC(2026, 8, 1); // 1 Sep 2026, before all three
+  // Batch-1 at 07:30 is the soonest, but an index in Batch-2's range makes it not theirs.
+  assert.equal(nextPaper(UGRC210, now, '22400000').code, 'UGRC210-Batch-2');
+  assert.equal(nextPaper(UGRC210, now, '22300000').code, 'UGRC210-Batch-1');
+  assert.ok(isFolded(by(UGRC210, 'UGRC210'), '22400000'));
+  // Only a resit left: no next paper.
+  assert.equal(nextPaper([by(UGRC210, 'UGRC210')], now, '22400000'), null);
+  // Without an index number both batches count.
+  assert.equal(nextPaper(UGRC210, now, '').code, 'UGRC210-Batch-1');
+});
+
+test('"This is mine" survives a refresh and a reload', () => {
+  const saved = UGRC210.map((p) => (p.code === 'UGRC210' ? { ...p, mine: true } : p));
+  const out = mergeRefresh(saved, [UGRC210[0], UGRC210[1], UGRC210[2]].map((p) => api(p.code, p.date, p.time, p.venues, p.title)));
+  assert.equal(by(out, 'UGRC210').mine, true);
+  assert.equal(by(out, 'UGRC210-Batch-1').mine, false);
+  assert.equal(sittingFor(by(out, 'UGRC210'), '22400000'), 'mine');
+  const s = memoryStorage();
+  saveStore(s, { ...emptyStore(), papers: out });
+  assert.equal(by(loadStore(s).papers, 'UGRC210').mine, true);
 });

@@ -8,7 +8,7 @@ import { get, set, subscribe, loadPlaces } from './state.js';
 import { searchPlaces } from './search.js';
 import {
   loadStore, saveStore, parseCodes, examsUrl, cleanIndex, mergeRefresh, editPaper, manualPaper,
-  chosenVenue, sortPapers, nextPaper, isPast, fmtDate, fmtTime, relDay, MAX_CODES,
+  chosenVenue, sortPapers, nextPaper, isPast, sittingFor, isFolded, fmtDate, fmtTime, relDay, MAX_CODES,
 } from './exams-core.js';
 
 const FETCH_TIMEOUT_MS = 15000;
@@ -35,6 +35,7 @@ const ui = {
   editing: null, //          paper id, or 'new'
   draft: null, //            prefill for a new paper
   rooms: new Set(), //       paper ids showing every room
+  openFolds: new Set(), //   "course|label" folds the student opened
   setupError: '',
 };
 
@@ -82,7 +83,7 @@ function whenText(p) {
 
 function renderCard() {
   if (!cardRoot) return;
-  const next = nextPaper(store.papers, now());
+  const next = nextPaper(store.papers, now(), store.index); // not another batch's paper or a resit
   const any = visible().length > 0;
   let sub;
   let sub2 = null;
@@ -346,11 +347,34 @@ function venueBlock(p) {
     }
   } else if (!p.venues.length) {
     wrap.append(el('p', { class: 'ex-nomap', text: 'No venue yet. Edit the paper to pick the building.' }));
+  } else if (p.venues.length === 1) {
+    // Its one room is for another index range (another batch): shown, but not routed to.
+    const v = p.venues[0];
+    wrap.append(
+      el(
+        'div',
+        { class: 'ex-venue' },
+        el('span', { class: 'ex-venue-icon', html: ICON.pin }),
+        el(
+          'span',
+          { class: 'ex-venue-text' },
+          el('span', { class: 'ex-venue-name', text: v.name }),
+          el('span', { class: 'ex-venue-how', text: `For index numbers ${v.from} – ${v.to}, not yours` }),
+        ),
+      ),
+    );
   }
   if (showAll && p.venues.length > 1) {
     wrap.append(
       el('p', { class: 'ex-rooms-q', text: 'Which room is yours?' }),
-      el('p', { class: 'ex-hint', text: store.index ? 'Your index number isn’t in any range below. Pick your room.' : 'Find your index number in a range, or add it above to pick automatically.' }),
+      el('p', {
+        class: 'ex-hint',
+        text: !store.index
+          ? 'Find your index number in a range, or add it above to pick automatically.'
+          : sittingFor(p, store.index) === 'not_mine'
+            ? 'These rooms are for other index numbers. If this paper is yours, pick your room.'
+            : 'Your index number isn’t in any range below. Pick your room.',
+      }),
       el(
         'ul',
         { class: 'ex-rooms', 'aria-label': `Rooms for ${p.code}` },
@@ -403,15 +427,18 @@ function renderPaper(p) {
     card.append(renderForm(p));
     return card;
   }
+  const folded = isFolded(p, store.index);
   card.append(
     venueBlock(p),
     el(
       'div',
       { class: 'ex-actions' },
+      folded ? btn('This is mine', () => update(p.id, (x) => ({ ...x, mine: true })), 'pill-btn pill-yes', { 'aria-label': `${p.code} is my paper` }) : null,
       btn('Edit', () => { ui.editing = p.id; render(); root.querySelector(`#ex-f-date-${p.id}`)?.focus(); }, 'pill-btn', { 'aria-label': `Edit ${p.code}` }),
       btn('Delete', () => remove(p.id), 'pill-btn', { 'aria-label': `Delete ${p.code}` }),
     ),
   );
+  if (p.mine) card.append(btn('Not mine after all', () => update(p.id, (x) => ({ ...x, mine: false })), 'link-btn', { 'aria-label': `${p.code} is not my paper` }));
   return card;
 }
 
@@ -505,13 +532,51 @@ function renderList() {
   if (!papers.length && !ui.loading && store.fetchedAt) {
     box.append(el('p', { class: 'ex-empty', text: 'No papers yet. Add one by hand below.' }));
   }
-  let pastHead = false;
+  // One block per course, placed where its first paper sorts: the papers that are the
+  // student's, then other batches and resits folded under them (D24).
+  const blocks = new Map();
   for (const p of papers) {
-    if (!pastHead && isPast(p, now_)) {
+    const key = p.course || p.code;
+    if (!blocks.has(key)) blocks.set(key, { course: key, lead: null, shown: [], notMine: [], resit: [] });
+    const b = blocks.get(key);
+    const s = sittingFor(p, store.index);
+    if (s === 'not_mine') b.notMine.push(p);
+    else if (s === 'resit') b.resit.push(p);
+    else b.shown.push(p);
+  }
+  for (const b of blocks.values()) b.lead = b.shown[0] || b.notMine[0] || b.resit[0];
+  const order = sortPapers([...blocks.values()].map((b) => b.lead), now_).map((lead) => [...blocks.values()].find((b) => b.lead === lead));
+
+  let pastHead = false;
+  for (const b of order) {
+    if (!pastHead && isPast(b.lead, now_)) {
       box.append(el('h3', { class: 'list-head', text: 'Past papers' }));
       pastHead = true;
     }
-    box.append(renderPaper(p));
+    // No index number and several sittings of one course: show them all, and say why.
+    const sittings = b.shown.filter((p) => !p.manual).length;
+    if (!store.index && sittings > 1) {
+      box.append(
+        el(
+          'div',
+          { class: 'ex-batch-note' },
+          el('span', { text: `${b.course} has ${sittings} sittings. Add your index number to see your batch.` }),
+          btn('Add index number', () => { ui.setupOpen = true; render(); root.querySelector('#ex-index')?.focus(); }, 'link-btn'),
+        ),
+      );
+    }
+    for (const p of b.shown) box.append(renderPaper(p));
+    for (const [list, label] of [[b.notMine, 'Not your batch'], [b.resit, 'Resit']]) {
+      if (!list.length) continue;
+      const fold = el(
+        'details',
+        { class: 'ex-fold', open: ui.openFolds.has(`${b.course}|${label}`) },
+        el('summary', { class: 'ex-fold-sum', text: `${b.course}: ${label} (${list.length})` }),
+        ...list.map(renderPaper),
+      );
+      fold.addEventListener('toggle', () => { if (fold.open) ui.openFolds.add(`${b.course}|${label}`); else ui.openFolds.delete(`${b.course}|${label}`); });
+      box.append(fold);
+    }
   }
   return box;
 }

@@ -6,6 +6,7 @@
 //     edited: { date?, time?, venue?, title? }  fields the student corrected: a refresh keeps them
 //     venue: { place_id, name, note, detail } | null   venue the student picked from the map
 //     pick: venue name | null      the student's own room among `venues`
+//     mine: true                   the student said "This is mine" (sittingFor)
 //     deleted: true                hidden; kept so a refresh doesn't bring it back }
 // Dates are YYYY-MM-DD and times HH:MM (24 h), Ghana time, which is UTC all year.
 
@@ -46,17 +47,23 @@ export function cleanIndex(text) {
 
 // ---------------------------------------------------------------- venues
 
+const hasRange = (v) => v.from != null && v.to != null;
+const inRange = (v, n) => hasRange(v) && Number(v.from) <= n && n <= Number(v.to);
+
 // The venue whose from..to range holds the index number (compared as numbers, ends included).
-// One venue only: that one. No index or no range matches: null (the app lists them all).
+// A venue whose range leaves the index number out is never returned, even when it is the only
+// one: it is another batch's room. One venue and no index (or no range): that venue.
+// Otherwise null (the app lists them all).
 export function pickVenue(venues, index) {
   if (!Array.isArray(venues) || venues.length === 0) return null;
-  if (venues.length === 1) return venues[0];
   const n = Number(cleanIndex(index));
+  if (venues.length === 1) return n && hasRange(venues[0]) && !inRange(venues[0], n) ? null : venues[0];
   if (!n) return null;
-  return venues.find((v) => v.from != null && v.to != null && Number(v.from) <= n && n <= Number(v.to)) || null;
+  return venues.find((v) => inRange(v, n)) || null;
 }
 
 // Where this student sits: a venue picked from the map, else their own pick, else by index.
+// A paper the student marked as theirs with one room outside their range still gets that room.
 // how: 'edited' | 'picked' | 'index' | 'only' | null
 export function chosenVenue(paper, index) {
   if (paper.venue) return { venue: paper.venue, how: 'edited' };
@@ -67,8 +74,32 @@ export function chosenVenue(paper, index) {
   }
   const v = pickVenue(venues, index);
   if (v) return { venue: v, how: venues.length === 1 ? 'only' : 'index' };
+  if (paper.mine && venues.length === 1) return { venue: venues[0], how: 'only' };
   return { venue: null, how: null };
 }
+
+// ---------------------------------------------------------------- sittings
+
+export const isResit = (paper) => /SUPPLEMENTARY/i.test(paper.title || '');
+
+// Whether this sitting is the student's:
+//   'mine'      the student said so ("This is mine", a room pick, a venue they set, added by hand),
+//               or the index number is in one of its ranges
+//   'resit'     a supplementary paper (its title says SUPPLEMENTARY)
+//   'not_mine'  an index number is set, every venue has a range, and none holds it
+//   'unknown'   anything else (no index number, or ranges missing)
+export function sittingFor(paper, index) {
+  if (paper.mine || paper.manual || paper.pick || (paper.edited && paper.edited.venue)) return 'mine';
+  if (isResit(paper)) return 'resit';
+  const n = Number(cleanIndex(index));
+  const venues = paper.venues || [];
+  if (!n || !venues.length || !venues.every(hasRange)) return 'unknown';
+  return venues.some((v) => inRange(v, n)) ? 'mine' : 'not_mine';
+}
+
+// Folded papers sit in a collapsed "Not your batch" / "Resit" section and are left out of
+// "next paper".
+export const isFolded = (paper, index) => ['not_mine', 'resit'].includes(sittingFor(paper, index));
 
 // ---------------------------------------------------------------- dates
 
@@ -98,9 +129,9 @@ export function sortPapers(papers, now) {
   });
 }
 
-// The next paper still to sit, or null.
-export function nextPaper(papers, now) {
-  const up = sortPapers(papers.filter((p) => !p.deleted), now).filter((p) => startsAt(p) !== null && !isPast(p, now));
+// The next paper still to sit, or null. Folded papers (another batch, a resit) don't count.
+export function nextPaper(papers, now, index = '') {
+  const up = sortPapers(papers.filter((p) => !p.deleted && !isFolded(p, index)), now).filter((p) => startsAt(p) !== null && !isPast(p, now));
   return up[0] || null;
 }
 
@@ -157,6 +188,7 @@ export function fromApi(p) {
     edited: {},
     venue: null,
     pick: null,
+    mine: false,
     deleted: false,
   };
 }
@@ -164,7 +196,7 @@ export function fromApi(p) {
 const EDITABLE = ['date', 'time', 'title'];
 
 // Refreshing from STS: STS's papers replace the saved ones, except that a field the student
-// edited keeps their value, their own room pick and a delete stay, papers added by hand stay,
+// edited keeps their value, their own room pick, "This is mine" and a delete stay, papers added by hand stay,
 // and saved STS papers that STS no longer lists are dropped.
 // A fresh paper matches a saved one with the same code and the same STS date and time, else
 // the first unmatched saved paper with that code (STS moved the date).
@@ -188,6 +220,7 @@ export function mergeRefresh(saved, fresh) {
       for (const k of EDITABLE) if (next.edited[k]) next[k] = old[k];
       if (next.edited.venue) next.venue = old.venue;
       if (old.pick && next.venues.some((v) => v.name === old.pick)) next.pick = old.pick;
+      next.mine = !!old.mine;
       next.deleted = !!old.deleted;
     }
     out.push(next);
@@ -230,6 +263,7 @@ export function manualPaper({ code = '', title = '', date = null, time = null, v
     edited: {},
     venue,
     pick: null,
+    mine: false,
     deleted: false,
   };
 }
@@ -268,6 +302,7 @@ function cleanPaper(p) {
       ? { place_id: str(p.venue.place_id), name: p.venue.name, note: str(p.venue.note), detail: str(p.venue.detail) }
       : null,
     pick: str(p.pick),
+    mine: p.mine === true,
     deleted: p.deleted === true,
   };
 }

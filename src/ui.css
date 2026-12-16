@@ -1142,3 +1142,14 @@ body[data-screen="exams"] #app {
   font-weight: 600;
 }
 .ex-refresh-btn span { display: grid; }
+
+/* Other batches and resits, folded under their course (D24) */
+.ex-fold { margin-top: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.ex-fold-sum { display: flex; align-items: center; min-height: 48px; padding: 0 16px; font-size: 14px; font-weight: 600; color: var(--body); cursor: pointer; list-style: none; }
+.ex-fold-sum::-webkit-details-marker { display: none; }
+.ex-fold-sum::before { content: ""; width: 8px; height: 8px; margin-right: 12px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.ex-fold[open] > .ex-fold-sum::before { transform: rotate(45deg); }
+.ex-fold > .ex-paper { margin: 0 8px 8px; box-shadow: none; }
+.ex-batch-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-top: 12px; padding: 6px 6px 6px 14px; border-radius: 16px; background: var(--accent-soft); font-size: 14px; color: var(--ink); }
+.ex-batch-note > span { flex: 1 1 180px; padding: 6px 0; }
+.ex-paper > .link-btn { height: 48px; margin-top: 4px; }
