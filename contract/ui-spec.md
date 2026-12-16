@@ -10,11 +10,12 @@ Reference renders (390 × 844): `contract/mockup/screen-1.png` … `screen-5.png
 | 3 | Live guide, 3D | `guide` + `view:'3d'` | `#viewport` full screen, `#guide-top`, bottom overlay: `#arrow` card + `#result` look-for card |
 | 4 | Live guide, map | `guide` + `view:'map'` | same as 3, map instead of 3D |
 | 5 | Arrival confirmed | `arrived` | `#result` (arrival screen) |
+| 6 | My exams (D24) | `exams` | `#exams` (full page on `--bg`). Home also shows `#exams-card` on `identify` |
 
 ## Screen model
 
-- `state.screen` is new: `'capture' | 'identify' | 'guide' | 'arrived'`, default `'identify'` (D19).
-- **Only flow.js / capture.js / search.js (B) set it.** `state.js` mirrors it to `<body data-screen>`.
+- `state.screen` is `'capture' | 'identify' | 'guide' | 'arrived' | 'exams'`, default `'identify'` (D19, D24).
+- **Only flow.js / capture.js / search.js (B) set it, plus exams.js for the exams screen (D24).** `state.js` mirrors it to `<body data-screen>`.
 - Transitions (B):
   - identify → capture: "Take a photo" or "Choose a picture" on the photo card, or "Take a photo" in the From picker.
   - identify → guide: the map at the top browses the map with no destination.
@@ -24,6 +25,9 @@ Reference renders (390 × 844): `contract/mockup/screen-1.png` … `screen-5.png
   - guide → identify: × "End guidance" clears `destination`; × also closes map browsing.
   - guide → arrived: the photo is confirmed, or the user taps "I'm here".
   - arrived → identify: "Go somewhere else" clears `destination`.
+  - identify → exams: the "My exams" card (exams.js).
+  - exams → identify: the back button (exams.js).
+  - exams → guide: "Take me there" on a paper sets `destination` (exams.js).
 - `guide` with `destination === null` is plain map browsing. The arrow card is then hidden, and the pill reads "Campus map".
 - ui.css (B) shows and hides containers with `body[data-screen=…]` selectors. Modules never toggle another agent's container.
 - C: when `screen` becomes `'guide'` and `view === 'map'`, call `map.invalidateSize()` (this extends D6).
@@ -154,3 +158,37 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
 - "You've arrived at JQB" in Space Grotesk 30/700, then "Matched by photo · 380 m in 5 min from Balme Library" in 14 px muted. "I'm here" arrivals read "Marked by you".
 - The feedback row (Yes/No), as on screen 2.
 - Pinned at the bottom: "Go somewhere else", a 56 px `--ink` button with an 18 px radius.
+
+**6 · My exams (`exams`): exams.js (D24)**
+- **Home card** (`#exams-card`, on `identify`, under the photo card):
+  - White, 20 px radius, bordered, `--shadow-soft`, at least 72 px tall, and the whole card is one button.
+  - A 40 px `--accent-soft` calendar tile, then "My exams" in 15/600.
+  - Below that, the next paper ("DCIT204 · Mon 31 Aug, 7:30 am") and "in 3 days · venue" in 13 px. With no papers it reads "Add your exam papers".
+  - A chevron on the right.
+- **Screen:** `--bg` background and a 480 px max column with 16 px sides.
+  - Header: a 44 px round back button and "My exams" in Space Grotesk 22/700.
+  - Setup card (white, 20 px radius):
+    - "Course codes", a 48 px input. Codes can be separated by commas or spaces, up to 12.
+    - "Index number (optional)", a 48 px numeric input. Its hint says it stays on this phone.
+    - A 52 px `--accent` "Get my exam times" button.
+    - Once fetched, it collapses to one row: the codes, the last 4 digits of the index number, and Change.
+  - Status: the shared `.status` box.
+    - Loading: a spinner and "Getting your exam times from the UG timetable…".
+    - On a 502: "Couldn't reach the UG timetable…" with "Try again" and "Add a paper by hand".
+  - One amber line (`#FFF9EC`) per `not_found` or `unreachable` code, each with "Add this paper by hand".
+  - Paper cards (white, 20 px radius), upcoming first, then a "PAST PAPERS" heading with past papers faded to 72%:
+    - The code in 13/700 `--accent-strong`, and a grey badge ("Added by you" or "You changed the time").
+    - The title in Space Grotesk 18/600.
+    - The date ("Sat 23 Jan") and time ("7:30 am") in Space Grotesk 20, and "in 3 days" in 13 px. It reads "today" or "tomorrow" in `--success`. An edited date or time gets a dotted `--accent` underline.
+    - The venue: a pin, the name, the floor or room detail, and how it was chosen.
+    - If the venue has a `place_id`: a 52 px `--ink` "Take me there" button. If not: the note in a `--chip` box (online, other campus, ask your department).
+    - With no room for this student and several rooms: "Which room is yours?" and 56 px rows of room name and index range.
+    - 48 px Edit and Delete pills. Delete offers Undo.
+  - Sittings that aren't the student's (D24): after each course's own papers come 48 px collapsed `<details>` sections titled "UGRC210: Not your batch (1)" and "UGRC210: Resit (1)". They are white, 16 px radius and bordered, and hold the same cards with a "This is mine" pill (`pill-yes`). A single room outside the student's range reads "For index numbers … – …, not yours" and has no "Take me there". With no index number and several sittings, an `--accent-soft` line reads "UGRC210 has 3 sittings. Add your index number to see your batch", with an "Add index number" button.
+  - Edit form, inline in the card:
+    - Date and time inputs side by side.
+    - A building search, using the places search, with 48 px results.
+    - "Save changes" (`--accent`, 48 px) and Cancel.
+    - "Add a paper by hand" opens the same form, with a course-code field.
+  - At the bottom: "Refresh from UG timetable" (a 48 px pill) and the time of the last update.
+- Every control is at least 48 px tall and labelled. The layout works at 390 px wide.

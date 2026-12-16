@@ -62,7 +62,7 @@
     #splash.splash-done { opacity: 0; pointer-events: none; }
   </style>
 </head>
-<!-- data-screen mirrors state.screen: capture | identify | guide | arrived (contract/ui-spec.md) -->
+<!-- data-screen mirrors state.screen: capture | identify | guide | arrived | exams (contract/ui-spec.md) -->
 <body data-screen="identify">
   <div id="splash" role="status" aria-label="Loading Campus Wayfinder">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#3B5BFD"/><path d="M16 6l7 18-7-4-7 4z" fill="#fff"/></svg>
@@ -93,6 +93,9 @@
          arrival screen (mockup 5) -->
     <section id="result" aria-live="polite"></section>
 
+    <!-- "My exams" card on the home sheet: the next paper, or "Add your exam papers" (src/exams.js, D24) -->
+    <section id="exams-card" aria-label="My exams"></section>
+
     <!-- Install card, shown until the app is installed (src/install.js, D21) -->
     <section id="install" aria-label="Install the app" hidden></section>
 
@@ -104,6 +107,9 @@
 
     <!-- C: guide card - arrow tile, metres, direction text (mockups 3-4) -->
     <section id="arrow" aria-live="polite"></section>
+
+    <!-- "My exams" screen: papers, rooms, corrections by hand (src/exams.js, D24) -->
+    <section id="exams" aria-label="My exams"></section>
   </main>
 
   <!-- Full-screen map / 3D behind the guide screen. state.view picks which shows. -->
@@ -126,6 +132,7 @@
   <script type="module" src="/src/start.js"></script>
   <script type="module" src="/src/install.js"></script>
   <script type="module" src="/src/setup.js"></script>
+  <script type="module" src="/src/exams.js"></script>
   <!-- The first screen is ready here. The splash goes once its route has drawn (D22). -->
   <script type="module">
     const splash = document.getElementById('splash');
