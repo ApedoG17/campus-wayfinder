@@ -43,6 +43,7 @@ These are the smallest reasonable choices made where the charter and the briefs 
 - **D27. Room codes in search.** Issue #36. Typing a room code ("JQB 19", "JQB19", "NNB LT1", "KAB F2", "N block 2", or STS spellings like "JONES QUARTEY BUILDING (ROOM 9)") shows the building first, with the room under it.
   - **Reading the code** (`src/room-codes.js`, pure):
     - The building part is read with the venue-alias rules (`data/venue-aliases.json`, D24). If no rule names the building, a place name or alias at the start does ("KAB").
+    - The building must be written by a short name (JQB, NNB, KAB, GCB, N Block, or any 3-5 letter place name or alias), or the text must say Room, Rm, LT or Lab itself ("Maths room 12"). So "MATH 123", "STAT 111" and "LAW 101" stay course codes (D28), not rooms.
     - What is left must be a room code: a number, "Room 9", "Lab 2", "LT1", "F2" or "SF-F1".
     - Filler words (building, dept, lecture, main, batch…) and floor words are dropped. Anything else means "not a room code", so plain search carries on.
   - **Floor and door:** come only from `data/rooms.json`, never from the typed text. It is empty until the room lists from #35 are collected on campus. Its shape is `{ "<place_id>": { "<room>": { "floor", "entrance", "note" } } }`, and room names are matched ignoring case, spaces and "Room".

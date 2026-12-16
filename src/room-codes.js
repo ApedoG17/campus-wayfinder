@@ -1,5 +1,8 @@
 // Room codes typed in search, e.g. "JQB 19", "JQB19", "NNB LT1", "KAB F2", "N block 2" (#36,
 // decisions.md D27). Pure: no DOM, no network.
+// A building is read as the start of a room code only when it is written by a short name
+// ("JQB", "NNB", "KAB", "GCB", "N Block") or the text says "Room", "Rm", "LT" or "Lab" ("Maths room 12").
+// Otherwise "MATH 123", "LAW 101" or "STAT 111" would be rooms, when they are courses.
 // The building part is read with the venue-alias rules (data/venue-aliases.json, src/venues.js),
 // so every spelling STS uses for a building works here too. What is left must be a room code.
 // Floor and entrance come only from data/rooms.json (#35), which is filled in on campus.
@@ -9,6 +12,31 @@ import { normaliseVenue } from './venues.js';
 // Words around a room that say nothing about which room it is.
 const NOISE = new Set(['BUILDING', 'BLDG', 'BLD', 'DEPT', 'DEP', 'DEPARTMENT', 'OF', 'THE', 'UG', 'LECTURE', 'MAIN', 'SCHOOL', 'AND', 'AT', 'IN']);
 const FLOOR_RE = /\b(GROUND|FIRST|SECOND|THIRD|FOURTH|1ST|2ND|3RD|4TH)\s*FLOOR\b/g;
+
+// Short building names that, with a number after them, mean a room. Besides these, every short
+// place name or alias (placePrefixes) counts.
+const SHORT_BUILDINGS = new Set(['JQB', 'NNB', 'KAB', 'GCB', 'N BLOCK', 'NEW N BLOCK', 'NEWN BLOCK', 'UGCS']);
+// The text names a room itself: "ROOM 12", "RM 12", "LT 1", "LAB 2".
+const ROOM_WORD_RE = /^(ROOM|RM|LT|LAB)\b/;
+
+// Short place names and aliases ("JQB", "NNB", "KAB", "BALME"): 3 to 5 letters, in capitals.
+// Course-code search (D28) uses the same set to tell a room ("JQB 190") from a course.
+export function placePrefixes(places) {
+  const out = new Set();
+  for (const p of places || []) {
+    for (const n of [p.name, ...(p.aliases || [])]) {
+      if (typeof n === 'string' && /^[A-Za-z]{3,5}$/.test(n.trim())) out.add(n.trim().toUpperCase());
+    }
+  }
+  return out;
+}
+
+const shortCache = new WeakMap();
+function shortNames(places) {
+  if (!Array.isArray(places)) return SHORT_BUILDINGS;
+  if (!shortCache.has(places)) shortCache.set(places, new Set([...SHORT_BUILDINGS, ...placePrefixes(places)]));
+  return shortCache.get(places);
+}
 
 // The room part -> { label, key } or null. label is what the student sees, key what rooms.json uses.
 export function readRoom(rest) {
@@ -45,7 +73,7 @@ export function parseRoomCode(text, rules, rooms = {}, places = []) {
     while (start > 0 && name[start - 1] !== ' ') start -= 1;
     while (end < name.length && name[end] !== ' ') end += 1;
     // The building, but no room (or words we can't read): plain search handles it.
-    return withRoom(rule.place_id, `${name.slice(0, start)} ${name.slice(end)}`, rooms);
+    return withRoom(rule.place_id, name.slice(start, end), `${name.slice(0, start)} ${name.slice(end)}`, rooms, places);
   }
   // No rule: the longest place name or alias the text starts with.
   let best = null;
@@ -55,16 +83,19 @@ export function parseRoomCode(text, rules, rooms = {}, places = []) {
       if (a.length >= 2 && name.startsWith(`${a} `) && (!best || a.length > best.a.length)) best = { a, id: place.id };
     }
   }
-  return best ? withRoom(best.id, name.slice(best.a.length), rooms) : null;
+  return best ? withRoom(best.id, best.a, name.slice(best.a.length), rooms, places) : null;
 }
 
-function withRoom(placeId, restText, rooms) {
+// building: the words that named the building. They must be a short name, or the rest must
+// say "Room" (or Rm, LT, Lab) itself.
+function withRoom(placeId, building, restText, rooms, places) {
   const rest = restText
     .replace(FLOOR_RE, ' ')
     .replace(/\bBATCH \d+\b/g, ' ')
     .split(' ')
     .filter((w) => w && !NOISE.has(w))
     .join(' ');
+  if (!shortNames(places).has(building.trim()) && !ROOM_WORD_RE.test(rest)) return null;
   const room = readRoom(rest);
   if (!room) return null;
   const known = lookupRoom(rooms, placeId, room.key);

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseRoomCode, readRoom, roomKey, lookupRoom, roomDetail, roomWords } from '../src/room-codes.js';
+import { parseRoomCode, readRoom, roomKey, lookupRoom, roomDetail, roomWords, placePrefixes } from '../src/room-codes.js';
 import { roomResult } from '../src/search.js';
 import { arrivalWords } from '../src/guide.js';
 
@@ -39,8 +39,6 @@ test('real STS spellings from tests/fixtures/sts-venues.json', () => {
     'UGCS Lab 3 - Main -Batch 2': ['university-of-ghana-computing-systems-ugcs', 'Lab 3'],
     'UGCS: LAB 2': ['university-of-ghana-computing-systems-ugcs', 'Lab 2'],
     'UGITD Lab 3 Main': ['university-of-ghana-computing-systems-ugcs', 'Lab 3'],
-    'TOP OF BOOKSHOP : 29)': ['university-of-ghana-bookshop', 'Room 29'],
-    'Engineering SF-F1': ['school-of-engineering-sciences', 'SF-F1'],
     'LECTURE ROOM 2 SCHOOL OF LAW': ['school-of-law', 'Room 2'],
     'UG SCHOOL OF LAW (FIRST FLOOR - ROOM 2F)': ['school-of-law', 'Room 2F'],
     'INFORMATION STUDIES LAB 1': ['information-studies-labs', 'Lab 1'],
@@ -60,6 +58,23 @@ test('real STS spellings from tests/fixtures/sts-venues.json', () => {
     assert.match(r.room, /^(Room |Lab |LT)?[A-Z0-9-]+$/i, v);
   }
   assert.ok(read >= 20, `${read} fixture spellings read as rooms`);
+  // A long building name with a bare number and no "Room": left to plain search.
+  assert.equal(parse('TOP OF BOOKSHOP : 29)'), null);
+  assert.equal(parse('Engineering SF-F1'), null);
+});
+
+test('course codes are never rooms; a short building name or "Room" makes a room', () => {
+  for (const q of ['MATH 123', 'math 123', 'STAT 111', 'LAW 101', 'Maths 12', 'Engineering 101', 'Balme Library 2']) {
+    assert.equal(parse(q), null, q);
+    assert.equal(roomResult(q, places, rules, {}), null, `${q}: no room row`);
+  }
+  for (const [q, want] of [['JQB 19', ['jqb', 'Room 19']], ['NNB LT1', ['new-n-block-nnb', 'LT1']], ['KAB F2', ['k-a-busia-building-kab', 'F2']],
+    ['N block 2', ['n-block', 'Room 2']], ['GCB 5', ['gcb-lecture-building', 'Room 5']], ['Maths room 12', ['department-of-mathematics', 'Room 12']],
+    ['Maths rm 12', ['department-of-mathematics', 'Room 12']], ['Engineering LT 2', ['school-of-engineering-sciences', 'LT2']]]) {
+    assert.deepEqual(brief(q), want, q);
+  }
+  const short = placePrefixes(places);
+  assert.ok(short.has('JQB') && short.has('KAB') && short.has('NNB') && !short.has('MATH'));
 });
 
 test('not room codes: a building alone, unknown buildings, course codes, words we can’t read', () => {
