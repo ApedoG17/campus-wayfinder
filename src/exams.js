@@ -1,0 +1,564 @@
+// "My exams" (#38, decisions.md D24): the student's exam papers with date, time and venue,
+// one tap to walk there, and hand corrections. Self-initialises on import (D1).
+// Owns #exams-card (on the home sheet) and #exams (screen 'exams'). It may set
+// state.screen to 'exams', back to 'identify', and with "Take me there" to 'guide'.
+// Privacy: the index number is saved on this phone only. Requests carry course codes only.
+
+import { get, set, subscribe, loadPlaces } from './state.js';
+import { searchPlaces } from './search.js';
+import {
+  loadStore, saveStore, parseCodes, examsUrl, cleanIndex, mergeRefresh, editPaper, manualPaper,
+  chosenVenue, sortPapers, nextPaper, isPast, fmtDate, fmtTime, relDay, MAX_CODES,
+} from './exams-core.js';
+
+const FETCH_TIMEOUT_MS = 15000;
+
+const cardRoot = typeof document !== 'undefined' ? document.getElementById('exams-card') : null;
+const root = typeof document !== 'undefined' ? document.getElementById('exams') : null;
+
+// localStorage itself can throw (blocked site data); exams-core copes with undefined.
+function storage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+let store = loadStore(storage());
+const ui = {
+  loading: false,
+  error: null, //            { message, retry: bool }
+  note: null, //             one-line message, e.g. after a delete
+  undo: null, //             paper id that "Undo" restores
+  setupOpen: false,
+  editing: null, //          paper id, or 'new'
+  draft: null, //            prefill for a new paper
+  rooms: new Set(), //       paper ids showing every room
+  setupError: '',
+};
+
+function persist() {
+  if (!saveStore(storage(), store)) ui.note = 'This phone isn’t saving data for this site, so your papers will be gone next time.';
+}
+
+// ---------------------------------------------------------------- DOM helpers
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k === 'html') node.innerHTML = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) node.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children) if (c) node.append(c);
+  return node;
+}
+const btn = (text, onclick, cls = 'pill-btn', attrs = {}) => el('button', { type: 'button', class: cls, onclick, text, ...attrs });
+const svg = (d, size = 20) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON = {
+  cal: svg('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  back: svg('<path d="M15 5l-7 7 7 7"/>'),
+  chevron: svg('<path d="M9.5 6l6 6-6 6"/>'),
+  pin: svg('<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0113 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>', 18),
+  walk: svg('<circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2.5-6.5L14 16v5M10 9.5l3-2 3 4 3 1M11.5 14.5l1-5"/>'),
+  refresh: svg('<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>', 18),
+};
+
+const now = () => Date.now();
+const visible = () => store.papers.filter((p) => !p.deleted);
+const byId = (id) => store.papers.find((p) => p.id === id);
+const prettyTitle = (t) => (t && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(/-])([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/\b(Ii|Iii|Iv)\b/g, (m) => m.toUpperCase()) : t || '');
+
+function whenText(p) {
+  const parts = [fmtDate(p.date), fmtTime(p.time)].filter(Boolean);
+  return parts.length ? parts.join(', ') : 'Date and time not set';
+}
+
+// ---------------------------------------------------------------- home card
+
+function renderCard() {
+  if (!cardRoot) return;
+  const next = nextPaper(store.papers, now());
+  const any = visible().length > 0;
+  let sub;
+  let sub2 = null;
+  if (next) {
+    sub = `${next.code} · ${whenText(next)}`;
+    const { venue } = chosenVenue(next, store.index);
+    sub2 = [relDay(next.date, now()), venue && venue.name].filter(Boolean).join(' · ');
+  } else {
+    sub = any ? 'No more papers coming up' : 'Add your exam papers';
+  }
+  cardRoot.replaceChildren(
+    el(
+      'button',
+      { type: 'button', class: 'exc-btn', onclick: open, 'aria-label': `My exams. ${sub}${sub2 ? `, ${sub2}` : ''}` },
+      el('span', { class: 'icon-tile exc-icon', html: ICON.cal }),
+      el(
+        'span',
+        { class: 'exc-text' },
+        el('span', { class: 'exc-title', text: 'My exams' }),
+        el('span', { class: 'exc-sub', text: sub }),
+        sub2 ? el('span', { class: 'exc-sub2', text: sub2 }) : null,
+      ),
+      el('span', { class: 'exc-chev', html: ICON.chevron }),
+    ),
+  );
+}
+
+function open() {
+  ui.setupOpen = store.codes.length === 0 && visible().length === 0;
+  set({ screen: 'exams' });
+  render();
+  window.scrollTo(0, 0);
+}
+
+// ---------------------------------------------------------------- fetching
+
+async function refresh(codes = store.codes) {
+  if (!codes.length || ui.loading) return;
+  ui.loading = true;
+  ui.error = null;
+  ui.note = null;
+  render();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    // Course codes only: the index number stays on the phone.
+    const r = await fetch(examsUrl(codes), { headers: { Accept: 'application/json' }, signal: controller.signal });
+    const body = await r.json().catch(() => null);
+    if (!r.ok || !body || !Array.isArray(body.papers)) {
+      ui.error = r.status === 400 && body && body.error ? { message: body.error.message, retry: false } : { message: null, retry: true };
+      return;
+    }
+    store.codes = codes;
+    store.papers = mergeRefresh(store.papers, body.papers);
+    store.issues = { not_found: body.not_found || [], unreachable: body.unreachable || [] };
+    store.fetchedAt = body.fetched_at || new Date().toISOString();
+    ui.setupOpen = false;
+    persist();
+  } catch {
+    ui.error = { message: null, retry: true };
+  } finally {
+    clearTimeout(timer);
+    ui.loading = false;
+    render();
+    renderCard();
+  }
+}
+
+// ---------------------------------------------------------------- actions
+
+function update(id, fn) {
+  store.papers = store.papers.map((p) => (p.id === id ? fn(p) : p));
+  persist();
+  render();
+  renderCard();
+}
+
+async function takeMeThere(venue) {
+  try {
+    const places = await loadPlaces();
+    const place = places.find((p) => p.id === venue.place_id);
+    if (!place) throw new Error('unknown place');
+    set({ destination: place, screen: 'guide' });
+  } catch {
+    ui.note = `Couldn’t open the map for ${venue.name}. Check your connection and try again.`;
+    render();
+  }
+}
+
+function remove(id) {
+  const p = byId(id);
+  // A hand-added paper goes for good after the undo; an STS paper stays hidden so a refresh
+  // doesn't bring it back.
+  update(id, (x) => ({ ...x, deleted: true }));
+  ui.note = `Deleted ${p ? p.code : 'the paper'}.`;
+  ui.undo = id;
+  render();
+}
+
+function undoDelete() {
+  const id = ui.undo;
+  ui.undo = null;
+  ui.note = null;
+  if (id) update(id, (x) => ({ ...x, deleted: false }));
+}
+
+function startAdd(prefill = {}) {
+  ui.editing = 'new';
+  ui.draft = prefill;
+  render();
+  const first = root.querySelector('.ex-form input');
+  if (first) first.focus();
+}
+
+// ---------------------------------------------------------------- the screen
+
+function renderSetup() {
+  const summary = store.codes.length > 0 && !ui.setupOpen;
+  if (summary) {
+    return el(
+      'div',
+      { class: 'ex-setup ex-setup-closed' },
+      el(
+        'div',
+        { class: 'ex-setup-text' },
+        el('span', { class: 'ex-setup-codes', text: store.codes.join(', ') }),
+        el('span', { class: 'ex-setup-index', text: store.index ? `Index number ends ${store.index.slice(-4)} · saved on this phone only` : 'No index number: you pick your room' }),
+      ),
+      btn('Change', () => { ui.setupOpen = true; render(); }, 'link-btn', { 'aria-label': 'Change your course codes or index number' }),
+    );
+  }
+  const codesInput = el('input', {
+    id: 'ex-codes', class: 'ex-input', type: 'text', value: store.codes.join(', '), placeholder: 'e.g. DCIT204, UGRC210',
+    autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-describedby': 'ex-codes-hint',
+  });
+  const indexInput = el('input', {
+    id: 'ex-index', class: 'ex-input', type: 'text', inputmode: 'numeric', value: store.index, placeholder: 'e.g. 10980665',
+    autocomplete: 'off', 'aria-describedby': 'ex-index-hint',
+  });
+  const form = el(
+    'form',
+    {
+      class: 'ex-setup',
+      onsubmit: (e) => {
+        e.preventDefault();
+        const { codes, bad, tooMany } = parseCodes(codesInput.value);
+        const rawIndex = indexInput.value.trim();
+        const index = cleanIndex(rawIndex);
+        if (bad.length) ui.setupError = `“${bad[0]}” isn’t a course code like DCIT204.`;
+        else if (tooMany) ui.setupError = `Up to ${MAX_CODES} course codes at a time.`;
+        else if (!codes.length) ui.setupError = 'Type at least one course code.';
+        else if (rawIndex && !index) ui.setupError = 'An index number is 8 digits, like 10980665.';
+        else ui.setupError = '';
+        if (ui.setupError) {
+          render();
+          root.querySelector(bad.length || tooMany || !codes.length ? '#ex-codes' : '#ex-index').focus();
+          return;
+        }
+        store.index = index;
+        persist();
+        refresh(codes);
+      },
+    },
+    el('label', { for: 'ex-codes', class: 'ex-label', text: 'Course codes' }),
+    codesInput,
+    el('p', { id: 'ex-codes-hint', class: 'ex-hint', text: `Separate them with commas or spaces, up to ${MAX_CODES}.` }),
+    el('label', { for: 'ex-index', class: 'ex-label', text: 'Index number (optional)' }),
+    indexInput,
+    el('p', { id: 'ex-index-hint', class: 'ex-hint', text: 'Stays on this phone and is never sent anywhere. It picks your room when a paper has several.' }),
+    ui.setupError ? el('p', { class: 'ex-error', role: 'alert', text: ui.setupError }) : null,
+    el('button', { type: 'submit', class: 'ex-primary', text: 'Get my exam times', disabled: ui.loading }),
+    store.codes.length ? btn('Cancel', () => { ui.setupOpen = false; ui.setupError = ''; render(); }, 'link-btn ex-cancel') : null,
+  );
+  return form;
+}
+
+function renderStatus() {
+  const box = el('div', { class: 'ex-status', role: 'status', 'aria-live': 'polite' });
+  if (ui.loading) {
+    box.append(el('div', { class: 'status' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), el('span', { text: 'Getting your exam times from the UG timetable…' })));
+  }
+  if (ui.error) {
+    const msg = ui.error.message || 'Couldn’t reach the UG timetable. Try again, or add your papers by hand.';
+    box.append(
+      el(
+        'div',
+        { class: 'status status-error' },
+        el('span', { text: msg }),
+        el(
+          'div',
+          { class: 'actions' },
+          ui.error.retry ? btn('Try again', () => refresh(store.codes.length ? store.codes : parseCodes(root.querySelector('#ex-codes')?.value).codes)) : null,
+          btn('Add a paper by hand', () => startAdd()),
+        ),
+      ),
+    );
+  }
+  if (ui.note) {
+    box.append(
+      el('div', { class: 'status' }, el('span', { text: ui.note }), ui.undo ? el('div', { class: 'actions' }, btn('Undo', undoDelete)) : null),
+    );
+  }
+  return box;
+}
+
+function renderIssues() {
+  const list = [
+    ...store.issues.not_found.map((code) => ({ code, text: `${code} isn’t on the UG timetable.` })),
+    ...store.issues.unreachable.map((code) => ({ code, text: `${code}: the UG timetable can’t show this batch.` })),
+  ];
+  if (!list.length) return null;
+  return el(
+    'ul',
+    { class: 'ex-issues', 'aria-label': 'Papers to add by hand' },
+    ...list.map(({ code, text }) =>
+      el(
+        'li',
+        { class: 'ex-issue' },
+        el('span', { text }),
+        btn('Add this paper by hand', () => startAdd({ code: code.split(/[\s-]/)[0] }), 'link-btn', { 'aria-label': `Add ${code} by hand` }),
+      ),
+    ),
+  );
+}
+
+function venueBlock(p) {
+  const { venue, how } = chosenVenue(p, store.index);
+  const wrap = el('div', { class: 'ex-venue-wrap' });
+  const showAll = ui.rooms.has(p.id) || (!venue && p.venues.length > 1);
+  if (venue) {
+    const how_ = {
+      edited: 'Set by you',
+      picked: 'Your room, picked by you',
+      index: 'Your room, from your index number',
+      only: null,
+    }[how];
+    wrap.append(
+      el(
+        'div',
+        { class: 'ex-venue' },
+        el('span', { class: 'ex-venue-icon', html: ICON.pin }),
+        el(
+          'span',
+          { class: 'ex-venue-text' },
+          el('span', { class: 'ex-venue-name', text: venue.name }),
+          venue.detail ? el('span', { class: 'ex-venue-detail', text: venue.detail }) : null,
+          venue.place_id && venue.note ? el('span', { class: 'ex-venue-note', text: venue.note }) : null,
+          how_ ? el('span', { class: 'ex-venue-how', text: how_ }) : null,
+        ),
+      ),
+    );
+    if (venue.place_id) {
+      wrap.append(
+        el('button', { type: 'button', class: 'ex-go', onclick: () => takeMeThere(venue), 'aria-label': `Take me there: ${venue.name}` }, el('span', { html: ICON.walk }), el('span', { text: 'Take me there' })),
+      );
+    } else {
+      wrap.append(el('p', { class: 'ex-nomap', text: venue.note || 'This venue isn’t on the map. Edit the paper to pick the building.' }));
+    }
+    if ((how === 'picked' || how === 'index') && p.venues.length > 1 && !showAll) {
+      wrap.append(btn('Not your room?', () => { ui.rooms.add(p.id); render(); }, 'link-btn'));
+    }
+  } else if (!p.venues.length) {
+    wrap.append(el('p', { class: 'ex-nomap', text: 'No venue yet. Edit the paper to pick the building.' }));
+  }
+  if (showAll && p.venues.length > 1) {
+    wrap.append(
+      el('p', { class: 'ex-rooms-q', text: 'Which room is yours?' }),
+      el('p', { class: 'ex-hint', text: store.index ? 'Your index number isn’t in any range below. Pick your room.' : 'Find your index number in a range, or add it above to pick automatically.' }),
+      el(
+        'ul',
+        { class: 'ex-rooms', 'aria-label': `Rooms for ${p.code}` },
+        ...p.venues.map((v) =>
+          el(
+            'li',
+            {},
+            el(
+              'button',
+              {
+                type: 'button',
+                class: `ex-room${p.pick === v.name ? ' ex-room-on' : ''}`,
+                'aria-pressed': p.pick === v.name ? 'true' : 'false',
+                onclick: () => { ui.rooms.delete(p.id); update(p.id, (x) => ({ ...x, pick: v.name })); },
+              },
+              el('span', { class: 'ex-room-name', text: v.name }),
+              el('span', { class: 'ex-room-range', text: v.from && v.to ? `${v.from} – ${v.to}` : 'No index range given' }),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+  return wrap;
+}
+
+function editedText(p) {
+  const names = { date: 'date', time: 'time', venue: 'venue', title: 'title' };
+  const list = Object.keys(p.edited || {}).filter((k) => p.edited[k]).map((k) => names[k]);
+  return list.length ? `You changed the ${list.join(' and ')}` : null;
+}
+
+function renderPaper(p) {
+  const past = isPast(p, now());
+  const rel = relDay(p.date, now());
+  const card = el('article', { class: `ex-paper${past ? ' ex-past' : ''}`, 'aria-labelledby': `ex-t-${p.id}` });
+  const badge = p.manual ? 'Added by you' : editedText(p);
+  card.append(
+    el('div', { class: 'ex-top' }, el('span', { class: 'ex-code', text: p.code }), badge ? el('span', { class: 'ex-badge', text: badge }) : null),
+    el('h3', { id: `ex-t-${p.id}`, class: 'ex-title', text: prettyTitle(p.title) || p.code }),
+    el(
+      'p',
+      { class: 'ex-when' },
+      el('span', { class: `ex-date${p.edited.date ? ' ex-mark' : ''}`, text: fmtDate(p.date) || 'No date' }),
+      el('span', { class: `ex-time${p.edited.time ? ' ex-mark' : ''}`, text: fmtTime(p.time) || 'No time' }),
+      rel ? el('span', { class: `ex-rel${rel === 'today' || rel === 'tomorrow' ? ' ex-soon' : ''}`, text: rel }) : null,
+    ),
+  );
+  if (ui.editing === p.id) {
+    card.append(renderForm(p));
+    return card;
+  }
+  card.append(
+    venueBlock(p),
+    el(
+      'div',
+      { class: 'ex-actions' },
+      btn('Edit', () => { ui.editing = p.id; render(); root.querySelector(`#ex-f-date-${p.id}`)?.focus(); }, 'pill-btn', { 'aria-label': `Edit ${p.code}` }),
+      btn('Delete', () => remove(p.id), 'pill-btn', { 'aria-label': `Delete ${p.code}` }),
+    ),
+  );
+  return card;
+}
+
+// The edit form for a paper, or for a new one (p = null).
+function renderForm(p) {
+  const id = p ? p.id : 'new';
+  const draft = p ? {} : ui.draft || {};
+  let venue = p ? p.venue : null; // a building picked from the map (by hand); null = STS's rooms
+  const field = (label, input) => el('div', { class: 'ex-field' }, el('label', { for: input.id, class: 'ex-label', text: label }), input);
+  const code = p ? null : el('input', { id: `ex-f-code-${id}`, class: 'ex-input', type: 'text', value: draft.code || '', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', required: true });
+  const title = el('input', { id: `ex-f-title-${id}`, class: 'ex-input', type: 'text', value: p ? p.title : draft.title || '', autocomplete: 'off' });
+  const date = el('input', { id: `ex-f-date-${id}`, class: 'ex-input', type: 'date', value: (p ? p.date : draft.date) || '' });
+  const time = el('input', { id: `ex-f-time-${id}`, class: 'ex-input', type: 'time', value: (p ? p.time : draft.time) || '' });
+
+  // Venue: the building from the places search.
+  const venueNow = el('p', { class: 'ex-venue-now' });
+  const results = el('ul', { class: 'ex-results', 'aria-label': 'Matching buildings' });
+  const showVenue = () => {
+    venueNow.replaceChildren(el('span', { text: venue ? `Venue: ${venue.name}` : p && p.venues.length ? 'Venue: from the UG timetable' : 'No venue picked' }));
+    if (venue) venueNow.append(btn('Clear', () => { venue = null; showVenue(); }, 'link-btn', { 'aria-label': 'Clear the venue you picked' }));
+  };
+  showVenue();
+  const q = el('input', { id: `ex-f-venue-${id}`, class: 'ex-input', type: 'search', placeholder: 'Search for the building, e.g. JQB', autocomplete: 'off', enterkeyhint: 'search' });
+  q.addEventListener('input', async () => {
+    let places = [];
+    try { places = await loadPlaces(); } catch { /* offline: no results */ }
+    const found = q.value.trim() ? searchPlaces(places, q.value).slice(0, 5) : [];
+    results.replaceChildren(
+      ...found.map((pl) =>
+        el('li', {}, btn(pl.name, () => {
+          venue = { place_id: pl.id, name: pl.name, note: null, detail: null };
+          q.value = '';
+          results.replaceChildren();
+          showVenue();
+        }, 'ex-result')),
+      ),
+    );
+  });
+
+  const error = el('p', { class: 'ex-error', role: 'alert', hidden: true });
+  const form = el(
+    'form',
+    {
+      class: 'ex-form',
+      onsubmit: (e) => {
+        e.preventDefault();
+        const changes = { title: title.value.trim(), date: date.value || null, time: time.value || null, venue };
+        if (p) {
+          // STS's rooms stay unless a building was picked; clearing it goes back to them.
+          ui.editing = null;
+          update(p.id, (x) => editPaper(x, changes));
+          return;
+        }
+        const c = code.value.trim().toUpperCase();
+        if (!c) {
+          error.hidden = false;
+          error.textContent = 'Type the course code, e.g. DCIT204.';
+          code.focus();
+          return;
+        }
+        store.papers = [...store.papers, manualPaper({ code: c, ...changes })];
+        ui.editing = null;
+        ui.draft = null;
+        persist();
+        render();
+        renderCard();
+      },
+    },
+    p ? null : el('h3', { class: 'ex-form-title', text: 'Add a paper' }),
+    code ? field('Course code', code) : null,
+    field('Title (optional)', title),
+    el('div', { class: 'ex-row' }, field('Date', date), field('Time', time)),
+    field('Venue', q),
+    results,
+    venueNow,
+    error,
+    el(
+      'div',
+      { class: 'ex-actions' },
+      el('button', { type: 'submit', class: 'ex-primary ex-save', text: p ? 'Save changes' : 'Add paper' }),
+      btn('Cancel', () => { ui.editing = null; ui.draft = null; render(); }, 'pill-btn'),
+    ),
+  );
+  return form;
+}
+
+function renderList() {
+  const now_ = now();
+  const papers = sortPapers(visible(), now_);
+  const box = el('div', { class: 'ex-list' });
+  if (!papers.length && !ui.loading && store.fetchedAt) {
+    box.append(el('p', { class: 'ex-empty', text: 'No papers yet. Add one by hand below.' }));
+  }
+  let pastHead = false;
+  for (const p of papers) {
+    if (!pastHead && isPast(p, now_)) {
+      box.append(el('h3', { class: 'list-head', text: 'Past papers' }));
+      pastHead = true;
+    }
+    box.append(renderPaper(p));
+  }
+  return box;
+}
+
+function render() {
+  if (!root) return;
+  const scrollY = window.scrollY;
+  const head = el(
+    'header',
+    { class: 'ex-head' },
+    el('button', { type: 'button', class: 'round-btn', 'aria-label': 'Back to home', html: ICON.back, onclick: () => { ui.editing = null; set({ screen: 'identify' }); } }),
+    el('h2', { class: 'ex-h', text: 'My exams' }),
+    el('span', { class: 'round-spacer' }),
+  );
+  const parts = [head, renderSetup(), renderStatus(), renderIssues(), renderList()];
+  if (ui.editing === 'new') parts.push(el('article', { class: 'ex-paper' }, renderForm(null)));
+  else parts.push(btn('+ Add a paper by hand', () => startAdd(), 'ex-add'));
+  if (store.codes.length) {
+    parts.push(
+      el(
+        'div',
+        { class: 'ex-refresh' },
+        el('button', { type: 'button', class: 'ex-refresh-btn', onclick: () => refresh(), disabled: ui.loading }, el('span', { html: ICON.refresh }), el('span', { text: 'Refresh from UG timetable' })),
+        store.fetchedAt ? el('p', { class: 'ex-hint', text: `Last updated ${fmtDate(store.fetchedAt.slice(0, 10))}, ${fmtTime(store.fetchedAt.slice(11, 16))}. Your changes are kept.` }) : null,
+      ),
+    );
+  }
+  root.replaceChildren(...parts.filter(Boolean));
+  if (get().screen === 'exams') window.scrollTo(0, scrollY);
+}
+
+function init() {
+  if (!root || !cardRoot) return;
+  renderCard();
+  render();
+  subscribe((_s, patch) => {
+    if (!('screen' in patch)) return;
+    if (get().screen === 'identify') renderCard(); // "in 3 days" moves on
+    if (get().screen === 'exams') render();
+  });
+  // Another tab changed the list.
+  window.addEventListener('storage', (e) => {
+    if (e.key && e.key !== 'cw-exams') return;
+    store = loadStore(storage());
+    renderCard();
+    render();
+  });
+}
+
+if (typeof document !== 'undefined') init();
