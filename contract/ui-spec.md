@@ -104,7 +104,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
   - White, 20 px radius. Each row has a 40 px icon tile (`--accent-soft` with a blue building icon), the name in 15/600, then "Lecture hall · 380 m · 5 min walk" (distance along the walking route, the same as the guide card's; walk time is metres ÷ 80 per minute, rounded up; a straight line only when there is no route), and a chevron.
   - A room code (D27) puts its building first. The name is in 15/600, with the room under it in 13/600 `--accent-strong`: "Room 19 · First floor", or "Room 19 (floor not known yet)" until `data/rooms.json` has it. Tapping it, or pressing Enter, routes to the building.
   - A course code (D28) shows a course card between the chips and the results. It is white, 20 px radius, with `--shadow-soft`.
-    - "COURSE" (12/600 uppercase `--muted`), then the code in Space Grotesk 22/700.
+    - "COURSE" (12/600 uppercase `--muted`), then the code in Space Grotesk 22/700, then the title from `data/courses.json` in 15 px `--ink` ("Data Structures & Algorithm I"). A code that isn't in the list shows only the code.
     - "Lectures": each venue as "Lecture · Monday, 9:30 am" and "Jones Quartey Building · Room 19", with a 48 px `--ink` "Take me there". Until the team's table has the course: "Lecture room not added yet."
     - "Exams": "Getting exam times…" while loading. Then each paper's date, time and "in 3 days", its title, and each room on the map with a 48 px "Take me there". It shows past papers only when none are coming up, under "No exams coming up. The last ones were:".
     - On a failure, a calm line, "Exam times couldn't load just now. The rest still works. Try again in a moment.", and a 48 px "Try again".
@@ -199,7 +199,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
   - One amber line (`#FFF9EC`) per `not_found` or `unreachable` code, each with "Add this paper by hand". An `unreachable` line also has "Upload your timetable", which opens the panel above.
   - Paper cards (white, 20 px radius), upcoming first, then a "PAST PAPERS" heading with past papers faded to 72%:
     - The code in 13/700 `--accent-strong`, and a grey badge ("Added by you", "You changed the time" or "From your timetable").
-    - The title in Space Grotesk 18/600.
+    - The title in Space Grotesk 18/600, in readable case. A paper with no title (often one added by hand) shows its code here instead, and not above it too.
     - The date ("Sat 23 Jan") and time ("7:30 am") in Space Grotesk 20, and "in 3 days" in 13 px. It reads "today" or "tomorrow" in `--success`. An edited date or time gets a dotted `--accent` underline.
     - The venue: a pin, the name, the floor or room detail, and how it was chosen.
     - If the venue has a `place_id`: a 52 px `--ink` "Take me there" button. If not: the note in a `--chip` box (online, other campus, ask your department).
@@ -216,7 +216,8 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - A 48 px row: "Exam reminders" 16/600 and a 52 × 32 switch (`role="switch"`, `aria-checked`), `--accent` when on. The hint below reads "Get a notification when it's time to leave for each paper" (off) or "A notification 10 minutes before you need to leave for each paper" (on).
     - On an iPhone in Safari (not added to the Home Screen) the switch is disabled, and the hint reads "Add Wayfinder to your Home Screen first, then turn on reminders here", with how. Where push isn't supported it says so.
     - Permission denied: the switch stays off, and a `--danger` line explains how to allow notifications again in that phone's settings.
-    - When on: a "Leave from" row with the place's name ("Commonwealth Hall", or "My last known spot (near Balme Library)") and a 48 px Change. Change opens a places search with 48 px results, plus 48 px "My last known spot" and Cancel pills. With no known spot yet, a hint says to open the map once or pick a place. Then "3 reminders set."
+    - When on: a "Leave from" row with the place's name ("Commonwealth Hall", "My last known spot (near Balme Library)", or just "My last known spot" when it isn't near a named place) and a 48 px Change. Change opens a places search with 48 px results, plus 48 px "My last known spot" and Cancel pills. With no known spot yet, a hint says to open the map once or pick a place. Then "3 reminders set."
     - Each upcoming paper with a leave time shows "Leave by 6:50" in 15/700 `--accent-strong` under its date and time.
+    - A paper that gets no reminder says why, in a 13 px `--muted` line: "Too late for a reminder" when its reminder time has passed, or "No reminder: no room to walk to" when its venue isn't on the map. Past, folded and undated papers say nothing.
     - Tapping a reminder opens My exams at that paper. A folded paper is unfolded, and the card gets a 3 px `--accent` outline.
 - Every control is at least 48 px tall and labelled. The layout works at 390 px wide.

@@ -2,7 +2,7 @@
 // "Take me there", and "Add to My exams". search.js owns where it goes and when it redraws.
 // The index number is read on the phone to pick the student's exam room; it is never sent.
 
-import { loadStore, saveStore, STORE_KEY, chosenVenue, sittingFor, fmtDate, fmtTime, relDay } from './exams-core.js';
+import { loadStore, saveStore, STORE_KEY, chosenVenue, sittingFor, fmtDate, fmtTime, relDay, titleCase } from './exams-core.js';
 import { courseVenues, examsToShow, examsNote, addCourse } from './course-core.js';
 
 const DAY_NAMES = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
@@ -28,13 +28,15 @@ const goBtn = (label, onclick) => el('button', { type: 'button', class: 'cr-go',
 const roomText = (room) => (room ? (/^\d/.test(room) ? `Room ${room}` : room) : '');
 
 // deps:
-//   code, places, venuesData (course-venues.json), result (exams lookup result or null while loading)
+//   code, title (from courses.json, or null: then only the code shows), places, venuesData
+//   (course-venues.json), result (exams lookup result or null while loading)
 //   now, go(place, room) routes there, roomFor(name, placeId) -> room-code room or null
 //   retry() asks again after a failure, onAdded() redraws after "Add to My exams"
-export function courseCard({ code, places, venuesData, result, now, go, roomFor, retry, note }) {
+export function courseCard({ code, title = null, places, venuesData, result, now, go, roomFor, retry, note }) {
   const byId = new Map((places || []).map((p) => [p.id, p]));
   const card = el('article', { class: 'cr', 'aria-labelledby': `cr-h-${code}` });
   card.append(el('p', { class: 'cr-eyebrow', text: 'Course' }), el('h2', { id: `cr-h-${code}`, class: 'cr-code', text: code }));
+  if (title) card.append(el('p', { class: 'cr-title', text: title }));
 
   // Lectures: from the team's table, when it has this course.
   card.append(el('h3', { class: 'cr-head', text: 'Lectures' }));
@@ -78,7 +80,7 @@ export function courseCard({ code, places, venuesData, result, now, go, roomFor,
           'span',
           { class: 'cr-text' },
           el('span', { class: 'cr-when', text: [fmtDate(p.date), fmtTime(p.time), past ? null : rel].filter(Boolean).join(' · ') }),
-          el('span', { class: 'cr-where', text: p.code !== code ? `${p.code}` : prettyTitle(p.title) }),
+          el('span', { class: 'cr-where', text: p.code !== code ? `${p.code}` : titleCase(p.title) }),
           sittingFor(p, index) === 'not_mine' ? el('span', { class: 'cr-hint', text: 'Not your batch' }) : null,
         ),
       );
@@ -128,4 +130,3 @@ export function courseCard({ code, places, venuesData, result, now, go, roomFor,
   return card;
 }
 
-const prettyTitle = (t) => (t && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(/-])([a-z])/g, (_, a, b) => a + b.toUpperCase()) : t || '');

@@ -11,10 +11,10 @@ import { get, set, subscribe, loadPlaces } from './state.js';
 import { searchPlaces } from './search.js';
 import {
   loadStore, saveStore, parseCodes, examsUrl, cleanIndex, mergeRefresh, editPaper, manualPaper,
-  addRead, confirmRead, unchecked, chosenVenue, sortPapers, nextPaper, isPast, sittingFor, isFolded, fmtDate, fmtTime, relDay, MAX_CODES,
+  addRead, confirmRead, unchecked, chosenVenue, sortPapers, nextPaper, isPast, sittingFor, isFolded, fmtDate, fmtTime, relDay, MAX_CODES, paperHeading,
 } from './exams-core.js';
 import { prepareTimetable, UploadError } from './timetable-upload.js';
-import { initReminders, renderReminders, papersChanged, leaveFor } from './reminders.js';
+import { initReminders, renderReminders, papersChanged, leaveFor, reminderNote } from './reminders.js';
 
 const FETCH_TIMEOUT_MS = 15000;
 const READ_TIMEOUT_MS = 90000; // the server gives up at 60 s (Claude at 50 s); the upload can be slow on top
@@ -84,7 +84,6 @@ const ICON = {
 const now = () => Date.now();
 const visible = () => store.papers.filter((p) => !p.deleted);
 const byId = (id) => store.papers.find((p) => p.id === id);
-const prettyTitle = (t) => (t && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(/-])([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/\b(Ii|Iii|Iv)\b/g, (m) => m.toUpperCase()) : t || '');
 
 function whenText(p) {
   const parts = [fmtDate(p.date), fmtTime(p.time)].filter(Boolean);
@@ -558,9 +557,10 @@ function renderPaper(p) {
   const rel = relDay(p.date, now());
   const card = el('article', { class: `ex-paper${past ? ' ex-past' : ''}`, 'aria-labelledby': `ex-t-${p.id}` });
   const badge = p.manual ? 'Added by you' : editedText(p) || (p.from === 'read' ? 'From your timetable' : null);
+  const head = paperHeading(p); // no title: the code is the heading, shown once
   card.append(
-    el('div', { class: 'ex-top' }, el('span', { class: 'ex-code', text: p.code }), badge ? el('span', { class: 'ex-badge', text: badge }) : null),
-    el('h3', { id: `ex-t-${p.id}`, class: 'ex-title', text: prettyTitle(p.title) || p.code }),
+    el('div', { class: 'ex-top' }, head.code ? el('span', { class: 'ex-code', text: head.code }) : null, badge ? el('span', { class: 'ex-badge', text: badge }) : null),
+    el('h3', { id: `ex-t-${p.id}`, class: 'ex-title', text: head.title }),
     el(
       'p',
       { class: 'ex-when' },
@@ -571,6 +571,8 @@ function renderPaper(p) {
   );
   const leave = past ? '' : leaveFor(p.id);
   if (leave) card.append(el('p', { class: 'ex-leave', text: leave }));
+  const noReminder = past ? '' : reminderNote(p.id); // "Too late for a reminder", "No reminder: no room to walk to"
+  if (noReminder) card.append(el('p', { class: 'ex-hint ex-no-reminder', text: noReminder }));
   if (ui.editing === p.id) {
     card.append(renderForm(p));
     return card;

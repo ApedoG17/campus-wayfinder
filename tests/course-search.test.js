@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  courseCodeOf, placePrefixes, courseVenues, examsToShow, examsNote, addCourse, createExamLookup, debounce,
+  courseCodeOf, placePrefixes, courseVenues, examsToShow, examsNote, addCourse, createExamLookup, createCourseTitles, debounce,
 } from '../src/course-core.js';
-import { emptyStore } from '../src/exams-core.js';
+import { emptyStore, titleCase } from '../src/exams-core.js';
 import { parseRoomCode } from '../src/room-codes.js';
 import { roomResult } from '../src/search.js';
 
@@ -144,4 +144,58 @@ test('"Add to My exams": the code and its papers join, other papers stay, no sit
   assert.deepEqual([again.added, again.store.papers.length, again.full], [0, 3, false]);
   const full = addCourse({ ...store, codes: Array.from({ length: 12 }, (_, i) => `ABCD${100 + i}`) }, 'DCIT323', [paper()]);
   assert.deepEqual([full.full, full.added, full.store.codes.length], [true, 1, 12]);
+});
+
+// ---------------------------------------------------------------- course titles (#72)
+
+test('titles read in normal case; numerals, acronyms and mixed-case words are kept', () => {
+  for (const [raw, want] of [
+    ['DATA STRUCTURES & ALGORITHM I', 'Data Structures & Algorithm I'],
+    ['TEACHING FRENCH AS A FOREIGN LANGUAGE II', 'Teaching French as a Foreign Language II'],
+    ['INTRODUCTION TO IT PROBLEM SOLVING', 'Introduction to IT Problem Solving'],
+    ['THE ROLE OF ICT IN JHS', 'The Role of ICT in JHS'],
+    ['PROGRAMMING 1 (WITH C++)', 'Programming 1 (With C++)'],
+    ['CALCULUS I(+PRE MATHS): SINGLE VARIABLE', 'Calculus I(+Pre Maths): Single Variable'],
+    ['PRINCIPLES OF 3D ENVIRONMENT', 'Principles of 3D Environment'],
+    ['E-BUSINESS ARCHITECTURES', 'E-Business Architectures'],
+    ['HISTORY OF AFRICA III: THE WEST', 'History of Africa III: The West'],
+    ["WOMEN'S WRITING", "Women's Writing"],
+    ['NGOs IN DEVELOPMENT WORK', 'NGOs in Development Work'],
+    ['Writing Skills II', 'Writing Skills II'],
+  ]) assert.equal(titleCase(raw), want, raw);
+  assert.equal(titleCase(''), '');
+  assert.equal(titleCase(null), '');
+});
+
+test('course titles: loaded once, only when asked, and null when the code has none', async () => {
+  let calls = 0;
+  const titles = createCourseTitles(async () => { calls += 1; return [{ code: 'DCIT204', title: 'DATA STRUCTURES & ALGORITHM I', level: 200, lastExam: null }]; });
+  assert.equal(calls, 0, 'nothing is fetched until a course code is typed');
+  assert.equal(titles.title('DCIT204'), null, 'no title before it loads: the card shows the code');
+  assert.equal(titles.loaded(), false);
+  const [a, b] = await Promise.all([titles.load(), titles.load()]);
+  assert.ok(a && b);
+  await titles.load();
+  assert.equal(calls, 1, 'one fetch for the session');
+  assert.equal(titles.title('DCIT204'), 'Data Structures & Algorithm I');
+  assert.equal(titles.title('dcit204'), 'Data Structures & Algorithm I');
+  assert.equal(titles.title('DCIT999'), null, 'not in the list: just the code');
+});
+
+test('course titles: a failed load is forgotten, so the next code tries again', async () => {
+  let calls = 0;
+  const titles = createCourseTitles(async () => { calls += 1; if (calls === 1) throw new Error('offline'); return []; });
+  assert.equal(await titles.load(), false);
+  assert.equal(titles.loaded(), false);
+  assert.equal(await titles.load(), true);
+  assert.equal(calls, 2);
+});
+
+test('data/courses.json gives titles for real codes', async () => {
+  const list = JSON.parse(readFileSync(new URL('../data/courses.json', import.meta.url)));
+  const titles = createCourseTitles(async () => list);
+  await titles.load();
+  const first = list[0];
+  assert.equal(titles.title(first.code), titleCase(first.title));
+  assert.equal(titles.title(courseCodeOf('abcs 101', prefixes)), 'Introductory Animal Biology');
 });

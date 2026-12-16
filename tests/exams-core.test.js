@@ -4,7 +4,7 @@ import {
   pickVenue, chosenVenue, sortPapers, nextPaper, mergeRefresh, editPaper, manualPaper, fromApi,
   loadStore, saveStore, emptyStore, parseCodes, examsUrl, cleanIndex,
   fmtDate, fmtTime, relDay, isPast, STORE_KEY, STORE_VERSION, sittingFor, isFolded,
-  fromRead, addRead, confirmRead, unchecked,
+  fromRead, addRead, confirmRead, unchecked, paperHeading,
 } from '../src/exams-core.js';
 
 const V = (name, from, to, extra = {}) => ({ name, from, to, place_id: 'p', kind: 'place', note: null, detail: null, ...extra });
@@ -397,4 +397,11 @@ test('refresh replaces a read paper STS lists with the same code, date and time'
   // Same code, another time: not the same sitting, so the read paper stays beside STS's.
   const moved = mergeRefresh([r], [{ ...fresh, time: '15:00' }]);
   assert.deepEqual(moved.map((x) => [x.from, x.time]), [['sts', '15:00'], ['read', '12:00']]);
+});
+
+test('a paper with no title shows its code once', () => {
+  const hand = manualPaper({ code: 'DCIT204', date: '2027-01-23', time: '07:30' });
+  assert.deepEqual(paperHeading(hand), { code: null, title: 'DCIT204' });
+  assert.deepEqual(paperHeading({ ...hand, title: '   ' }), { code: null, title: 'DCIT204' });
+  assert.deepEqual(paperHeading({ ...hand, title: 'DATA STRUCTURES' }), { code: 'DCIT204', title: 'Data Structures' });
 });
