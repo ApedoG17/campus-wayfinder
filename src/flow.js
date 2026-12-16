@@ -312,7 +312,7 @@ function renderIdentify() {
   renderAlt();
 }
 
-// ---------------------------------------------------------------- saved trip (#62, D25)
+// ---------------------------------------------------------------- saved trip (#62, D29)
 
 let resume = null; // { trip, dest } offered on the home screen after the app was closed
 

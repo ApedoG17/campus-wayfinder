@@ -23,8 +23,8 @@ Reference renders (390 × 844): `contract/mockup/screen-1.png` … `screen-5.png
   - capture → guide: the user taps Map, which browses the map with no destination.
   - identify → guide: a destination is picked.
   - guide → identify: × "End guidance" clears `destination`; × also closes map browsing.
-  - guide → arrived: the photo is a sure match, or the user taps "I'm here" and GPS agrees or they insist (D25).
-  - identify → guide: "Continue" on the saved-trip card (D25).
+  - guide → arrived: the photo is a sure match, or the user taps "I'm here" and GPS agrees or they insist (D29).
+  - identify → guide: "Continue" on the saved-trip card (D29).
   - arrived → identify: "Go somewhere else" clears `destination`.
   - identify → exams: the "My exams" card (exams.js).
   - exams → identify: the back button (exams.js).
@@ -118,7 +118,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - A 64×48 photo, or a neutral tile when there is no photo.
     - "Look for this building" (12 px muted), then "JQB · lecture hall" (14/600).
     - An "I'm here" button (soft accent, 14 px radius, 44 px).
-    - The arrival prompt reuses this slot as a banner: a pin icon, then "Within 12 m. Snap the building to confirm." with a camera button and "I'm here". The same banner asks when GPS disagrees with "I'm here", when GPS can't tell, and when a photo match is unsure (D25).
+    - The arrival prompt reuses this slot as a banner: a pin icon, then "Within 12 m. Snap the building to confirm." with a camera button and "I'm here". The same banner asks when GPS disagrees with "I'm here", when GPS can't tell, and when a photo match is unsure (D29).
   - **C** simulate button: a small white pill above the guide card, aligned right.
 - **C map** (mockup 4):
   - Light base tiles: CARTO Positron `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`, attribution "© OpenStreetMap contributors © CARTO".
@@ -199,4 +199,11 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - "Save changes" (`--accent`, 48 px) and Cancel.
     - "Add a paper by hand" opens the same form, with a course-code field.
   - At the bottom: "Refresh from UG timetable" (a 48 px pill) and the time of the last update.
+  - "Exam reminders" (D25): a white, 20 px radius card under the setup card, shown once there are papers.
+    - A 48 px row: "Exam reminders" 16/600 and a 52 × 32 switch (`role="switch"`, `aria-checked`), `--accent` when on. The hint below reads "Get a notification when it's time to leave for each paper" (off) or "A notification 10 minutes before you need to leave for each paper" (on).
+    - On an iPhone in Safari (not added to the Home Screen) the switch is disabled, and the hint reads "Add Wayfinder to your Home Screen first, then turn on reminders here", with how. Where push isn't supported it says so.
+    - Permission denied: the switch stays off, and a `--danger` line explains how to allow notifications again in that phone's settings.
+    - When on: a "Leave from" row with the place's name ("Commonwealth Hall", or "My last known spot (near Balme Library)") and a 48 px Change. Change opens a places search with 48 px results, plus 48 px "My last known spot" and Cancel pills. With no known spot yet, a hint says to open the map once or pick a place. Then "3 reminders set."
+    - Each upcoming paper with a leave time shows "Leave by 6:50" in 15/700 `--accent-strong` under its date and time.
+    - Tapping a reminder opens My exams at that paper. A folded paper is unfolded, and the card gets a 3 px `--accent` outline.
 - Every control is at least 48 px tall and labelled. The layout works at 390 px wide.

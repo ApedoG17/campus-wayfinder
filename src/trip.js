@@ -1,6 +1,6 @@
 // The trip being walked: is "I'm here" believable (#61), is a photo match sure enough
 // (#63), and the copy on the phone that survives closing the app (#62). Pure functions,
-// used by flow.js. See contract/decisions.md D25.
+// used by flow.js. See contract/decisions.md D29.
 
 import { distanceToPlace, usableFix } from './geo.js';
 
