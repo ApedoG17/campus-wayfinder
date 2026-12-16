@@ -198,4 +198,11 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - "Save changes" (`--accent`, 48 px) and Cancel.
     - "Add a paper by hand" opens the same form, with a course-code field.
   - At the bottom: "Refresh from UG timetable" (a 48 px pill) and the time of the last update.
+  - "Exam reminders" (D25): a white, 20 px radius card under the setup card, shown once there are papers.
+    - A 48 px row: "Exam reminders" 16/600 and a 52 × 32 switch (`role="switch"`, `aria-checked`), `--accent` when on. The hint below reads "Get a notification when it's time to leave for each paper" (off) or "A notification 10 minutes before you need to leave for each paper" (on).
+    - On an iPhone in Safari (not added to the Home Screen) the switch is disabled, and the hint reads "Add Wayfinder to your Home Screen first, then turn on reminders here", with how. Where push isn't supported it says so.
+    - Permission denied: the switch stays off, and a `--danger` line explains how to allow notifications again in that phone's settings.
+    - When on: a "Leave from" row with the place's name ("Commonwealth Hall", or "My last known spot (near Balme Library)") and a 48 px Change. Change opens a places search with 48 px results, plus 48 px "My last known spot" and Cancel pills. With no known spot yet, a hint says to open the map once or pick a place. Then "3 reminders set."
+    - Each upcoming paper with a leave time shows "Leave by 6:50" in 15/700 `--accent-strong` under its date and time.
+    - Tapping a reminder opens My exams at that paper. A folded paper is unfolded, and the card gets a 3 px `--accent` outline.
 - Every control is at least 48 px tall and labelled. The layout works at 390 px wide.
