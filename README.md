@@ -24,6 +24,8 @@ npx vercel env add ANTHROPIC_API_KEY   # Production and Preview
 npx vercel --prod
 ```
 
+Exam reminders (decisions.md D25) also need these, for Production and Preview: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (make a pair with `npm run vapid-keys`), `VAPID_SUBJECT` (a `mailto:` address) and `REMINDERS_CRON_SECRET` (a long random string). contract/api.md says what each is. Never commit their values. Supabase's `pg_cron` calls `POST /api/reminders-send` every minute with `Authorization: Bearer <REMINDERS_CRON_SECRET>`. Without these, reminders can't be turned on, and the rest of the app works.
+
 The `api/*.js` files are serverless functions. `vercel.json` bundles `data/**` with them and sets a Permissions-Policy that allows the camera, geolocation and motion sensors.
 
 ## Data
@@ -85,4 +87,4 @@ Place data and map tiles are © [OpenStreetMap](https://www.openstreetmap.org/co
 
 ## Privacy
 
-Photos are shrunk to 1024 px on the phone, sent once for recognition, and never stored. Feedback logs only the place id and yes/no.
+Photos are shrunk to 1024 px on the phone, sent once for recognition, and never stored. Feedback logs only the place id and yes/no. Exam reminders store the phone's push address and, for each reminder, a random key and a send time. The reminder text stays on the phone.
