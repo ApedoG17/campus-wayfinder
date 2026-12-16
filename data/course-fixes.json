@@ -1,0 +1,4 @@
+{
+  "_help": "Hand corrections to data/courses.json, by course code in capitals with no space. title: the right name, which also adds a course STS doesn't list. drop: true takes a course out. Example: \"DCIT204\": { \"title\": \"Data Structures and Algorithms I\" }. Run `npm run fetch-courses` after editing.",
+  "fixes": {}
+}

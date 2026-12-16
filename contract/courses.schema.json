@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "campus-wayfinder/courses.schema.json",
+  "title": "Campus Wayfinder courses.json",
+  "description": "data/courses.json: UG courses seen on STS, sorted by code, plus hand additions. Built by npm run fetch-courses. Not complete: STS lists only courses that have an exam.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["code", "title", "level", "lastExam"],
+    "additionalProperties": false,
+    "properties": {
+      "code": { "type": "string", "pattern": "^[A-Z]{3,5}[0-9]{3}$", "description": "Unique, e.g. DCIT204. Batches and campuses are folded into the plain code." },
+      "title": { "type": "string", "minLength": 1, "description": "As STS writes it, without the campus or batch. Often in capitals." },
+      "level": { "type": "integer", "minimum": 0, "maximum": 900, "multipleOf": 100, "description": "From the code's first digit. 0 for codes such as LANG008." },
+      "lastExam": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Date of the latest exam seen on STS; null for a course added by hand that STS has never listed." }
+    }
+  }
+}
