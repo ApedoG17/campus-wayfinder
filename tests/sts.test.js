@@ -208,6 +208,33 @@ test('codes STS does not know come back in not_found, not as an error', async ()
   assert.deepEqual(body.papers.map((p) => p.code), ['DCIT204']);
 });
 
+// A real STS page with its result rows replaced.
+const withRows = (rows) => ONE.replace(/(<tbody[^>]*>)[\s\S]*?(<\/tbody>)/i, `$1${rows}$2`);
+const DCIT204_ROW = ONE.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i)[1];
+
+test('two sittings of one course (same code, another date) are both kept', async () => {
+  const resit = DCIT204_ROW.replace('August 31, 2026', 'September 28, 2026').replace('7:30 am', '3:00 pm');
+  mockSts({ DCIT204: withRows(DCIT204_ROW + resit + DCIT204_ROW) });
+  const { status, body } = await call({ codes: 'DCIT204' });
+  assert.equal(status, 200);
+  assert.deepEqual(body.papers.map((p) => [p.course, p.code, p.date, p.time]), [
+    ['DCIT204', 'DCIT204', '2026-08-31', '07:30'],
+    ['DCIT204', 'DCIT204', '2026-09-28', '15:00'],
+  ]);
+  assert.equal(body.papers[1].venues[0].place_id, 'university-of-ghana-computing-systems-ugcs');
+});
+
+test('a code whose batches are all unreachable is in unreachable, not not_found', async () => {
+  // DCIT206 is only on STS as "DCIT216/DCIT206-Batch 1" and "… Batch 2", which STS cannot serve.
+  const urls = mockSts({ DCIT206: withRows('') });
+  const { status, body } = await call({ codes: 'DCIT206' });
+  assert.equal(status, 200);
+  assert.equal(urls.length, 1);
+  assert.deepEqual(body.papers, []);
+  assert.deepEqual(body.not_found, []);
+  assert.deepEqual(body.unreachable, ['DCIT216/DCIT206-Batch 1', 'DCIT216/DCIT206-Batch 2']);
+});
+
 test('bad input is a 400 and STS is not called', async () => {
   globalThis.fetch = async () => { throw new Error('should not fetch'); };
   for (const codes of [undefined, '', 'DCIT20', 'DCIT204,<script>', Array.from({ length: 13 }, (_, i) => `DCIT${200 + i}`).join(',')]) {

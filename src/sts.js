@@ -117,12 +117,14 @@ export function baseCodes(stsCode) {
 //   request:     STS codes to ask for, de-duplicated, in option order after the plain codes
 //   unknown:     typed codes STS does not list at all
 //   unreachable: batch options STS lists but cannot serve (their value has a space, see parseOptions)
+//   unreachableFor: typed codes with at least one unreachable option
 //   owner:       Map STS code (upper case) -> typed code it was requested for
 export function expandCodes(html, codes) {
   const options = parseOptions(html);
   const request = [];
   const unknown = [];
   const unreachable = [];
+  const unreachableFor = new Set();
   const owner = new Map();
   const add = (stsCode, typed) => {
     const key = stsCode.toUpperCase();
@@ -138,10 +140,12 @@ export function expandCodes(html, codes) {
       const batch = !exact && !want.includes('-') && label.toUpperCase() !== want && baseCodes(label).includes(want);
       if (!exact && !batch) continue;
       found = true;
-      if (value !== label) unreachable.push(label);
-      else add(value, typed);
+      if (value !== label) {
+        unreachable.push(label);
+        unreachableFor.add(typed);
+      } else add(value, typed);
     }
     if (!found) unknown.push(typed);
   }
-  return { request, unknown, unreachable: [...new Set(unreachable)], owner };
+  return { request, unknown, unreachable: [...new Set(unreachable)], unreachableFor, owner };
 }

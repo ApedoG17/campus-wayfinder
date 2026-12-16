@@ -98,8 +98,10 @@ export default async function handler(req, res) {
   const out = [];
   for (const p of papers) {
     const key = p.code.toUpperCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
+    // One course can sit more than once (same code, another date or time): keep each sitting.
+    const sitting = `${key}|${p.date}|${p.time}`;
+    if (seen.has(sitting)) continue;
+    seen.add(sitting);
     const course = plan.owner.get(key) || codes.find((c) => key === c || key.startsWith(`${c}-`)) || null;
     if (course) found.add(course);
     out.push({
@@ -112,7 +114,8 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json({
     papers: out,
-    not_found: codes.filter((c) => !found.has(c)),
+    // A code whose batches are only in `unreachable` is known to STS, so it is not "not found".
+    not_found: codes.filter((c) => !found.has(c) && !plan.unreachableFor.has(c)),
     unreachable: plan.unreachable,
     source: 'sts',
     fetched_at: new Date().toISOString(),

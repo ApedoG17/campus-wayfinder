@@ -71,8 +71,9 @@ Response 200:
 - `course` is the code the student typed and `code` is STS's code for the paper. A plain code also returns that course's batch papers (`UGRC210` gives `UGRC210`, `UGRC210-Batch-1` and `UGRC210-Batch-2`), because STS only returns the batches when they are asked for by name.
 - `date` is `YYYY-MM-DD` and `time` is 24-hour `HH:MM`, both in Ghana time (UTC+0). Either is `null` if STS's text can't be read.
 - `venues`: every venue for the paper, in STS's order. `from`/`to` is the index-number range as strings, or `null` when STS gives no range. The app picks the student's venue on the phone. `place_id`, `kind`, `note` and `detail` come from `matchVenue()` in `src/venues.js`, and `place_id` is `null` when no building matched.
-- `not_found`: typed codes with no paper on STS. This is not an error.
-- `unreachable`: batch codes STS lists but cannot serve, for example `UGBS104-Main Campus batch 1`. STS writes these option values unquoted, so the space cuts them short. A student in one of those batches enters the paper by hand.
+- A course that sits more than once (same `code`, a different `date` or `time`) gives one paper per sitting.
+- `not_found`: typed codes with no paper on STS. This is not an error. A code whose only batches are in `unreachable` is left out of `not_found`.
+- `unreachable`: batch codes STS lists but cannot serve, for example `UGBS104-Main Campus batch 1`. STS writes these option values unquoted, so the space cuts them short. Sending the full label (`UGBS104-Main%20Campus%20batch%201`) returns nothing either; checked 2026-12-16. A student in one of those batches enters the paper by hand.
 - 502 `sts_unavailable` when STS takes longer than 8 s, returns an error status, or sends a page that can't be read. The app then falls back to manual entry.
 - `Cache-Control: no-store`. 405 for any method other than GET.
 
