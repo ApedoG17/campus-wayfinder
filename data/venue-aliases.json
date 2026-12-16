@@ -1,0 +1,184 @@
+{
+  "_about": "Maps STS exam venue names (sts.ug.edu.gh) to place ids in places.json, for #38. Rules are tried in order on the normalised name (upper case, letters/digits/spaces only, index numbers removed); the first match wins. place_id null means the paper has no building to walk to. 'note' is shown under the venue (e.g. a floor). Built from STS's 372 venue names, December 2026.",
+  "rules": [
+    {
+      "match": "\\b(TAKE HOME|TERM PAPER)\\b",
+      "place_id": null,
+      "kind": "no_venue",
+      "note": "No exam room: take-home or term paper"
+    },
+    {
+      "match": "\\b(ONLINE|OFFSITE)\\b",
+      "place_id": null,
+      "kind": "online",
+      "note": "Online / off-site"
+    },
+    {
+      "match": "^CONTACT\\b|^DEPARTMENTS?$",
+      "place_id": null,
+      "kind": "department",
+      "note": "Ask your department for the room"
+    },
+    {
+      "match": "^ACC\\b|\\bCHS\\b|\\bMATERNITY\\b|\\bSBAHS\\b",
+      "place_id": null,
+      "kind": "other_campus",
+      "note": "Not on Legon main campus (Accra City Campus or Korle Bu)"
+    },
+    {
+      "match": "\\bJQB\\b|JONES QUART",
+      "place_id": "jqb",
+      "kind": "place"
+    },
+    {
+      "match": "\\bNEW ?N ?BLOCK\\b|\\bNEW BLOCK 2\\b|\\bNNB\\b",
+      "place_id": "new-n-block-nnb",
+      "kind": "place"
+    },
+    {
+      "match": "\\bN ?BLOCK\\b",
+      "place_id": "n-block",
+      "kind": "place",
+      "note": "N Block / K. Folson Building"
+    },
+    {
+      "match": "\\bK FOLSON\\b",
+      "place_id": "k-folson-building",
+      "kind": "place"
+    },
+    {
+      "match": "\\bK ?[AB] ?BUSIA\\b|\\bKA BUSIA\\b",
+      "place_id": "k-a-busia-building-kab",
+      "kind": "place"
+    },
+    {
+      "match": "\\bL?ARWA[YR]\\b|\\bORACCA\\b",
+      "place_id": "larway-oraca-building",
+      "kind": "place",
+      "note": "Larway / Oracca Tetteh Building"
+    },
+    {
+      "match": "\\bCENTR[A-Z]* CAF",
+      "place_id": "central-cafeteria",
+      "kind": "place"
+    },
+    {
+      "match": "\\bGCB\\b",
+      "place_id": "gcb-lecture-building",
+      "kind": "place"
+    },
+    {
+      "match": "\\bTO[P]? OF BOOK ?SHOP\\b",
+      "place_id": "university-of-ghana-bookshop",
+      "kind": "place",
+      "note": "Rooms above the Bookshop"
+    },
+    {
+      "match": "\\bFCOS\\b|\\bHOME SCIENCE\\b",
+      "place_id": "home-science-annex",
+      "kind": "place",
+      "note": "FCOS / Home Science Annex"
+    },
+    {
+      "match": "\\bUG(CS|CSC|ITD|TID)\\b|\\bUGCSLAB|\\bUGCSC\\b",
+      "place_id": "university-of-ghana-computing-systems-ugcs",
+      "kind": "place",
+      "note": "UGCS computer labs"
+    },
+    {
+      "match": "\\bBALME\\b",
+      "place_id": "balme-library",
+      "kind": "place"
+    },
+    {
+      "match": "\\bAKUAFO\\b",
+      "place_id": "akuafo-hall",
+      "kind": "place"
+    },
+    {
+      "match": "\\bGRADUATE (SCHOOL|BLOCK)\\b|\\bOPP(OSITE)? PRESEC\\b",
+      "place_id": "ugbs-graduate-campus",
+      "kind": "place",
+      "note": "UGBS Graduate School, opposite Presec"
+    },
+    {
+      "match": "\\bUGBS\\b|\\bBUSINESS SCHOOL\\b",
+      "place_id": "business-school",
+      "kind": "place"
+    },
+    {
+      "match": "\\bLAW\\b",
+      "place_id": "school-of-law",
+      "kind": "place"
+    },
+    {
+      "match": "\\bENGINEERING\\b",
+      "place_id": "school-of-engineering-sciences",
+      "kind": "place"
+    },
+    {
+      "match": "\\bLECIAD\\b",
+      "place_id": "leciad-legon",
+      "kind": "place"
+    },
+    {
+      "match": "\\bMATH|\\bSTAT",
+      "place_id": "department-of-mathematics",
+      "kind": "place",
+      "note": "Maths / Statistics"
+    },
+    {
+      "match": "\\bNURSING\\b",
+      "place_id": "school-of-nursing-and-midwifery",
+      "kind": "place"
+    },
+    {
+      "match": "\\bINFORMATION ?STUDIES|INFORMATIONSTUDIES",
+      "place_id": "information-studies-labs",
+      "kind": "place"
+    },
+    {
+      "match": "\\bGEOGRAPHY\\b",
+      "place_id": "department-of-geography-and-resource-development-legon",
+      "kind": "place"
+    },
+    {
+      "match": "\\bCOMMUNICATION",
+      "place_id": "school-of-communication-studies",
+      "kind": "place"
+    },
+    {
+      "match": "\\bCHINESE\\b",
+      "place_id": "confucius-institute",
+      "kind": "place"
+    },
+    {
+      "match": "SCHOOLOFENGINEERING",
+      "place_id": "school-of-engineering-sciences",
+      "kind": "place"
+    },
+    {
+      "match": "SCHOOLOFNURSING",
+      "place_id": "school-of-nursing-and-midwifery",
+      "kind": "place"
+    },
+    {
+      "match": "\\bSCHOO?L? OF AGRIC|\\bSOA\\b|\\bLEVENTIS\\b|\\bLT1 SCHOOL OF AGRICULTURE\\b",
+      "place_id": "college-of-agric-and-consumer-science-legon",
+      "kind": "place",
+      "note": "School of Agriculture"
+    },
+    {
+      "match": "\\bJ ?R ?A\\b",
+      "place_id": "psychology-department",
+      "kind": "place",
+      "note": "J. R. A. ICT Centre, behind the Psychology Department, next to Kofi Drah Conference Centre"
+    },
+    {
+      "match": "\\bCOE\\b|\\bSCDE\\b|COLLEGE OF EDUCATION",
+      "place_id": "college-of-education",
+      "kind": "place",
+      "note": "College of Education / SCDE lab"
+    }
+  ]
+}
