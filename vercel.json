@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
+    "api/exams-read.js": {
+      "includeFiles": "data/**",
+      "maxDuration": 60
+    },
     "api/*.js": {
       "includeFiles": "data/**",
       "maxDuration": 15

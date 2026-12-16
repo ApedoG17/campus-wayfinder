@@ -1,8 +1,11 @@
 // "My exams" logic (#38, decisions.md D24). Pure: no DOM, no network, no storage of its own.
 // A saved paper:
 //   { id, course, code, title, date, time, venues: [{ name, from, to, place_id, kind, note, detail }],
-//     src: { date, time } | null   what STS said when it was fetched (null: added by hand)
-//     manual: true                 added by hand: a refresh never drops it
+//     from: 'sts' | 'read' | 'hand'  where it came from: UG's timetable (STS), read from the
+//                                  student's own pasted or uploaded timetable, or added by hand
+//     src: { date, time } | null   what STS (or the reading) said (null: added by hand)
+//     manual: true                 added by hand (from 'hand'): a refresh never drops it
+//     checked: true                a 'read' paper the student confirmed ("Looks right")
 //     edited: { date?, time?, venue?, title? }  fields the student corrected: a refresh keeps them
 //     venue: { place_id, name, note, detail } | null   venue the student picked from the map
 //     pick: venue name | null      the student's own room among `venues`
@@ -177,6 +180,7 @@ export function newId(prefix = 'p') {
 export function fromApi(p) {
   return {
     id: newId('s'),
+    from: 'sts',
     course: p.course || p.code,
     code: p.code,
     title: p.title || '',
@@ -185,6 +189,7 @@ export function fromApi(p) {
     venues: Array.isArray(p.venues) ? p.venues : [],
     src: { date: p.date || null, time: p.time || null },
     manual: false,
+    checked: true,
     edited: {},
     venue: null,
     pick: null,
@@ -193,19 +198,47 @@ export function fromApi(p) {
   };
 }
 
+// A paper from /api/exams-read (the student's own timetable), as saved. Shown with a
+// "check each paper" banner until the student says it looks right.
+export function fromRead(p) {
+  return { ...fromApi(p), id: newId('r'), from: 'read', checked: false };
+}
+
+// A read paper is replaced by STS's when STS lists the same code, date and time.
+const sameSitting = (p, f) => p.code.toUpperCase() === String(f.code).toUpperCase() && p.src && p.src.date === f.date && p.src.time === f.time;
+
+// Add read papers to the saved list. One already there (same code, date and time) is not added twice.
+export function addRead(saved, read) {
+  const out = [...(saved || [])];
+  for (const r of read || []) {
+    if (out.some((p) => !p.deleted && sameSitting(p, r))) continue;
+    out.push(fromRead(r));
+  }
+  return out;
+}
+
+// "Looks right": every read paper counts as checked.
+export const confirmRead = (papers) => papers.map((p) => (p.from === 'read' && !p.checked ? { ...p, checked: true } : p));
+
+// Read papers the student has not confirmed yet (the banner shows while there are any).
+export const unchecked = (papers) => papers.filter((p) => p.from === 'read' && !p.checked && !p.deleted);
+
 const EDITABLE = ['date', 'time', 'title'];
 
-// Refreshing from STS: STS's papers replace the saved ones, except that a field the student
+// Refreshing from STS: STS's papers replace the saved STS papers, except that a field the student
 // edited keeps their value, their own room pick, "This is mine" and a delete stay, papers added by hand stay,
 // and saved STS papers that STS no longer lists are dropped.
-// A fresh paper matches a saved one with the same code and the same STS date and time, else
-// the first unmatched saved paper with that code (STS moved the date).
+// A fresh paper matches a saved STS paper with the same code and the same STS date and time, else
+// a read paper with the same code, date and time (STS's then replaces it), else the first unmatched
+// saved STS paper with that code (STS moved the date). Read papers STS doesn't match stay as they are.
 export function mergeRefresh(saved, fresh) {
-  const pool = (saved || []).filter((p) => !p.manual);
+  const pool = (saved || []).filter((p) => p.from !== 'hand' && !p.manual);
   const used = new Set();
   const take = (f) => {
-    let i = pool.findIndex((p, k) => !used.has(k) && p.code === f.code && p.src && p.src.date === f.date && p.src.time === f.time);
-    if (i < 0) i = pool.findIndex((p, k) => !used.has(k) && p.code === f.code);
+    const sts = (p) => p.from !== 'read';
+    let i = pool.findIndex((p, k) => !used.has(k) && sts(p) && p.code === f.code && p.src && p.src.date === f.date && p.src.time === f.time);
+    if (i < 0) i = pool.findIndex((p, k) => !used.has(k) && !sts(p) && sameSitting(p, f));
+    if (i < 0) i = pool.findIndex((p, k) => !used.has(k) && sts(p) && p.code === f.code);
     if (i < 0) return null;
     used.add(i);
     return pool[i];
@@ -225,7 +258,8 @@ export function mergeRefresh(saved, fresh) {
     }
     out.push(next);
   }
-  for (const p of saved || []) if (p.manual) out.push(p);
+  pool.forEach((p, k) => { if (p.from === 'read' && !used.has(k)) out.push(p); });
+  for (const p of saved || []) if (p.from === 'hand' || p.manual) out.push(p);
   return out;
 }
 
@@ -252,6 +286,7 @@ export function editPaper(paper, changes) {
 export function manualPaper({ code = '', title = '', date = null, time = null, venue = null } = {}) {
   return {
     id: newId('m'),
+    from: 'hand',
     course: String(code).toUpperCase(),
     code: String(code).toUpperCase(),
     title,
@@ -260,6 +295,7 @@ export function manualPaper({ code = '', title = '', date = null, time = null, v
     venues: [],
     src: null,
     manual: true,
+    checked: true,
     edited: {},
     venue,
     pick: null,
@@ -287,8 +323,11 @@ function cleanPaper(p) {
   const time = TIME_RE.test(p.time || '') ? p.time : null;
   const edited = {};
   if (p.edited && typeof p.edited === 'object') for (const k of [...EDITABLE, 'venue']) if (p.edited[k] === true) edited[k] = true;
+  // Saved before papers had `from`: by hand if manual, else from STS.
+  const from = ['sts', 'read', 'hand'].includes(p.from) ? p.from : p.manual === true ? 'hand' : 'sts';
   return {
     id: p.id,
+    from,
     course: str(p.course) || p.code,
     code: p.code,
     title: str(p.title) || '',
@@ -296,7 +335,8 @@ function cleanPaper(p) {
     time,
     venues: Array.isArray(p.venues) ? p.venues.map(cleanVenue).filter(Boolean) : [],
     src: p.src && typeof p.src === 'object' ? { date: str(p.src.date), time: str(p.src.time) } : null,
-    manual: p.manual === true,
+    manual: from === 'hand',
+    checked: from !== 'read' || p.checked === true,
     edited,
     venue: p.venue && typeof p.venue === 'object' && typeof p.venue.name === 'string'
       ? { place_id: str(p.venue.place_id), name: p.venue.name, note: str(p.venue.note), detail: str(p.venue.detail) }

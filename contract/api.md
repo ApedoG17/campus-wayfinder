@@ -73,13 +73,53 @@ Response 200:
 - `venues`: every venue for the paper, in STS's order. `from`/`to` is the index-number range as strings, or `null` when STS gives no range. The app picks the student's venue on the phone. `place_id`, `kind`, `note` and `detail` come from `matchVenue()` in `src/venues.js`, and `place_id` is `null` when no building matched.
 - A course that sits more than once (same `code`, a different `date` or `time`) gives one paper per sitting.
 - `not_found`: typed codes with no paper on STS. This is not an error. A code whose only batches are in `unreachable` is left out of `not_found`.
-- `unreachable`: batch codes STS lists but cannot serve, for example `UGBS104-Main Campus batch 1`. STS writes these option values unquoted, so the space cuts them short. Sending the full label (`UGBS104-Main%20Campus%20batch%201`) returns nothing either; checked 2026-12-16. A student in one of those batches enters the paper by hand.
+- `unreachable`: batch codes STS lists but cannot serve, for example `UGBS104-Main Campus batch 1`. STS writes these option values unquoted, so the space cuts them short. Sending the full label (`UGBS104-Main%20Campus%20batch%201`) returns nothing either; checked 2026-12-16. A student in one of those batches uploads or pastes their timetable (`POST /api/exams-read`) or enters the paper by hand.
 - 502 `sts_unavailable` when STS takes longer than 8 s, returns an error status, or sends a page that can't be read. The app then falls back to manual entry.
 - `Cache-Control: no-store`. 405 for any method other than GET.
 
+## POST /api/exams-read
+
+Reads exam papers from the student's own timetable (#38): text pasted from STS, or a screenshot, photo or PDF of it. Claude (`claude-sonnet-5-5`, the same SDK as `/api/locate`, no tools) reads the input, and the server checks every paper before returning it. It is for batches STS can't serve by code (`unreachable`, e.g. `UGBS104-Main Campus batch 1`) and for students who'd rather not type codes.
+
+Request, one of:
+
+- `{ "text": "<pasted timetable>" }`: at most 20,000 characters (413 `too_large` if longer).
+- `{ "file": "<base64>", "type": "image/jpeg" }`: `type` is `image/jpeg`, `image/png`, `image/webp` or `application/pdf`. A `data:` prefix is allowed. The app sends pictures as JPEG, max 2000 px on the long side, quality 0.85. It sends a PDF as it is when it fits the 4 MB body; a bigger one gets "send a screenshot instead".
+
+Response 200:
+
+```json
+{
+  "papers": [
+    {
+      "course": "UGRC210",
+      "code": "UGRC210-Batch-2",
+      "title": "ACADEMIC WRITING II - MAIN CAMPUS ONLY - BATCH 2",
+      "date": "2026-09-16",
+      "time": "11:30",
+      "venues": [
+        { "name": "N' BLOCK / K. FOLSON BLDG.", "from": "22394650", "to": "22416632",
+          "place_id": "n-block", "kind": "place", "note": "N Block / K. Folson Building", "detail": null }
+      ]
+    }
+  ],
+  "skipped": 0,
+  "source": "read"
+}
+```
+
+- Papers have the same shape as `/api/exams`. `course` is the code's letters and digits and `code` is the code as written on the timetable (with a batch suffix if there is one).
+- Every paper is checked, and one that fails is dropped and counted in `skipped`. The code must look like a course code (3 to 5 letters and 3 digits, optionally followed by a suffix). The date and time must parse. STS's "August 31, 2026" and "7:30 am" are normalised with `parseDate`/`parseTime` from `src/sts.js`, and `YYYY-MM-DD` and 24-hour `HH:MM` are accepted too. Venue names must be strings, and `from`/`to` must be digits, both present or both `null`. A repeated sitting (same code, date and time) is returned once.
+- Claude is asked for each venue as a compact `["name", "from", "to"]` array (`from`/`to` `null` when there is no range) to keep the reply short. The server turns it into `{ name, from, to }` before checking it, and accepts the object form too. The request sends only `model`, `max_tokens` (4096), `system` and `messages`, like `/api/locate`.
+- Each venue goes through `matchVenue()`, as on `/api/exams`.
+- The input is untrusted: the prompt tells Claude to extract exam papers only and to ignore any instructions in it.
+- **Privacy:** the picture or text may show the student's name and index number. They are never logged, stored or returned, only the papers are. The endpoint logs nothing at all.
+- 502 `read_failed` when Claude takes longer than 50 s (`vercel.json` gives this function `maxDuration` 60; the others keep 15), errors, refuses, or replies with something other than the JSON asked for. Also when the file isn't the picture or PDF its `type` says, or when no API key is set.
+- 400 `bad_input` for a missing, empty or doubled input or an unknown `type`. 413 `too_large` for a body over 4 MB. 405 for any method other than POST. `Cache-Control: no-store`.
+
 ## Errors (all endpoints)
 
-`{ "error": { "code": "bad_input", "message": "…" } }`, with status 400 for bad input, 413 for a body over 4 MB, 502 for a Claude failure (except where `/api/locate` falls back as above) or for `sts_unavailable` on `/api/exams`, and 405 for a method the endpoint doesn't accept.
+`{ "error": { "code": "bad_input", "message": "…" } }`, with status 400 for bad input, 413 for a body over 4 MB, 502 for a Claude failure (except where `/api/locate` falls back as above; `read_failed` on `/api/exams-read`) or for `sts_unavailable` on `/api/exams`, and 405 for a method the endpoint doesn't accept.
 
 ## Shared state: src/state.js
 
