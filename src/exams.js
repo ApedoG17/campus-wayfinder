@@ -5,6 +5,7 @@
 // Privacy: the index number is saved on this phone only. Requests carry course codes only,
 // except "Paste or upload your timetable", which sends what the student pastes or picks to
 // /api/exams-read to be read once; it is not kept there or here.
+// Exam reminders (#40, D25) live in src/reminders.js; this screen shows their section.
 
 import { get, set, subscribe, loadPlaces } from './state.js';
 import { searchPlaces } from './search.js';
@@ -13,6 +14,7 @@ import {
   addRead, confirmRead, unchecked, chosenVenue, sortPapers, nextPaper, isPast, sittingFor, isFolded, fmtDate, fmtTime, relDay, MAX_CODES,
 } from './exams-core.js';
 import { prepareTimetable, UploadError } from './timetable-upload.js';
+import { initReminders, renderReminders, papersChanged, leaveFor } from './reminders.js';
 
 const FETCH_TIMEOUT_MS = 15000;
 const READ_TIMEOUT_MS = 90000; // the server gives up at 60 s (Claude at 50 s); the upload can be slow on top
@@ -50,6 +52,7 @@ const ui = {
 
 function persist() {
   if (!saveStore(storage(), store)) ui.note = 'This phone isn’t saving data for this site, so your papers will be gone next time.';
+  papersChanged(); // reminders follow the list and the index number
 }
 
 // ---------------------------------------------------------------- DOM helpers
@@ -566,6 +569,8 @@ function renderPaper(p) {
       rel ? el('span', { class: `ex-rel${rel === 'today' || rel === 'tomorrow' ? ' ex-soon' : ''}`, text: rel }) : null,
     ),
   );
+  const leave = past ? '' : leaveFor(p.id);
+  if (leave) card.append(el('p', { class: 'ex-leave', text: leave }));
   if (ui.editing === p.id) {
     card.append(renderForm(p));
     return card;
@@ -734,7 +739,7 @@ function render() {
     el('h2', { class: 'ex-h', text: 'My exams' }),
     el('span', { class: 'round-spacer' }),
   );
-  const parts = [head, renderSetup(), renderRead(), renderStatus(), renderReadBanner(), renderIssues(), renderList()];
+  const parts = [head, renderSetup(), visible().length ? renderReminders({ el, btn }) : null, renderRead(), renderStatus(), renderReadBanner(), renderIssues(), renderList()];
   if (ui.editing === 'new') parts.push(el('article', { class: 'ex-paper' }, renderForm(null)));
   else parts.push(btn('+ Add a paper by hand', () => startAdd(), 'ex-add'));
   if (store.codes.length) {
@@ -751,10 +756,41 @@ function render() {
   if (get().screen === 'exams') window.scrollTo(0, scrollY);
 }
 
+// Open the screen at one paper (a tapped reminder): unfold it if it is folded, scroll to it.
+function openPaper(id) {
+  const p = id && byId(id);
+  open();
+  if (!p || p.deleted) return;
+  const s = sittingFor(p, store.index);
+  if (s === 'not_mine' || s === 'resit') {
+    ui.openFolds.add(`${p.course || p.code}|${s === 'resit' ? 'Resit' : 'Not your batch'}`);
+    render();
+  }
+  const card = root.querySelector(`#ex-t-${CSS.escape(id)}`)?.closest('.ex-paper');
+  if (card) {
+    card.classList.add('ex-flash');
+    card.scrollIntoView({ block: 'center' });
+  }
+}
+
 function init() {
   if (!root || !cardRoot) return;
   renderCard();
   render();
+  initReminders({ getStore: () => store, onChange: () => { if (get().screen === 'exams') render(); } });
+  // A tapped reminder: /?exam=<paper id> when the app was closed, a message when it was open.
+  const params = new URLSearchParams(location.search);
+  if (params.has('exam')) {
+    const id = params.get('exam');
+    params.delete('exam');
+    history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`);
+    openPaper(id);
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'cw-open-exam') openPaper(e.data.id);
+    });
+  }
   subscribe((_s, patch) => {
     if (!('screen' in patch)) return;
     if (get().screen === 'identify') renderCard(); // "in 3 days" moves on
@@ -764,6 +800,7 @@ function init() {
   window.addEventListener('storage', (e) => {
     if (e.key && e.key !== 'cw-exams') return;
     store = loadStore(storage());
+    papersChanged();
     renderCard();
     render();
   });
