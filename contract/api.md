@@ -38,9 +38,48 @@ Response 200: `{ "match": true, "confidence": 0.81 }`
 Request: `{ "place_id": "balme-library", "correct": true }`
 Response 200: `{ "ok": true }`. The server logs one JSON line `{place_id, correct, ts}`. Vercel's filesystem is read-only, so the log is the store.
 
+## GET /api/exams
+
+Exam date, time and venues for the student's papers (#38), read live from UG's Student Timetable System (STS, `https://sts.ug.edu.gh/timetable`).
+
+Request: `GET /api/exams?codes=DCIT204,UGRC210`. From 1 to 12 comma-separated course codes, case ignored. Each one is 3 to 5 letters and 3 digits, optionally followed by a batch suffix (`UGRC210-Batch-1`). There is **no index-number parameter**: the index number never leaves the phone.
+
+Response 200:
+
+```json
+{
+  "papers": [
+    {
+      "course": "UGRC210",
+      "code": "UGRC210-Batch-1",
+      "title": "ACADEMIC WRITING II - MAIN CAMPUS ONLY - BATCH 1",
+      "date": "2026-09-16",
+      "time": "07:30",
+      "venues": [
+        { "name": "JONES QUARTEY BLDG. (FIRST FLOOR)", "from": "22272513", "to": "22379532",
+          "place_id": "jqb", "kind": "place", "note": null, "detail": "First floor" }
+      ]
+    }
+  ],
+  "not_found": ["ZZZZ999"],
+  "unreachable": [],
+  "source": "sts",
+  "fetched_at": "2026-12-16T07:40:00.000Z"
+}
+```
+
+- `course` is the code the student typed and `code` is STS's code for the paper. A plain code also returns that course's batch papers (`UGRC210` gives `UGRC210`, `UGRC210-Batch-1` and `UGRC210-Batch-2`), because STS only returns the batches when they are asked for by name.
+- `date` is `YYYY-MM-DD` and `time` is 24-hour `HH:MM`, both in Ghana time (UTC+0). Either is `null` if STS's text can't be read.
+- `venues`: every venue for the paper, in STS's order. `from`/`to` is the index-number range as strings, or `null` when STS gives no range. The app picks the student's venue on the phone. `place_id`, `kind`, `note` and `detail` come from `matchVenue()` in `src/venues.js`, and `place_id` is `null` when no building matched.
+- A course that sits more than once (same `code`, a different `date` or `time`) gives one paper per sitting.
+- `not_found`: typed codes with no paper on STS. This is not an error. A code whose only batches are in `unreachable` is left out of `not_found`.
+- `unreachable`: batch codes STS lists but cannot serve, for example `UGBS104-Main Campus batch 1`. STS writes these option values unquoted, so the space cuts them short. Sending the full label (`UGBS104-Main%20Campus%20batch%201`) returns nothing either; checked 2026-12-16. A student in one of those batches enters the paper by hand.
+- 502 `sts_unavailable` when STS takes longer than 8 s, returns an error status, or sends a page that can't be read. The app then falls back to manual entry.
+- `Cache-Control: no-store`. 405 for any method other than GET.
+
 ## Errors (all endpoints)
 
-`{ "error": { "code": "bad_input", "message": "…" } }`, with status 400 for bad input, 413 for a body over 4 MB, 502 for a Claude failure (except where `/api/locate` falls back as above), and 405 for a method that isn't POST.
+`{ "error": { "code": "bad_input", "message": "…" } }`, with status 400 for bad input, 413 for a body over 4 MB, 502 for a Claude failure (except where `/api/locate` falls back as above) or for `sts_unavailable` on `/api/exams`, and 405 for a method the endpoint doesn't accept.
 
 ## Shared state: src/state.js
 
