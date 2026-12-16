@@ -11,13 +11,16 @@
     "fix-places": "node scripts/fix_places.js",
     "fetch-paths": "node scripts/fetch_paths.js",
     "fetch-map3d": "node scripts/fetch_map3d.js",
+    "fetch-courses": "node scripts/fetch_courses.js",
+    "vapid-keys": "node scripts/vapid-keys.js",
     "review-suggestions": "node scripts/review-suggestions.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0"
+    "@anthropic-ai/sdk": "^1.20.0",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "three": "0.187.0"
