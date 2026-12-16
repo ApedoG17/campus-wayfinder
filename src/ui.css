@@ -1033,6 +1033,56 @@ body[data-screen="exams"] #app {
   font-weight: 600;
 }
 .ex-cancel { display: block; margin: 4px auto 0; }
+
+/* Paste or upload your timetable */
+.ex-read { margin-top: 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.ex-read-sum {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-strong);
+  cursor: pointer;
+}
+.ex-read[open] { padding-bottom: 16px; }
+.ex-read > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.ex-read > .ex-input, .ex-read > .ex-primary { width: calc(100% - 32px); }
+.ex-textarea { height: auto; min-height: 120px; padding: 10px 14px; line-height: 1.4; resize: vertical; font-family: inherit; }
+.ex-or { margin-top: 10px; text-align: center; font-size: 13px; color: var(--muted); }
+.ex-upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  margin-top: 10px;
+  border: 1.5px dashed var(--accent);
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ex-upload.is-disabled { opacity: .5; pointer-events: none; }
+.ex-read:has(.ex-file:focus-visible) .ex-upload { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ex-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.ex-read-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid #F0D9A8;
+  border-radius: 16px;
+  background: #FFF9EC;
+  font-size: 14px;
+}
+.ex-read-banner > span { flex: 1 1 180px; }
+.ex-read-banner .pill-btn { height: 48px; padding: 0 20px; }
 .ex-status:empty { display: none; }
 
 .ex-issues { list-style: none; margin: 12px 0 0; padding: 0; }

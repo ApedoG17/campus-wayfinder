@@ -2,16 +2,21 @@
 // one tap to walk there, and hand corrections. Self-initialises on import (D1).
 // Owns #exams-card (on the home sheet) and #exams (screen 'exams'). It may set
 // state.screen to 'exams', back to 'identify', and with "Take me there" to 'guide'.
-// Privacy: the index number is saved on this phone only. Requests carry course codes only.
+// Privacy: the index number is saved on this phone only. Requests carry course codes only,
+// except "Paste or upload your timetable", which sends what the student pastes or picks to
+// /api/exams-read to be read once; it is not kept there or here.
 
 import { get, set, subscribe, loadPlaces } from './state.js';
 import { searchPlaces } from './search.js';
 import {
   loadStore, saveStore, parseCodes, examsUrl, cleanIndex, mergeRefresh, editPaper, manualPaper,
-  chosenVenue, sortPapers, nextPaper, isPast, sittingFor, isFolded, fmtDate, fmtTime, relDay, MAX_CODES,
+  addRead, confirmRead, unchecked, chosenVenue, sortPapers, nextPaper, isPast, sittingFor, isFolded, fmtDate, fmtTime, relDay, MAX_CODES,
 } from './exams-core.js';
+import { prepareTimetable, UploadError } from './timetable-upload.js';
 
 const FETCH_TIMEOUT_MS = 15000;
+const READ_TIMEOUT_MS = 25000; // the reading itself is capped at 12 s on the server; the upload can be slow
+const MAX_TEXT = 20000;
 
 const cardRoot = typeof document !== 'undefined' ? document.getElementById('exams-card') : null;
 const root = typeof document !== 'undefined' ? document.getElementById('exams') : null;
@@ -37,6 +42,10 @@ const ui = {
   rooms: new Set(), //       paper ids showing every room
   openFolds: new Set(), //   "course|label" folds the student opened
   setupError: '',
+  reading: false, //         reading a pasted or uploaded timetable
+  readOpen: null, //         "Paste or upload" panel open (null: open while the list is empty)
+  readText: '', //           the pasted text, kept only until it is read
+  readError: '',
 };
 
 function persist() {
@@ -152,6 +161,70 @@ async function refresh(codes = store.codes) {
   }
 }
 
+// Read papers from the student's own timetable (pasted text, or a picture / PDF).
+async function readTimetable(payload) {
+  if (ui.reading) return;
+  ui.reading = true;
+  ui.readError = '';
+  ui.note = null;
+  ui.undo = null;
+  render();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), READ_TIMEOUT_MS);
+  try {
+    const r = await fetch('/api/exams-read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    const body = await r.json().catch(() => null);
+    if (!r.ok || !body || !Array.isArray(body.papers)) {
+      ui.readError = (r.status === 413 || r.status === 400) && body && body.error
+        ? body.error.message
+        : 'We couldn’t read your timetable. Try a clearer screenshot, paste the text, or add your papers by hand.';
+      return;
+    }
+    const skipped = body.skipped ? ` ${body.skipped} more couldn’t be read: add ${body.skipped === 1 ? 'it' : 'them'} by hand.` : '';
+    if (!body.papers.length) {
+      ui.readError = `No exam papers found. Check it shows your exam schedule, or add your papers by hand.${skipped}`;
+      return;
+    }
+    const before = store.papers.length;
+    store.papers = addRead(store.papers, body.papers);
+    const added = store.papers.length - before;
+    const found = body.papers.length;
+    const dup = found - added;
+    ui.note = `Found ${found} paper${found === 1 ? '' : 's'}${dup ? ` (${dup} already on your list)` : ''}.${skipped}`;
+    ui.readText = '';
+    ui.readOpen = false;
+    ui.setupOpen = false;
+    persist();
+  } catch {
+    ui.readError = 'Reading your timetable took too long or the connection dropped. Try again.';
+  } finally {
+    clearTimeout(timer);
+    ui.reading = false;
+    render();
+    renderCard();
+    // Show the outcome: the error under the panel, or the "check each paper" banner.
+    root.querySelector(ui.readError ? '.ex-read .ex-error' : '.ex-read-banner')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
+
+async function readFile(file) {
+  ui.readError = '';
+  let payload;
+  try {
+    payload = await prepareTimetable(file);
+  } catch (err) {
+    ui.readError = err instanceof UploadError ? err.message : 'That file couldn’t be opened. Try a screenshot instead.';
+    render();
+    return;
+  }
+  readTimetable(payload);
+}
+
 // ---------------------------------------------------------------- actions
 
 function update(id, fn) {
@@ -201,7 +274,7 @@ function startAdd(prefill = {}) {
 // ---------------------------------------------------------------- the screen
 
 function renderSetup() {
-  const summary = store.codes.length > 0 && !ui.setupOpen;
+  const summary = (store.codes.length > 0 || visible().length > 0) && !ui.setupOpen;
   if (summary) {
     return el(
       'div',
@@ -209,7 +282,7 @@ function renderSetup() {
       el(
         'div',
         { class: 'ex-setup-text' },
-        el('span', { class: 'ex-setup-codes', text: store.codes.join(', ') }),
+        el('span', { class: 'ex-setup-codes', text: store.codes.join(', ') || 'No course codes yet' }),
         el('span', { class: 'ex-setup-index', text: store.index ? `Index number ends ${store.index.slice(-4)} · saved on this phone only` : 'No index number: you pick your room' }),
       ),
       btn('Change', () => { ui.setupOpen = true; render(); }, 'link-btn', { 'aria-label': 'Change your course codes or index number' }),
@@ -255,7 +328,7 @@ function renderSetup() {
     el('p', { id: 'ex-index-hint', class: 'ex-hint', text: 'Stays on this phone and is never sent anywhere. It picks your room when a paper has several.' }),
     ui.setupError ? el('p', { class: 'ex-error', role: 'alert', text: ui.setupError }) : null,
     el('button', { type: 'submit', class: 'ex-primary', text: 'Get my exam times', disabled: ui.loading }),
-    store.codes.length ? btn('Cancel', () => { ui.setupOpen = false; ui.setupError = ''; render(); }, 'link-btn ex-cancel') : null,
+    store.codes.length || visible().length ? btn('Cancel', () => { ui.setupOpen = false; ui.setupError = ''; render(); }, 'link-btn ex-cancel') : null,
   );
   return form;
 }
@@ -264,6 +337,9 @@ function renderStatus() {
   const box = el('div', { class: 'ex-status', role: 'status', 'aria-live': 'polite' });
   if (ui.loading) {
     box.append(el('div', { class: 'status' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), el('span', { text: 'Getting your exam times from the UG timetable…' })));
+  }
+  if (ui.reading) {
+    box.append(el('div', { class: 'status' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), el('span', { text: 'Reading your timetable… this takes a few seconds.' })));
   }
   if (ui.error) {
     const msg = ui.error.message || 'Couldn’t reach the UG timetable. Try again, or add your papers by hand.';
@@ -289,6 +365,72 @@ function renderStatus() {
   return box;
 }
 
+function openRead(focus = '#ex-read-text') {
+  ui.readOpen = true;
+  render();
+  root.querySelector(focus)?.focus();
+}
+
+// "Paste or upload your timetable": a text area and a file picker (picture or PDF).
+function renderRead() {
+  const open = ui.readOpen === null ? visible().length === 0 : ui.readOpen;
+  const text = el('textarea', {
+    id: 'ex-read-text', class: 'ex-input ex-textarea', rows: '5', maxlength: String(MAX_TEXT), disabled: ui.reading,
+    placeholder: 'Paste your exam schedule here', spellcheck: 'false', 'aria-describedby': 'ex-read-hint',
+  });
+  text.value = ui.readText;
+  text.addEventListener('input', () => { ui.readText = text.value; });
+  const fileInput = el('input', {
+    id: 'ex-read-file', class: 'ex-file', type: 'file', accept: 'image/*,application/pdf,.pdf', disabled: ui.reading,
+  });
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (file) readFile(file);
+  });
+  const panel = el(
+    'details',
+    { class: 'ex-read', open },
+    el('summary', { class: 'ex-read-sum', text: 'Paste or upload your timetable' }),
+    el('p', { id: 'ex-read-hint', class: 'ex-hint', text: 'Copy your exam schedule from the UG timetable site and paste it, or upload a screenshot or PDF. We read the papers from it and don’t keep it.' }),
+    el('label', { for: 'ex-read-text', class: 'ex-label', text: 'Paste your timetable' }),
+    text,
+    el('button', {
+      type: 'button', class: 'ex-primary', text: 'Read pasted text', disabled: ui.reading,
+      onclick: () => {
+        const t = ui.readText.trim();
+        if (!t) { ui.readError = 'Paste your exam schedule first.'; render(); root.querySelector('#ex-read-text')?.focus(); return; }
+        readTimetable({ text: t });
+      },
+    }),
+    el('p', { class: 'ex-or', text: 'or' }),
+    el('label', { for: 'ex-read-file', class: `ex-upload${ui.reading ? ' is-disabled' : ''}` }, el('span', { text: 'Upload a screenshot or PDF' })),
+    fileInput,
+    ui.readError ? el('p', { class: 'ex-error', role: 'alert', text: ui.readError }) : null,
+  );
+  panel.addEventListener('toggle', () => { ui.readOpen = panel.open; });
+  return panel;
+}
+
+// Papers read from the student's timetable stay flagged until they say they look right.
+function renderReadBanner() {
+  const n = unchecked(store.papers).length;
+  if (!n) return null;
+  return el(
+    'div',
+    { class: 'ex-read-banner', role: 'status' },
+    el('span', { text: `Read from your timetable: check each paper (${n}).` }),
+    btn('Looks right', () => {
+      store.papers = confirmRead(store.papers);
+      persist();
+      render();
+      renderCard();
+    }, 'pill-btn pill-yes'),
+  );
+}
+
+const unreachable = (code) => store.issues.unreachable.includes(code);
+
 function renderIssues() {
   const list = [
     ...store.issues.not_found.map((code) => ({ code, text: `${code} isn’t on the UG timetable.` })),
@@ -303,6 +445,7 @@ function renderIssues() {
         'li',
         { class: 'ex-issue' },
         el('span', { text }),
+        unreachable(code) ? btn('Upload your timetable', () => openRead('#ex-read-text'), 'link-btn', { 'aria-label': `Read ${code} from your timetable` }) : null,
         btn('Add this paper by hand', () => startAdd({ code: code.split(/[\s-]/)[0] }), 'link-btn', { 'aria-label': `Add ${code} by hand` }),
       ),
     ),
@@ -411,7 +554,7 @@ function renderPaper(p) {
   const past = isPast(p, now());
   const rel = relDay(p.date, now());
   const card = el('article', { class: `ex-paper${past ? ' ex-past' : ''}`, 'aria-labelledby': `ex-t-${p.id}` });
-  const badge = p.manual ? 'Added by you' : editedText(p);
+  const badge = p.manual ? 'Added by you' : editedText(p) || (p.from === 'read' ? 'From your timetable' : null);
   card.append(
     el('div', { class: 'ex-top' }, el('span', { class: 'ex-code', text: p.code }), badge ? el('span', { class: 'ex-badge', text: badge }) : null),
     el('h3', { id: `ex-t-${p.id}`, class: 'ex-title', text: prettyTitle(p.title) || p.code }),
@@ -591,7 +734,7 @@ function render() {
     el('h2', { class: 'ex-h', text: 'My exams' }),
     el('span', { class: 'round-spacer' }),
   );
-  const parts = [head, renderSetup(), renderStatus(), renderIssues(), renderList()];
+  const parts = [head, renderSetup(), renderRead(), renderStatus(), renderReadBanner(), renderIssues(), renderList()];
   if (ui.editing === 'new') parts.push(el('article', { class: 'ex-paper' }, renderForm(null)));
   else parts.push(btn('+ Add a paper by hand', () => startAdd(), 'ex-add'));
   if (store.codes.length) {

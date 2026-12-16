@@ -171,13 +171,20 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - "Course codes", a 48 px input. Codes can be separated by commas or spaces, up to 12.
     - "Index number (optional)", a 48 px numeric input. Its hint says it stays on this phone.
     - A 52 px `--accent` "Get my exam times" button.
-    - Once fetched, it collapses to one row: the codes, the last 4 digits of the index number, and Change.
+    - Once fetched (or once there are papers), it collapses to one row: the codes ("No course codes yet" if none), the last 4 digits of the index number, and Change.
+  - "Paste or upload your timetable" (D24): a white, 20 px radius `<details>` under the setup card, open while the list is empty. Its 52 px summary is in `--accent-strong` 15/600. It holds:
+    - A hint saying the text or file is read and not kept.
+    - "Paste your timetable", a 120 px text area (up to 20,000 characters), and a 52 px `--accent` "Read pasted text" button.
+    - "or", then a 52 px dashed `--accent` "Upload a screenshot or PDF" button on `--accent-soft`. It is the label of a hidden file input (`image/*`, PDF).
+    - Errors show under it in `--danger` and scroll into view.
+  - While reading, the status box shows a spinner and "Reading your timetable… this takes a few seconds", and the controls are disabled. When it is done it says "Found 4 papers." (and how many couldn't be read).
+  - While read papers are unconfirmed, an amber (`#FFF9EC`) banner reads "Read from your timetable: check each paper (n)", with a 48 px "Looks right" pill (`pill-yes`).
   - Status: the shared `.status` box.
     - Loading: a spinner and "Getting your exam times from the UG timetable…".
     - On a 502: "Couldn't reach the UG timetable…" with "Try again" and "Add a paper by hand".
-  - One amber line (`#FFF9EC`) per `not_found` or `unreachable` code, each with "Add this paper by hand".
+  - One amber line (`#FFF9EC`) per `not_found` or `unreachable` code, each with "Add this paper by hand". An `unreachable` line also has "Upload your timetable", which opens the panel above.
   - Paper cards (white, 20 px radius), upcoming first, then a "PAST PAPERS" heading with past papers faded to 72%:
-    - The code in 13/700 `--accent-strong`, and a grey badge ("Added by you" or "You changed the time").
+    - The code in 13/700 `--accent-strong`, and a grey badge ("Added by you", "You changed the time" or "From your timetable").
     - The title in Space Grotesk 18/600.
     - The date ("Sat 23 Jan") and time ("7:30 am") in Space Grotesk 20, and "in 3 days" in 13 px. It reads "today" or "tomorrow" in `--success`. An edited date or time gets a dotted `--accent` underline.
     - The venue: a pin, the name, the floor or room detail, and how it was chosen.

@@ -4,6 +4,7 @@ import {
   pickVenue, chosenVenue, sortPapers, nextPaper, mergeRefresh, editPaper, manualPaper, fromApi,
   loadStore, saveStore, emptyStore, parseCodes, examsUrl, cleanIndex,
   fmtDate, fmtTime, relDay, isPast, STORE_KEY, STORE_VERSION, sittingFor, isFolded,
+  fromRead, addRead, confirmRead, unchecked,
 } from '../src/exams-core.js';
 
 const V = (name, from, to, extra = {}) => ({ name, from, to, place_id: 'p', kind: 'place', note: null, detail: null, ...extra });
@@ -333,4 +334,67 @@ test('"This is mine" survives a refresh and a reload', () => {
   const s = memoryStorage();
   saveStore(s, { ...emptyStore(), papers: out });
   assert.equal(by(loadStore(s).papers, 'UGRC210').mine, true);
+});
+
+// ---------------------------------------------------------------- read papers (paste / upload)
+
+const read = (code, date, time, venues = [], title = '') => ({ course: code.slice(0, 7), code, title, date, time, venues });
+
+test('storage: data saved before `from` migrates: manual -> hand, else sts', () => {
+  const old = {
+    v: STORE_VERSION, codes: ['DCIT204'], index: '', fetchedAt: null, issues: { not_found: [], unreachable: [] },
+    papers: [
+      { id: 's1', course: 'DCIT204', code: 'DCIT204', title: '', date: '2026-08-31', time: '07:30', venues: [], src: { date: '2026-08-31', time: '07:30' }, manual: false, edited: {} },
+      { id: 'm1', course: 'MATH101', code: 'MATH101', title: '', date: '2026-09-01', time: '09:00', venues: [], src: null, manual: true, edited: {} },
+    ],
+  };
+  const { papers } = loadStore(memoryStorage({ [STORE_KEY]: JSON.stringify(old) }));
+  assert.deepEqual(papers.map((p) => [p.id, p.from, p.manual, p.checked]), [['s1', 'sts', false, true], ['m1', 'hand', true, true]]);
+  // A saved read paper keeps its `from` and whether it was checked.
+  const r = { ...fromRead(read('UGBS104-Main Campus batch 1', '2026-09-02', '15:00')), id: 'r1' };
+  const back = loadStore(memoryStorage({ [STORE_KEY]: JSON.stringify({ ...old, papers: [r, { ...r, id: 'r2', checked: true }, { ...r, id: 'x', from: 'elsewhere' }] }) })).papers;
+  assert.deepEqual(back.map((p) => [p.from, p.checked, p.manual]), [['read', false, false], ['read', true, false], ['sts', true, false]]);
+});
+
+test('new papers carry where they came from', () => {
+  assert.equal(fromApi(read('DCIT204', '2026-08-31', '07:30')).from, 'sts');
+  assert.equal(manualPaper({ code: 'math101' }).from, 'hand');
+  const r = fromRead(read('UGBS104-Main Campus batch 1', '2026-09-02', '15:00'));
+  assert.deepEqual([r.from, r.checked, r.manual, r.src.date, r.src.time], ['read', false, false, '2026-09-02', '15:00']);
+});
+
+test('addRead skips a sitting already saved; confirmRead clears the banner', () => {
+  const sts = fromApi(read('DCIT204', '2026-08-31', '07:30'));
+  let papers = addRead([sts], [read('DCIT204', '2026-08-31', '07:30'), read('UGBS104-Main Campus batch 1', '2026-09-02', '15:00')]);
+  assert.deepEqual(papers.map((p) => p.from), ['sts', 'read']);
+  assert.equal(unchecked(papers).length, 1);
+  papers = confirmRead(papers);
+  assert.equal(unchecked(papers).length, 0);
+  assert.equal(papers[0], sts, 'STS papers are left alone');
+});
+
+test('refresh keeps a read paper STS does not list', () => {
+  const sts = fromApi(read('DCIT204', '2026-08-31', '07:30'));
+  const r = fromRead(read('UGBS104-Main Campus batch 1', '2026-09-02', '15:00', [V('Great Hall', '1', '9')]));
+  const hand = manualPaper({ code: 'MATH101', date: '2026-09-03', time: '09:00' });
+  const out = mergeRefresh([sts, r, hand], [read('DCIT204', '2026-08-31', '07:30'), read('UGBS104', '2026-09-02', '15:00')]);
+  assert.deepEqual(out.map((p) => [p.code, p.from]), [['DCIT204', 'sts'], ['UGBS104', 'sts'], ['UGBS104-Main Campus batch 1', 'read'], ['MATH101', 'hand']]);
+  assert.equal(out[2], r, 'kept as it was');
+  assert.equal(out[0].id, sts.id);
+  // STS no longer listing anything: STS papers go, read and hand papers stay.
+  assert.deepEqual(mergeRefresh([sts, r, hand], []).map((p) => p.from), ['read', 'hand']);
+});
+
+test('refresh replaces a read paper STS lists with the same code, date and time', () => {
+  let r = fromRead(read('DCIT208', '2026-09-04', '12:00', [V('JQB 09', null, null)]));
+  r = editPaper({ ...r, mine: true, pick: 'Great Hall' }, { title: 'My title' });
+  const fresh = read('DCIT208', '2026-09-04', '12:00', [V('Great Hall', '1', '9'), V('JQB 09', '10', '20')], 'STS TITLE');
+  const out = mergeRefresh([r], [fresh]);
+  assert.equal(out.length, 1);
+  const [p] = out;
+  assert.deepEqual([p.id, p.from, p.checked, p.title, p.mine, p.pick], [r.id, 'sts', true, 'My title', true, 'Great Hall']);
+  assert.equal(p.venues.length, 2);
+  // Same code, another time: not the same sitting, so the read paper stays beside STS's.
+  const moved = mergeRefresh([r], [{ ...fresh, time: '15:00' }]);
+  assert.deepEqual(moved.map((x) => [x.from, x.time]), [['sts', '15:00'], ['read', '12:00']]);
 });
