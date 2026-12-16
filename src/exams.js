@@ -15,7 +15,7 @@ import {
 import { prepareTimetable, UploadError } from './timetable-upload.js';
 
 const FETCH_TIMEOUT_MS = 15000;
-const READ_TIMEOUT_MS = 25000; // the reading itself is capped at 12 s on the server; the upload can be slow
+const READ_TIMEOUT_MS = 90000; // the server gives up at 60 s (Claude at 50 s); the upload can be slow on top
 const MAX_TEXT = 20000;
 
 const cardRoot = typeof document !== 'undefined' ? document.getElementById('exams-card') : null;
@@ -339,7 +339,7 @@ function renderStatus() {
     box.append(el('div', { class: 'status' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), el('span', { text: 'Getting your exam times from the UG timetable…' })));
   }
   if (ui.reading) {
-    box.append(el('div', { class: 'status' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), el('span', { text: 'Reading your timetable… this takes a few seconds.' })));
+    box.append(el('div', { class: 'status' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), el('span', { text: 'Reading your timetable… this can take up to a minute.' })));
   }
   if (ui.error) {
     const msg = ui.error.message || 'Couldn’t reach the UG timetable. Try again, or add your papers by hand.';

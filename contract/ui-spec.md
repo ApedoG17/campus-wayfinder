@@ -177,7 +177,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - "Paste your timetable", a 120 px text area (up to 20,000 characters), and a 52 px `--accent` "Read pasted text" button.
     - "or", then a 52 px dashed `--accent` "Upload a screenshot or PDF" button on `--accent-soft`. It is the label of a hidden file input (`image/*`, PDF).
     - Errors show under it in `--danger` and scroll into view.
-  - While reading, the status box shows a spinner and "Reading your timetable… this takes a few seconds", and the controls are disabled. When it is done it says "Found 4 papers." (and how many couldn't be read).
+  - While reading, the status box shows a spinner and "Reading your timetable… this can take up to a minute", and the controls are disabled. When it is done it says "Found 4 papers." (and how many couldn't be read).
   - While read papers are unconfirmed, an amber (`#FFF9EC`) banner reads "Read from your timetable: check each paper (n)", with a 48 px "Looks right" pill (`pill-yes`).
   - Status: the shared `.status` box.
     - Loading: a spinner and "Getting your exam times from the UG timetable…".

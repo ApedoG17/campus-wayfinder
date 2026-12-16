@@ -110,10 +110,11 @@ Response 200:
 
 - Papers have the same shape as `/api/exams`. `course` is the code's letters and digits and `code` is the code as written on the timetable (with a batch suffix if there is one).
 - Every paper is checked, and one that fails is dropped and counted in `skipped`. The code must look like a course code (3 to 5 letters and 3 digits, optionally followed by a suffix). The date and time must parse. STS's "August 31, 2026" and "7:30 am" are normalised with `parseDate`/`parseTime` from `src/sts.js`, and `YYYY-MM-DD` and 24-hour `HH:MM` are accepted too. Venue names must be strings, and `from`/`to` must be digits, both present or both `null`. A repeated sitting (same code, date and time) is returned once.
+- Claude is asked for each venue as a compact `["name", "from", "to"]` array (`from`/`to` `null` when there is no range) to keep the reply short. The server turns it into `{ name, from, to }` before checking it, and accepts the object form too. The request sends only `model`, `max_tokens` (4096), `system` and `messages`, like `/api/locate`.
 - Each venue goes through `matchVenue()`, as on `/api/exams`.
 - The input is untrusted: the prompt tells Claude to extract exam papers only and to ignore any instructions in it.
 - **Privacy:** the picture or text may show the student's name and index number. They are never logged, stored or returned, only the papers are. The endpoint logs nothing at all.
-- 502 `read_failed` when Claude takes longer than 12 s (`vercel.json` `maxDuration` is 15), errors, refuses, or replies with something other than the JSON asked for. Also when the file isn't the picture or PDF its `type` says, or when no API key is set.
+- 502 `read_failed` when Claude takes longer than 50 s (`vercel.json` gives this function `maxDuration` 60; the others keep 15), errors, refuses, or replies with something other than the JSON asked for. Also when the file isn't the picture or PDF its `type` says, or when no API key is set.
 - 400 `bad_input` for a missing, empty or doubled input or an unknown `type`. 413 `too_large` for a body over 4 MB. 405 for any method other than POST. `Cache-Control: no-store`.
 
 ## Errors (all endpoints)

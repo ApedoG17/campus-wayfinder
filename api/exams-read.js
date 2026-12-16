@@ -13,7 +13,7 @@ import { parseDate, parseTime } from '../src/sts.js';
 import { matchVenue } from '../src/venues.js';
 
 const MODEL = 'claude-sonnet-5-5';
-const CLAUDE_TIMEOUT_MS = 12000; // vercel.json maxDuration is 15 s
+const CLAUDE_TIMEOUT_MS = 50000; // vercel.json gives this function maxDuration 60 s (a full timetable is ~800-1,500 output tokens)
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const MAX_TEXT_CHARS = 20000;
 const MAX_PAPERS = 40;
@@ -130,6 +130,12 @@ function rangeEnd(x) {
   return /^\d{1,12}$/.test(d) ? d : undefined;
 }
 
+// Claude replies with compact ["name", "from", "to"] venues; the { name, from, to } form is accepted too.
+function venueObject(v) {
+  if (Array.isArray(v)) return v.length === 3 ? { name: v[0], from: v[1], to: v[2] } : null;
+  return v;
+}
+
 function readVenue(v) {
   if (!v || typeof v !== 'object' || typeof v.name !== 'string') return null;
   const name = v.name.trim().replace(/\s+/g, ' ');
@@ -151,7 +157,7 @@ export function readPaper(p) {
   if (p.venues != null && !Array.isArray(p.venues)) return null;
   const venues = [];
   for (const v of (p.venues || []).slice(0, MAX_VENUES)) {
-    const ok = readVenue(v);
+    const ok = readVenue(venueObject(v));
     if (!ok) return null;
     venues.push(ok);
   }
@@ -189,12 +195,12 @@ For each exam paper give:
 - title: the course title as shown ("" if none)
 - date: as shown, e.g. "August 31, 2026", or YYYY-MM-DD
 - time: the start time as shown, e.g. "7:30 am", or 24 h HH:MM
-- venues: every room listed for that paper, each { "name": "<room as shown>", "from": "<first index number>", "to": "<last index number>" }; from and to are digits only, or null when no index range is shown
+- venues: every room listed for that paper, each as a 3-item array ["<room as shown>", "<first index number>", "<last index number>"]; the index numbers are digits only, or both null when no index range is shown
 
 Leave out anything that is not an exam paper. Never copy a student's name, index number or other personal details anywhere except as a venue's index range. If you cannot see any exam papers, reply with an empty list.
 
 Reply with JSON only, with no prose and no code fences, exactly in this shape:
-{"papers": [{"code": "...", "title": "...", "date": "...", "time": "...", "venues": [{"name": "...", "from": "...", "to": "..."}]}]}`;
+{"papers": [{"code": "...", "title": "...", "date": "...", "time": "...", "venues": [["...", "...", "..."], ["...", null, null]]}]}`;
 
 const ASK = 'Extract the exam papers from the timetable above. Reply with the JSON only.';
 
@@ -214,15 +220,14 @@ async function askClaude(content) {
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
       controller.abort();
-      reject(Object.assign(new Error('Claude took longer than 12 s'), { reason: 'timeout' }));
+      reject(Object.assign(new Error('Claude took longer than 50 s'), { reason: 'timeout' }));
     }, CLAUDE_TIMEOUT_MS);
   });
   try {
     const request = client.messages.create(
       {
         model: MODEL,
-        max_tokens: 8192,
-        output_config: { effort: 'low' },
+        max_tokens: 4096,
         system: SYSTEM_PROMPT,
         messages: [{ role: 'user', content }],
       },

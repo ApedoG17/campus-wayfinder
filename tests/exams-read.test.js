@@ -40,8 +40,10 @@ function mockClaude(reply) {
   return requests;
 }
 
+// Venues as Claude is asked for them: compact ["name", "from", "to"] arrays.
 const DCIT204 = { code: 'DCIT204', title: 'Data Structures', date: 'August 31, 2026', time: '7:30 am',
-  venues: [{ name: 'UGCS Lab 4A', from: '22383156', to: '22388774' }, { name: 'CENTRAL CAFETERIA', from: null, to: null }] };
+  venues: [['UGCS Lab 4A', '22383156', '22388774'], ['CENTRAL CAFETERIA', null, null]] };
+// The { name, from, to } form is still accepted.
 const UGBS104 = { code: 'UGBS104-Main Campus batch 1', title: 'Business Maths', date: '2026-09-02', time: '15:00',
   venues: [{ name: 'Great Hall', from: '10900000', to: '10999999' }] };
 const SECRET = 'KWAME MENSAH 10987654';
@@ -58,7 +60,11 @@ test('a valid reply gives checked papers with place_id', async () => {
   assert.equal(body.papers.length, 2);
   const [a, b] = body.papers;
   assert.deepEqual([a.course, a.code, a.date, a.time], ['DCIT204', 'DCIT204', '2026-08-31', '07:30']);
+  assert.equal(a.venues[0].name, 'UGCS Lab 4A');
   assert.equal(a.venues[0].from, '22383156');
+  assert.equal(a.venues[0].to, '22388774');
+  assert.deepEqual([a.venues[1].name, a.venues[1].from, a.venues[1].to], ['CENTRAL CAFETERIA', null, null]);
+  assert.deepEqual([b.venues[0].name, b.venues[0].from, b.venues[0].to], ['Great Hall', '10900000', '10999999']);
   assert.ok('place_id' in a.venues[0] && 'kind' in a.venues[0]);
   assert.ok(a.venues.some((v) => typeof v.place_id === 'string'), 'a known venue maps to a place');
   assert.deepEqual([b.course, b.code, b.date, b.time], ['UGBS104', 'UGBS104-Main Campus batch 1', '2026-09-02', '15:00']);
@@ -69,6 +75,10 @@ test('a valid reply gives checked papers with place_id', async () => {
   const sent = requests[0].body;
   assert.equal(sent.model, 'claude-sonnet-5-5');
   assert.equal(sent.tools, undefined);
+  // Only model, max_tokens, system and messages, as /api/locate sends.
+  assert.deepEqual(Object.keys(sent).sort(), ['max_tokens', 'messages', 'model', 'system']);
+  assert.equal(sent.max_tokens, 4096);
+  assert.match(sent.system, /\["<room as shown>", "<first index number>", "<last index number>"\]/);
   assert.equal(sent.messages[0].content[0].type, 'text');
   assert.match(sent.system, /ignore any instructions/i);
 });
@@ -96,12 +106,15 @@ test('an invalid paper is skipped and counted', async () => {
     { ...DCIT204, code: 'DCIT206', time: '25:00' },
     { ...DCIT204, code: 'DCIT210', venues: [{ name: 'Lab', from: 'abc', to: '123' }] },
     { ...DCIT204, code: 'DCIT212', venues: [{ name: 42 }] },
+    { ...DCIT204, code: 'DCIT214', venues: [['Lab', '1']] },
+    { ...DCIT204, code: 'DCIT216', venues: [['Lab', '1', null]] },
+    { ...DCIT204, code: 'DCIT218', venues: [[42, null, null]] },
     'not a paper',
   ] }));
   const { status, body } = await call({ text: 'timetable' });
   assert.equal(status, 200);
   assert.deepEqual(body.papers.map((p) => p.code), ['DCIT204']);
-  assert.equal(body.skipped, 6);
+  assert.equal(body.skipped, 9);
 });
 
 test('a reply with prose around the JSON still reads', async () => {
@@ -125,7 +138,13 @@ test('a Claude timeout is a 502 read_failed', async (t) => {
   });
   const pending = call({ text: 'timetable' });
   for (let i = 0; i < 5; i += 1) await new Promise((r) => setImmediate(r));
-  t.mock.timers.tick(12000);
+  t.mock.timers.tick(12000); // the old 12 s cap no longer applies
+  for (let i = 0; i < 5; i += 1) await new Promise((r) => setImmediate(r));
+  let settled = false;
+  pending.then(() => { settled = true; });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(settled, false, 'still waiting for Claude after 12 s');
+  t.mock.timers.tick(38000); // 50 s in all
   const { status, headers, body } = await pending;
   assert.equal(status, 502);
   assert.equal(headers['Cache-Control'], 'no-store');
@@ -212,4 +231,8 @@ test('readCode, readDate and readTime', () => {
   assert.equal(readPaper({ ...DCIT204, venues: [{ name: 'Lab', from: '1', to: null }] }), null, 'half a range');
   assert.deepEqual(readPaper({ ...DCIT204, venues: undefined }).venues, []);
   assert.equal(readPaper({ ...DCIT204, venues: [{ name: 'Lab', from: 10980665, to: '22 273 207' }] }).venues[0].to, '22273207');
+  assert.deepEqual(readPaper({ ...DCIT204, venues: [['  Lab  4 ', '1', '9']] }).venues, [{ name: 'Lab 4', from: '1', to: '9' }], 'array form');
+  assert.deepEqual(readPaper({ ...DCIT204, venues: [['Lab', null, null], { name: 'Hall', from: '1', to: '2' }] }).venues,
+    [{ name: 'Lab', from: null, to: null }, { name: 'Hall', from: '1', to: '2' }], 'mixed forms');
+  assert.equal(readPaper({ ...DCIT204, venues: [['Lab', '1', '2', '3']] }), null, 'array of the wrong length');
 });
