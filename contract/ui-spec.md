@@ -96,6 +96,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
 - Category chips: Lecture halls, Halls, Departments, Banks, Food. The selected chip is `--ink` with white text; the rest are white with a border.
 - Results list:
   - White, 20 px radius. Each row has a 40 px icon tile (`--accent-soft` with a blue building icon), the name in 15/600, then "Lecture hall · 380 m · 5 min walk" (distance along the walking route, the same as the guide card's; walk time is metres ÷ 80 per minute, rounded up; a straight line only when there is no route), and a chevron.
+  - A room code (D27) puts its building first. The name is in 15/600, with the room under it in 13/600 `--accent-strong`: "Room 19 · First floor", or "Room 19 (floor not known yet)" until `data/rooms.json` has it. Tapping it, or pressing Enter, routes to the building.
 - "NOT BALME LIBRARY? PICK ONE" (12/600 uppercase, `--muted`, 0.06em tracking) with candidate chips (white, 12 px radius). This replaces the old top-3 picker, which is shown inline here.
 - Low confidence: show "Where are you? Pick one" in place of the you're-at card, with the candidates as larger rows.
 
@@ -116,6 +117,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - `rgba(255,255,255,.9)`, 20 px radius, 10 px padding.
     - A 64×48 photo, or a neutral tile when there is no photo.
     - "Look for this building" (12 px muted), then "JQB · lecture hall" (14/600).
+    - For a room code: "Room 19 (floor not known yet)" in 13/600 `--accent-strong`. The guide's last step adds the door and floor when `data/rooms.json` has them. The arrival screen shows the same words under "You've arrived at JQB".
     - An "I'm here" button (soft accent, 14 px radius, 44 px).
     - The arrival prompt reuses this slot as a banner: a pin icon, then "Within 12 m. Snap the building to confirm." with a camera button.
   - **C** simulate button: a small white pill above the guide card, aligned right.

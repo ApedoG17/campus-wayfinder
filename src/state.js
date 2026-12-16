@@ -67,3 +67,6 @@ function memoJson(name) {
 export const loadPlaces = memoJson('places.json');
 // data/paths.json, the walking-path graph (route.js and search.js).
 export const loadPaths = memoJson('paths.json');
+// data/venue-aliases.json (building spellings) and data/rooms.json (#35): room-code search (D27).
+export const loadVenueAliases = memoJson('venue-aliases.json');
+export const loadRooms = memoJson('rooms.json');

@@ -576,6 +576,8 @@ body[data-screen="identify"] #search { min-height: 100vh; } /* so a focused sear
 .place-row-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
 .place-row-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .place-row-sub { font-size: 13px; color: var(--muted); }
+/* Room-code result (#36, D27): the room under the building name */
+.place-row-room-detail { font-size: 13px; font-weight: 600; color: var(--accent-strong); }
 .place-row-chev { display: grid; color: var(--muted); flex: 0 0 auto; }
 
 .alt-pick { margin-bottom: 16px; }
@@ -685,6 +687,7 @@ body[data-screen="guide"] #result { order: 2; }
 .lf-text { flex: 1 1 auto; min-width: 0; }
 .lf-eyebrow { font-size: 12px; color: var(--muted); }
 .lf-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lf-room { font-size: 13px; font-weight: 600; color: var(--accent-strong); }
 
 .banner {
   display: flex;
@@ -759,6 +762,7 @@ body[data-screen="arrived"] #app { padding-bottom: calc(120px + var(--safe-botto
   letter-spacing: -.01em;
 }
 .arr-sub { margin-top: 8px; font-size: 14px; color: var(--muted); text-align: center; }
+.arr-room { margin-top: 8px; font-size: 15px; font-weight: 600; color: var(--ink); text-align: center; }
 .arr-feedback {
   margin-top: 20px;
   padding: 10px 14px;

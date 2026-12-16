@@ -1,0 +1,3 @@
+{
+  "_about": "Rooms inside buildings, for room-code search (#36, decisions.md D27). EMPTY until the room lists from #35 are collected on campus. Shape: { \"<place_id from places.json>\": { \"<room as students write it, e.g. 19, LT1, F2, Lab 2>\": { \"floor\": \"First floor\", \"entrance\": \"north door, facing the car park\", \"note\": \"\" } } }. Room names are matched ignoring case, spaces and a leading 'Room'. 'floor' is shown in search and in the last step of the walk; 'entrance' says which door to use; 'note' is any extra hint (\"turn left at the stairs\"). Leave a field out when it isn't known. Keys starting with _ are ignored. Until a room is here, search shows the building and 'Room 19 (floor not known yet)'."
+}

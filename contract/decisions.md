@@ -40,3 +40,15 @@ These are the smallest reasonable choices made where the charter and the briefs 
     - Every saved paper has `from`: `'sts'` (`/api/exams`), `'read'` (`/api/exams-read`) or `'hand'` (added by hand). Data saved before this migrates on load: `manual` becomes `'hand'`, everything else `'sts'`. The store version stays 1.
     - Read papers show "From your timetable" and an amber banner, "Read from your timetable: check each paper", until the student taps "Looks right". They can be edited, folded, marked "This is mine", picked by index number and opened with "Take me there", like any other paper.
     - "Refresh from UG timetable" replaces only `'sts'` papers. A `'read'` paper is replaced only when STS returns the same code, date and time. It then becomes an STS paper and keeps the student's edits, pick, "This is mine" and delete. Otherwise it stays as it is. Papers added by hand always stay.
+- **D27. Room codes in search.** Issue #36. Typing a room code ("JQB 19", "JQB19", "NNB LT1", "KAB F2", "N block 2", or STS spellings like "JONES QUARTEY BUILDING (ROOM 9)") shows the building first, with the room under it.
+  - **Reading the code** (`src/room-codes.js`, pure):
+    - The building part is read with the venue-alias rules (`data/venue-aliases.json`, D24). If no rule names the building, a place name or alias at the start does ("KAB").
+    - What is left must be a room code: a number, "Room 9", "Lab 2", "LT1", "F2" or "SF-F1".
+    - Filler words (building, dept, lecture, main, batch…) and floor words are dropped. Anything else means "not a room code", so plain search carries on.
+  - **Floor and door:** come only from `data/rooms.json`, never from the typed text. It is empty until the room lists from #35 are collected on campus. Its shape is `{ "<place_id>": { "<room>": { "floor", "entrance", "note" } } }`, and room names are matched ignoring case, spaces and "Room".
+    - A known room reads "Room 19 · First floor".
+    - An unknown one reads "Room 19 (floor not known yet)".
+  - **Routing:** "Take me there" (tapping the row, or Enter) routes to the building. The room rides along as `destination.room` ({ room, floor, entrance, note }), which only search sets.
+    - The guide's last step adds the door and the room: "JQB is ahead. Go in by the north door. Room 19 is on the first floor."
+    - The look-for card and the arrival screen show the room too.
+  - **Loading:** `loadVenueAliases()` and `loadRooms()` in state.js load these files. Search doesn't wait for them.

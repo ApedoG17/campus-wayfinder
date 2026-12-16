@@ -8,6 +8,10 @@ The charter is the source of truth. This file restates its shared contract for t
 
 The full schema is in [places.schema.json](places.schema.json). Served statically at `/data/places.json`. Front-end modules load it through `loadPlaces()` from `src/state.js` (decisions.md D2).
 
+## data/rooms.json
+
+`{ "<place_id>": { "<room>": { "floor": "First floor", "entrance": "north door", "note": "" } } }`. Keys starting with `_` are ignored. The file is empty until the room lists from #35 are collected. Room names are matched ignoring case, spaces and a leading "Room". Served statically. `loadRooms()` in `src/state.js` loads it for room-code search (decisions.md D27). `loadVenueAliases()` loads `data/venue-aliases.json` for the building part of a room code.
+
 ## POST /api/locate
 
 Request body (JSON):
