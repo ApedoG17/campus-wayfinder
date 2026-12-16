@@ -53,3 +53,11 @@ These are the smallest reasonable choices made where the charter and the briefs 
     - The guide's last step adds the door and the room: "JQB is ahead. Go in by the north door. Room 19 is on the first floor."
     - The look-for card and the arrival screen show the room too.
   - **Loading:** `loadVenueAliases()` and `loadRooms()` in state.js load these files. Search doesn't wait for them.
+- **D28. Course codes in search.** Issue #37. Typing a course code ("DCIT 323", "dcit323", "UGRC-210") shows a course card above the place results (`src/course-core.js` pure, `src/course-card.js` DOM).
+  - **Telling courses from rooms:** a code is 3 to 5 letters and 3 digits. When the letters are a place's short name or alias ("JQB 190", "KAB 201"), it is a room (D27), not a course. The exception is UGBS, which is both a place alias and a course prefix.
+  - **Lectures:** come from `data/course-venues.json`, the table the team builds (decision on #34). It is empty until then, so the card says "Lecture room not added yet". Each entry has kind, day, time, place_id and an optional room, and gets "Take me there".
+  - **Exams:** come from `GET /api/exams?codes=<code>`, with only the course code. The call waits 400 ms after typing stops, and each code's answer is kept for the session; a failure isn't kept, so "Try again" asks again.
+    - Upcoming papers are shown soonest first. Past ones show only when nothing is coming up, under "No exams coming up. The last ones were:".
+    - The student's room is picked on the phone with their saved index number, which is never sent. Each room on the map gets "Take me there", and a room code in the venue name rides along (D27).
+    - A failure reads "Exam times couldn't load just now. The rest still works. Try again in a moment."
+  - **Add to My exams:** adds the code (up to 12) and its papers that aren't there yet, and leaves the other papers alone. My exams reloads through the `storage` event it already listens to for other tabs, so `src/exams.js` doesn't change.

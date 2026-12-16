@@ -34,6 +34,7 @@ The `api/*.js` files are serverless functions. `vercel.json` bundles `data/**` w
 - `data/paths.json` is the walking-path graph (footways, steps and the roads people walk on), also from OpenStreetMap. Rebuild it with `npm run fetch-paths`; it applies `data/path-overrides.geojson` on the way. Routes and the path compass need it; if it is missing the app falls back to a straight line and says "Straight line · no path found".
 - `data/map3d.json` is the 3D map data (every building, land areas and named roads, in local metres), also from OpenStreetMap. Rebuild it with `npm run fetch-map3d` (it splits the campus into tiles and retries Overpass). The format is `contract/map3d.schema.json`. If it is missing the 3D view still works, with only the named places as blocks, and says "Detailed 3D map unavailable".
 - `data/rooms.json` lists rooms inside buildings (floor, entrance, note) for room-code search ("JQB 19"). It is empty until the room lists from #35 are collected; its `_about` line explains the format. Until a room is in it, search shows "Room 19 (floor not known yet)".
+- `data/course-venues.json` lists where and when courses are taught, for course-code search ("DCIT 323"). It is empty until the team builds the lecture-venue table (#34); its `_about` line explains the format. Exam venues come live from `/api/exams`.
 - Main Gate is the OSM building "Legon Main Entrance".
 - Coordinates still to check on a map: the positions of the four big halls (averaged from their blocks), and the choices for main bank and main bus stop.
 

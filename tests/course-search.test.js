@@ -1,0 +1,129 @@
+// Course-code search (#37): code detection vs place names, empty course-venues, exams shown,
+// a calm message when the exams API fails, caching, debounce, and no index number sent.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  courseCodeOf, placePrefixes, courseVenues, examsToShow, examsNote, addCourse, createExamLookup, debounce,
+} from '../src/course-core.js';
+import { emptyStore } from '../src/exams-core.js';
+import { parseRoomCode } from '../src/room-codes.js';
+
+const places = JSON.parse(readFileSync(new URL('../data/places.json', import.meta.url)));
+const rules = JSON.parse(readFileSync(new URL('../data/venue-aliases.json', import.meta.url))).rules;
+const venuesFile = JSON.parse(readFileSync(new URL('../data/course-venues.json', import.meta.url)));
+const prefixes = placePrefixes(places);
+const NOW = Date.UTC(2026, 11, 16, 12, 0);
+
+const paper = (over = {}) => ({
+  course: 'DCIT323', code: 'DCIT323', title: 'COMPUTER NETWORKS', date: '2027-01-20', time: '07:30',
+  venues: [{ name: 'JONES QUARTEY BUILDING (ROOM 9)', from: null, to: null, place_id: 'jqb', kind: 'place', note: null, detail: 'Room 9' }],
+  ...over,
+});
+
+test('course codes vs place names and room codes', () => {
+  for (const [q, want] of [['DCIT 323', 'DCIT323'], ['dcit323', 'DCIT323'], ['  UGRC 210 ', 'UGRC210'], ['MATH 223', 'MATH223'],
+    ['UGBS 104', 'UGBS104'], ['ECON-101', 'ECON101'], ['LAW 301', 'LAW301']]) {
+    assert.equal(courseCodeOf(q, prefixes), want, q);
+  }
+  // A building's short name with a number is a room (#36), not a course.
+  for (const q of ['JQB 190', 'NNB 101', 'KAB 201', 'Balme 101', 'Volta 123']) {
+    assert.equal(courseCodeOf(q, prefixes), null, q);
+    assert.ok(parseRoomCode(q, rules, {}, places), `${q} reads as a room`);
+  }
+  for (const q of ['Balme Library', 'JQB', 'DCIT', 'DCIT 32', 'DCIT 3233', 'D 323', 'ABCDEF 123', '323', '', 'Jones Quartey 19']) {
+    assert.equal(courseCodeOf(q, prefixes), null, q);
+  }
+  assert.ok(prefixes.has('JQB') && prefixes.has('KAB') && !prefixes.has('DCIT'));
+});
+
+test('lecture venues: the table ships empty and documented; entries are checked and sorted', () => {
+  assert.deepEqual(Object.keys(venuesFile), ['_about']);
+  assert.match(venuesFile._about, /place_id/);
+  assert.deepEqual(courseVenues('DCIT323', venuesFile), [], 'empty: "Lecture room not added yet"');
+  assert.deepEqual(courseVenues('DCIT323', null), []);
+  const data = { DCIT323: [
+    { kind: 'tutorial', day: 'Thu', time: '14:30', place_id: 'nnb' },
+    { day: 'Mon', time: '09:30', place_id: 'jqb', room: ' 19 ' },
+    { day: 'Mon', time: '9:30', place_id: '' },
+    'junk',
+  ] };
+  assert.deepEqual(courseVenues('DCIT323', data), [
+    { kind: 'lecture', day: 'Mon', time: '09:30', place_id: 'jqb', room: '19' },
+    { kind: 'tutorial', day: 'Thu', time: '14:30', place_id: 'nnb', room: null },
+  ]);
+});
+
+test('exam papers: upcoming first, past ones only when nothing is coming up', () => {
+  const later = paper({ date: '2027-01-25' });
+  const soon = paper({ date: '2027-01-18' });
+  const old = paper({ date: '2026-08-31' });
+  const undated = paper({ date: null });
+  let r = examsToShow([later, old, soon, undated], NOW);
+  assert.deepEqual([r.past, r.papers.map((p) => p.date)], [false, ['2027-01-18', '2027-01-25']]);
+  r = examsToShow([old, paper({ date: '2026-05-01' })], NOW);
+  assert.deepEqual([r.past, r.papers.map((p) => p.date)], [true, ['2026-08-31', '2026-05-01']]);
+  assert.deepEqual(examsToShow([], NOW), { papers: [], past: true });
+  // The exam venue's room comes along to "Take me there".
+  assert.equal(parseRoomCode(later.venues[0].name, rules, {}, places).room, 'Room 9');
+});
+
+test('what the card says: loading, a calm failure, not found, unreachable, none', () => {
+  assert.equal(examsNote('DCIT323', null), 'Getting exam times…');
+  const calm = examsNote('DCIT323', { error: true });
+  assert.match(calm, /couldn’t load just now/);
+  assert.doesNotMatch(calm, /error|failed|500/i);
+  assert.equal(examsNote('XYZW123', { papers: [], not_found: ['XYZW123'], unreachable: [] }), 'XYZW123 isn’t on the UG exam timetable.');
+  assert.match(examsNote('UGBS104', { papers: [], not_found: [], unreachable: ['UGBS104-Main Campus batch 1'] }), /My exams/);
+  assert.equal(examsNote('DCIT323', { papers: [], not_found: [], unreachable: [] }), 'No exam papers listed for DCIT323 yet.');
+  assert.equal(examsNote('DCIT323', { papers: [paper()], not_found: [], unreachable: [] }), '');
+});
+
+test('lookup: the course code only, cached per code, a failure retried', async () => {
+  const urls = [];
+  let fail = true;
+  const lookup = createExamLookup(async (url) => {
+    urls.push(url);
+    if (fail) throw new Error('offline');
+    return { papers: [paper()], not_found: [], unreachable: [] };
+  });
+  assert.deepEqual(await lookup.get('DCIT323'), { error: true });
+  assert.equal(lookup.has('DCIT323'), false, 'a failure is not kept');
+  fail = false;
+  const [a, b] = await Promise.all([lookup.get('DCIT323'), lookup.get('DCIT323')]);
+  assert.equal(a, b);
+  assert.equal(a.papers.length, 1);
+  await lookup.get('DCIT323');
+  assert.deepEqual(urls, ['/api/exams?codes=DCIT323', '/api/exams?codes=DCIT323'], 'one call after the failure, then the cache');
+  assert.ok(urls.every((u) => !/index|\d{8}/.test(u)), 'no index number');
+  const bad = createExamLookup(async () => ({ nope: true }));
+  assert.deepEqual(await bad.get('DCIT323'), { error: true });
+});
+
+test('debounce: one call after typing stops', () => {
+  const timers = [];
+  const calls = [];
+  const d = debounce((x) => calls.push(x), 400, {
+    setTimer: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length - 1; },
+    clearTimer: (i) => { timers[i].live = false; },
+  });
+  d('DCIT3'); d('DCIT32'); d('DCIT323');
+  timers.filter((t) => t.live).forEach((t) => t.fn());
+  assert.deepEqual(calls, ['DCIT323']);
+  assert.ok(timers.every((t) => t.ms === 400));
+});
+
+test('"Add to My exams": the code and its papers join, other papers stay, no sitting twice', () => {
+  const store = { ...emptyStore(), codes: ['UGRC210'], index: '10980665', papers: [{ id: 'x', code: 'UGRC210', src: { date: '2027-01-10', time: '11:30' }, date: '2027-01-10', time: '11:30', deleted: false }] };
+  const out = addCourse(store, 'DCIT323', [paper(), paper({ date: '2027-01-25' })]);
+  assert.deepEqual(out.store.codes, ['UGRC210', 'DCIT323']);
+  assert.equal(out.added, 2);
+  assert.equal(out.store.papers.length, 3);
+  assert.equal(out.store.papers[0].id, 'x');
+  assert.equal(out.store.papers[1].from, 'sts');
+  assert.equal(out.store.index, '10980665', 'the index number stays where it was');
+  const again = addCourse(out.store, 'DCIT323', [paper()]);
+  assert.deepEqual([again.added, again.store.papers.length, again.full], [0, 3, false]);
+  const full = addCourse({ ...store, codes: Array.from({ length: 12 }, (_, i) => `ABCD${100 + i}`) }, 'DCIT323', [paper()]);
+  assert.deepEqual([full.full, full.added, full.store.codes.length], [true, 1, 12]);
+});

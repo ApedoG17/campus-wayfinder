@@ -1,0 +1,3 @@
+{
+  "_about": "Where and when each course is taught, for course-code search (#37, decisions.md D28). EMPTY until the team builds the lecture-venue table (decision on #34). Shape: { \"DCIT204\": [ { \"kind\": \"lecture\", \"day\": \"Mon\", \"time\": \"09:30\", \"place_id\": \"jqb\", \"room\": \"19\" } ] }. The key is the course code in capitals with no space. kind: lecture, tutorial or lab. day: Mon to Sun. time: start time, 24 h HH:MM, Ghana time. place_id: an id from places.json. room: as students write it (optional), shown as 'Room 19'. Until a course is here, search says 'Lecture room not added yet'. Keys starting with _ are ignored."
+}

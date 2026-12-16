@@ -578,6 +578,28 @@ body[data-screen="identify"] #search { min-height: 100vh; } /* so a focused sear
 .place-row-sub { font-size: 13px; color: var(--muted); }
 /* Room-code result (#36, D27): the room under the building name */
 .place-row-room-detail { font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+
+/* Course-code result (#37, D28): lectures, exams, Take me there, Add to My exams */
+.course-result { margin-top: 12px; }
+.cr { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.cr-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.cr-code { margin-top: 2px; font: 700 22px/1.2 var(--font-head); color: var(--ink); }
+.cr-head { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--divider); font-size: 14px; font-weight: 600; color: var(--ink); }
+.cr-empty, .cr-hint { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.cr-calm { color: var(--body); }
+.cr-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.cr-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; }
+.cr-item + .cr-item { border-top: 1px solid var(--divider); }
+.cr-paper { display: block; }
+.cr-text { display: flex; flex-direction: column; flex: 1 1 160px; min-width: 0; }
+.cr-when { font-size: 15px; font-weight: 600; color: var(--ink); }
+.cr-where { font-size: 14px; color: var(--body); overflow-wrap: anywhere; }
+.cr-rooms { margin-top: 6px; }
+.cr-room { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.cr-room-name { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.cr-go { flex: 0 0 auto; height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; }
+.cr-retry { height: 48px; margin-top: 8px; padding: 0 20px; }
+.cr-add { width: 100%; height: 48px; margin-top: 14px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 15px; font-weight: 600; }
 .place-row-chev { display: grid; color: var(--muted); flex: 0 0 auto; }
 
 .alt-pick { margin-bottom: 16px; }

@@ -70,3 +70,5 @@ export const loadPaths = memoJson('paths.json');
 // data/venue-aliases.json (building spellings) and data/rooms.json (#35): room-code search (D27).
 export const loadVenueAliases = memoJson('venue-aliases.json');
 export const loadRooms = memoJson('rooms.json');
+// data/course-venues.json: lecture venues by course code, for course-code search (D28).
+export const loadCourseVenues = memoJson('course-venues.json');

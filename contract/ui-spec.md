@@ -97,6 +97,12 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
 - Results list:
   - White, 20 px radius. Each row has a 40 px icon tile (`--accent-soft` with a blue building icon), the name in 15/600, then "Lecture hall · 380 m · 5 min walk" (distance along the walking route, the same as the guide card's; walk time is metres ÷ 80 per minute, rounded up; a straight line only when there is no route), and a chevron.
   - A room code (D27) puts its building first. The name is in 15/600, with the room under it in 13/600 `--accent-strong`: "Room 19 · First floor", or "Room 19 (floor not known yet)" until `data/rooms.json` has it. Tapping it, or pressing Enter, routes to the building.
+  - A course code (D28) shows a course card between the chips and the results. It is white, 20 px radius, with `--shadow-soft`.
+    - "COURSE" (12/600 uppercase `--muted`), then the code in Space Grotesk 22/700.
+    - "Lectures": each venue as "Lecture · Monday, 9:30 am" and "Jones Quartey Building · Room 19", with a 48 px `--ink` "Take me there". Until the team's table has the course: "Lecture room not added yet."
+    - "Exams": "Getting exam times…" while loading. Then each paper's date, time and "in 3 days", its title, and each room on the map with a 48 px "Take me there". It shows past papers only when none are coming up, under "No exams coming up. The last ones were:".
+    - On a failure, a calm line, "Exam times couldn't load just now. The rest still works. Try again in a moment.", and a 48 px "Try again".
+    - A 48 px `--accent-soft` "Add to My exams" button, then "Added 2 papers to My exams."
 - "NOT BALME LIBRARY? PICK ONE" (12/600 uppercase, `--muted`, 0.06em tracking) with candidate chips (white, 12 px radius). This replaces the old top-3 picker, which is shown inline here.
 - Low confidence: show "Where are you? Pick one" in place of the you're-at card, with the candidates as larger rows.
 
