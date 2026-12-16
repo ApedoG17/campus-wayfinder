@@ -14,6 +14,7 @@
 import { get, set, subscribe, loadPlaces } from './state.js';
 import { distance, distanceToPlace } from './geo.js';
 import { roomDetail, roomWords } from './room-codes.js';
+import { suggestNameRow } from './name-suggest.js';
 import {
   compressPhoto,
   showCaptureStatus,
@@ -387,6 +388,7 @@ function youAreAtCard() {
         renderIdentify();
       },
     }),
+    suggestNameRow(place),
     btn('Take another photo', openCamera, 'pill-btn pill-wide'),
   );
   return card;
@@ -776,7 +778,8 @@ function markArrived(dest, how, shot = null, signboard = '') {
   promptedFor = dest.id;
   arrival = { stage: 'none' };
   info = null;
-  arrivedEl.replaceChildren(
+  // No photo: leave it out (replaceChildren would show "null").
+  arrivedEl.replaceChildren(...[
     el(
       'div',
       { class: 'banner banner-done' },
@@ -795,9 +798,9 @@ function markArrived(dest, how, shot = null, signboard = '') {
     el('h2', { class: 'arr-title', role: 'alert', text: `You've arrived at ${shortName(dest)}` }),
     el('p', { class: 'arr-sub', text: parts.join(' · ') }),
     ...(dest.room ? [el('p', { class: 'arr-room', text: roomWords(dest.room) })] : []),
-    el('div', { class: 'arr-feedback' }, feedbackRow(dest.id)),
+    el('div', { class: 'arr-feedback' }, feedbackRow(dest.id), suggestNameRow(dest)),
     el('div', { class: 'arr-bottom' }, btn('Go somewhere else', () => set({ destination: null, screen: 'identify' }), 'primary-btn')),
-  );
+  ].filter(Boolean));
   arrivedEl.hidden = false;
   // Without GPS they are now here, so the next route starts here.
   const u = get().user;
