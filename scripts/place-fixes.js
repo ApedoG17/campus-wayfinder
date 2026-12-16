@@ -46,6 +46,7 @@ export function applyFixes(places, fixes) {
     }
     if (f.category) p.category = f.category;
     if (f.tags) p.tags = f.tags.filter((t) => t !== p.category);
+    if (f.drop) p.aliases = p.aliases.filter((a) => !f.drop.some((d) => norm(d) === norm(a)));
     if (f.aliases) addAliases(p, f.aliases);
   }
   return { places: places.filter((p) => !gone.has(p.id)), log };

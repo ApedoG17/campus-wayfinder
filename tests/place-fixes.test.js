@@ -25,6 +25,13 @@ test('fixes rename, retag and merge, keeping old names as aliases', () => {
   assert.ok(log.some((l) => l.includes('"zz"')));
 });
 
+test('drop takes an alias away, and running it twice changes nothing more', () => {
+  const fixes = { h: { drop: ['ISH'], aliases: ['ISH2'] } };
+  const once = applyFixes([P('h', 'Hostel 2', { aliases: ['ISH'] })], fixes).places;
+  assert.deepEqual(once[0].aliases, ['ISH2']);
+  assert.deepEqual(applyFixes(structuredClone(once), fixes).places, once);
+});
+
 test('places.json already has every fix', () => {
   const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
   const before = read('places.json');

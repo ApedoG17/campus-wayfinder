@@ -5364,9 +5364,11 @@
  },
  {
   "id": "international-students-hostel-1-ish-1",
-  "name": "International Students Hostel 1, ISH 1",
+  "name": "International Students Hostel 1",
   "aliases": [
-   "ISH"
+   "International Students Hostel 1, ISH 1",
+   "ISH1",
+   "ISH 1"
   ],
   "category": "hall",
   "lat": 5.639761,
@@ -5434,9 +5436,11 @@
  },
  {
   "id": "international-students-hostel-2-ish-2",
-  "name": "International Students Hostel 2, ISH 2",
+  "name": "International Students Hostel 2",
   "aliases": [
-   "ISH"
+   "International Students Hostel 2, ISH 2",
+   "ISH2",
+   "ISH 2"
   ],
   "category": "hall",
   "lat": 5.641541,
@@ -5505,9 +5509,7 @@
  {
   "id": "international-students-hostel-car-park-1",
   "name": "International Students Hostel Car Park 1",
-  "aliases": [
-   "ISH"
-  ],
+  "aliases": [],
   "category": "other",
   "lat": 5.641108,
   "lng": -0.185669,
@@ -5535,9 +5537,7 @@
  {
   "id": "international-students-hostel-car-park-2",
   "name": "International Students Hostel Car Park 2",
-  "aliases": [
-   "ISH"
-  ],
+  "aliases": [],
   "category": "other",
   "lat": 5.640314,
   "lng": -0.185387,
