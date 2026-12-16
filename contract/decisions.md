@@ -40,3 +40,14 @@ These are the smallest reasonable choices made where the charter and the briefs 
     - Every saved paper has `from`: `'sts'` (`/api/exams`), `'read'` (`/api/exams-read`) or `'hand'` (added by hand). Data saved before this migrates on load: `manual` becomes `'hand'`, everything else `'sts'`. The store version stays 1.
     - Read papers show "From your timetable" and an amber banner, "Read from your timetable: check each paper", until the student taps "Looks right". They can be edited, folded, marked "This is mine", picked by index number and opened with "Take me there", like any other paper.
     - "Refresh from UG timetable" replaces only `'sts'` papers. A `'read'` paper is replaced only when STS returns the same code, date and time. It then becomes an STS paper and keeps the student's edits, pick, "This is mine" and delete. Otherwise it stays as it is. Papers added by hand always stay.
+- **D26. Name suggestions.** Issue #41. The "You're at" card and the arrival screen offer "Know it by another name?" ("Known by another name, like "JQB"?" when the place has a short alias). It opens a labelled field and Send, and then says "Thanks, the team will check it."
+  - `POST /api/name-suggest` puts the name in `public.name_suggestions` with status `'new'`. It never goes straight into search. An accepted name is added by hand to that place's `aliases` in `data/place-fixes.json` (D20), and `npm run fix-places` builds it in.
+  - `npm run review-suggestions` lists the new suggestions with the place name, and `-- accept <id>` or `-- reject <id>` marks one.
+  - **Privacy (#33):** a row holds the place id or a spot (lat and lng, to 4 decimals, inside UG Legon), the name and `created_at`. Nothing else is read from the request: no student name, email, IP or device id.
+  - **Checks** (`src/name-suggest-core.js`, shared by the phone and the server):
+    - Spaces are trimmed and collapsed, and the name is 2 to 80 characters.
+    - Links, HTML and control characters are refused.
+    - The `place_id` must be in places.json.
+    - A name the place already has, or one already waiting as `'new'` for that place or spot, is skipped without telling the student.
+  - **Map:** the map on the home screen is a picture with no tap handling (D23), so there is no long-press on an unnamed spot yet. The API already takes `{ lat, lng, name }` for when it does.
+  - **Storage:** the table has RLS on and no rights for `anon` or `authenticated`. Only the Vercel function, with `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`, and the review script touch it. The small Supabase REST helper is local to the function until #40's is merged.

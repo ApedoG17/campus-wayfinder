@@ -117,6 +117,18 @@ Response 200:
 - 502 `read_failed` when Claude takes longer than 50 s (`vercel.json` gives this function `maxDuration` 60; the others keep 15), errors, refuses, or replies with something other than the JSON asked for. Also when the file isn't the picture or PDF its `type` says, or when no API key is set.
 - 400 `bad_input` for a missing, empty or doubled input or an unknown `type`. 413 `too_large` for a body over 4 MB. 405 for any method other than POST. `Cache-Control: no-store`.
 
+## POST /api/name-suggest
+
+A name a student knows a place by, for the team to review (#41, decisions.md D26).
+
+Request: `{ "place_id": "jqb", "name": "Jones" }` or `{ "lat": 5.6512, "lng": -0.1877, "name": "Mama Ruth's" }`.
+
+- `name`: trimmed and spaces collapsed, 2 to 80 characters. It can't hold links, HTML or control characters.
+- `place_id` must be in `data/places.json`; otherwise 400 `unknown_place`. A spot must be inside UG Legon (lat 5.62 to 5.68, lng -0.21 to -0.16) and is stored to 4 decimals. Send one or the other.
+- Stored in `public.name_suggestions` as `'new'`, with only the place or spot, the name and the date.
+- Not stored, but still answered `{ "ok": true }`: a name the place already has (its name or an alias), and the same name already `'new'` for that place or spot.
+- Response: `{ "ok": true }`. 400 `bad_input`, 503 `not_configured` (no `SUPABASE_URL` or `SUPABASE_SERVICE_KEY`), 502 `store_unavailable`, 405 for anything but POST. `Cache-Control: no-store`.
+
 ## Errors (all endpoints)
 
 `{ "error": { "code": "bad_input", "message": "…" } }`, with status 400 for bad input, 413 for a body over 4 MB, 502 for a Claude failure (except where `/api/locate` falls back as above; `read_failed` on `/api/exams-read`) or for `sts_unavailable` on `/api/exams`, and 405 for a method the endpoint doesn't accept.
