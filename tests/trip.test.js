@@ -43,11 +43,14 @@ test('a place with only a pin gets more room than one with an outline', () => {
   assert.equal(checkHere(north(80), pin).verdict, 'away');
 });
 
-test('photo reply: only a sure match is a yes', () => {
+test('photo reply: only a sure match is a yes, and only a sure no is a no', () => {
   assert.equal(photoVerdict({ match: true, confidence: 0.9 }), 'yes');
   assert.equal(photoVerdict({ match: true, confidence: 0.4 }), 'unsure');
   assert.equal(photoVerdict({ match: true }), 'unsure');
   assert.equal(photoVerdict({ match: false, confidence: 0.9 }), 'no');
+  assert.equal(photoVerdict({ match: false, confidence: 0.75 }), 'no');
+  assert.equal(photoVerdict({ match: false, confidence: 0.7 }), 'unsure');
+  assert.equal(photoVerdict({ match: false }), 'no');
   assert.equal(photoVerdict(null), 'no');
 });
 

@@ -13,6 +13,7 @@ const MARGIN_M = 30;        // outlines are drawn by hand, and people stop short
 const MARGIN_PIN_M = 60;    // the place is only a pin in its middle, with no outline
 const NEAR_PLACE_M = 60;    // only name a place the student could really be at
 const SURE_MATCH = 0.6;
+const SURE_NO = 0.75;        // under this, "not a match" is a guess: there may be no reference photo
 
 // What GPS says when the student taps "I'm here" at dest:
 //   { verdict: 'here' }
@@ -42,8 +43,10 @@ export function checkHere(user, dest, places = []) {
 
 // The /api/confirm reply as 'yes' | 'unsure' | 'no'.
 export function photoVerdict(data) {
-  if (!data || data.match !== true) return 'no';
-  return typeof data.confidence === 'number' && data.confidence >= SURE_MATCH ? 'yes' : 'unsure';
+  if (!data) return 'no';
+  const sure = typeof data.confidence === 'number' ? data.confidence : null;
+  if (data.match === true) return sure !== null && sure >= SURE_MATCH ? 'yes' : 'unsure';
+  return sure !== null && sure < SURE_NO ? 'unsure' : 'no';
 }
 
 // The room a trip was heading for (D27), or null. Only its own text fields are kept.

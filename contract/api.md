@@ -41,7 +41,7 @@ Response 200:
 ## POST /api/confirm
 
 Request: `{ "image": "<base64 jpeg>", "destination_id": "jqb" }`
-Response 200: `{ "match": true, "confidence": 0.81 }`. `confidence` (0 to 1) is how sure Claude is of the verdict. The app counts a match under 0.6 as unsure and asks for another photo (D29).
+Response 200: `{ "match": true, "confidence": 0.81 }`. `confidence` (0 to 1) is how sure Claude is of the verdict. The app counts a match under 0.6, or a "no" under 0.75, as unsure and asks for another photo (D29).
 
 ## POST /api/feedback
 

@@ -711,7 +711,7 @@ function renderGuide(force = false) {
   } else if (arrival.stage === 'maybe') {
     content = [
       pin,
-      el('p', { class: 'banner-text', text: `This might be ${shortName(dest)}, but the photo isn’t clear enough to be sure. Try one of the signboard.` }),
+      el('p', { class: 'banner-text', text: `We can’t tell if this is ${shortName(dest)} from that photo. Try one of the signboard.` }),
       el(
         'div',
         { class: 'banner-actions' },
