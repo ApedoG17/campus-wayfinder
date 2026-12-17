@@ -23,7 +23,8 @@ Reference renders (390 × 844): `contract/mockup/screen-1.png` … `screen-5.png
   - capture → guide: the user taps Map, which browses the map with no destination.
   - identify → guide: a destination is picked.
   - guide → identify: × "End guidance" clears `destination`; × also closes map browsing.
-  - guide → arrived: the photo is confirmed, or the user taps "I'm here".
+  - guide → arrived: the photo is a sure match, or the user taps "I'm here" and GPS agrees or they insist (D29).
+  - identify → guide: "Continue" on the saved-trip card (D29).
   - arrived → identify: "Go somewhere else" clears `destination`.
   - identify → exams: the "My exams" card (exams.js).
   - exams → identify: the back button (exams.js).
@@ -131,7 +132,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - "Look for this building" (12 px muted), then "JQB · lecture hall" (14/600).
     - For a room code: "Room 19 (floor not known yet)" in 13/600 `--accent-strong`. The guide's last step adds the door and floor when `data/rooms.json` has them. The arrival screen shows the same words under "You've arrived at JQB".
     - An "I'm here" button (soft accent, 14 px radius, 44 px).
-    - The arrival prompt reuses this slot as a banner: a pin icon, then "Within 12 m. Snap the building to confirm." with a camera button.
+    - The arrival prompt reuses this slot as a banner: a pin icon, then "Within 12 m. Snap the building to confirm." with a camera button and "I'm here". The same banner asks when GPS disagrees with "I'm here", when GPS can't tell, and when a photo match is unsure (D29).
   - **C** simulate button: a small white pill above the guide card, aligned right.
 - **C map** (mockup 4):
   - Light base tiles: CARTO Positron `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`, attribution "© OpenStreetMap contributors © CARTO".
