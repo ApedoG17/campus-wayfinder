@@ -10,9 +10,11 @@
 import { get, set, subscribe, loadPlaces } from './state.js';
 import { searchPlaces } from './search.js';
 import {
-  loadStore, saveStore, parseCodes, examsUrl, cleanIndex, mergeRefresh, editPaper, manualPaper,
+  loadStore, saveStore, examsUrl, cleanIndex, mergeRefresh, editPaper, manualPaper,
   addRead, confirmRead, unchecked, chosenVenue, sortPapers, nextPaper, isPast, sittingFor, isFolded, fmtDate, fmtTime, relDay, MAX_CODES, paperHeading,
 } from './exams-core.js';
+import { addPicks, codesTyped } from './course-pick-core.js';
+import { coursePicker } from './course-picker.js';
 import { prepareTimetable, UploadError } from './timetable-upload.js';
 import { initReminders, renderReminders, papersChanged, leaveFor, reminderNote } from './reminders.js';
 
@@ -39,6 +41,7 @@ const ui = {
   note: null, //             one-line message, e.g. after a delete
   undo: null, //             paper id that "Undo" restores
   setupOpen: false,
+  pick: null, //             { picks, query, index } in the open setup card, not sent yet
   editing: null, //          paper id, or 'new'
   draft: null, //            prefill for a new paper
   rooms: new Set(), //       paper ids showing every room
@@ -131,7 +134,8 @@ function open() {
 
 // ---------------------------------------------------------------- fetching
 
-async function refresh(codes = store.codes) {
+async function refresh() {
+  const codes = store.codes;
   if (!codes.length || ui.loading) return;
   ui.loading = true;
   ui.error = null;
@@ -147,11 +151,10 @@ async function refresh(codes = store.codes) {
       ui.error = r.status === 400 && body && body.error ? { message: body.error.message, retry: false } : { message: null, retry: true };
       return;
     }
-    store.codes = codes;
     store.papers = mergeRefresh(store.papers, body.papers);
     store.issues = { not_found: body.not_found || [], unreachable: body.unreachable || [] };
     store.fetchedAt = body.fetched_at || new Date().toISOString();
-    ui.setupOpen = false;
+    closeSetup();
     persist();
   } catch {
     ui.error = { message: null, retry: true };
@@ -200,7 +203,7 @@ async function readTimetable(payload) {
     ui.note = `Found ${found} paper${found === 1 ? '' : 's'}${dup ? ` (${dup} already on your list)` : ''}.${skipped}`;
     ui.readText = '';
     ui.readOpen = false;
-    ui.setupOpen = false;
+    closeSetup();
     persist();
   } catch {
     ui.readError = 'Reading your timetable took too long or the connection dropped. Try again.';
@@ -275,6 +278,12 @@ function startAdd(prefill = {}) {
 
 // ---------------------------------------------------------------- the screen
 
+function closeSetup() {
+  ui.setupOpen = false;
+  ui.setupError = '';
+  ui.pick = null;
+}
+
 function renderSetup() {
   const summary = (store.codes.length > 0 || visible().length > 0) && !ui.setupOpen;
   if (summary) {
@@ -284,19 +293,17 @@ function renderSetup() {
       el(
         'div',
         { class: 'ex-setup-text' },
-        el('span', { class: 'ex-setup-codes', text: store.codes.join(', ') || 'No course codes yet' }),
+        el('span', { class: 'ex-setup-codes', text: store.codes.join(', ') || 'No courses yet' }),
         el('span', { class: 'ex-setup-index', text: store.index ? `Index number ends ${store.index.slice(-4)} · saved on this phone only` : 'No index number: you pick your room' }),
       ),
-      btn('Change', () => { ui.setupOpen = true; render(); }, 'link-btn', { 'aria-label': 'Change your course codes or index number' }),
+      btn('Change', () => { ui.setupOpen = true; render(); }, 'link-btn', { 'aria-label': 'Change your courses or index number' }),
     );
   }
-  const codesInput = el('input', {
-    id: 'ex-codes', class: 'ex-input', type: 'text', value: store.codes.join(', '), placeholder: 'e.g. DCIT204, UGRC210',
-    autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-describedby': 'ex-codes-hint',
-  });
+  if (!ui.pick) ui.pick = { picks: [...store.codes], query: '', index: store.index };
+  const draft = ui.pick;
   const indexInput = el('input', {
-    id: 'ex-index', class: 'ex-input', type: 'text', inputmode: 'numeric', value: store.index, placeholder: 'e.g. 10980665',
-    autocomplete: 'off', 'aria-describedby': 'ex-index-hint',
+    id: 'ex-index', class: 'ex-input', type: 'text', inputmode: 'numeric', value: draft.index, placeholder: 'e.g. 10980665',
+    autocomplete: 'off', 'aria-describedby': 'ex-index-hint', oninput: () => { draft.index = indexInput.value; },
   });
   const form = el(
     'form',
@@ -304,33 +311,39 @@ function renderSetup() {
       class: 'ex-setup',
       onsubmit: (e) => {
         e.preventDefault();
-        const { codes, bad, tooMany } = parseCodes(codesInput.value);
-        const rawIndex = indexInput.value.trim();
+        // Codes typed but not added yet count too.
+        const { picks: codes, full } = addPicks(draft.picks, codesTyped(draft.query));
+        const rawIndex = draft.index.trim();
         const index = cleanIndex(rawIndex);
-        if (bad.length) ui.setupError = `“${bad[0]}” isn’t a course code like DCIT204.`;
-        else if (tooMany) ui.setupError = `Up to ${MAX_CODES} course codes at a time.`;
-        else if (!codes.length) ui.setupError = 'Type at least one course code.';
+        if (full) ui.setupError = `Up to ${MAX_CODES} courses at a time.`;
+        else if (!codes.length) ui.setupError = 'Tick a course, or type its code.';
         else if (rawIndex && !index) ui.setupError = 'An index number is 8 digits, like 10980665.';
         else ui.setupError = '';
         if (ui.setupError) {
           render();
-          root.querySelector(bad.length || tooMany || !codes.length ? '#ex-codes' : '#ex-index').focus();
+          root.querySelector(full || !codes.length ? '#ex-codes' : '#ex-index').focus();
           return;
         }
+        draft.picks = codes;
+        draft.query = '';
+        // Saved before asking STS, so the choices survive when it can't be reached.
+        store.codes = codes;
         store.index = index;
         persist();
-        refresh(codes);
+        refresh();
       },
     },
-    el('label', { for: 'ex-codes', class: 'ex-label', text: 'Course codes' }),
-    codesInput,
-    el('p', { id: 'ex-codes-hint', class: 'ex-hint', text: `Separate them with commas or spaces, up to ${MAX_CODES}.` }),
     el('label', { for: 'ex-index', class: 'ex-label', text: 'Index number (optional)' }),
     indexInput,
     el('p', { id: 'ex-index-hint', class: 'ex-hint', text: 'Stays on this phone and is never sent anywhere. It picks your room when a paper has several.' }),
+    coursePicker({
+      el, btn, draft, subject: store.subject, level: store.level, active: get().screen === 'exams',
+      onSubject: (s) => { Object.assign(store, s); saveStore(storage(), store); },
+      byHand: (title) => startAdd({ title }),
+    }),
     ui.setupError ? el('p', { class: 'ex-error', role: 'alert', text: ui.setupError }) : null,
     el('button', { type: 'submit', class: 'ex-primary', text: 'Get my exam times', disabled: ui.loading }),
-    store.codes.length || visible().length ? btn('Cancel', () => { ui.setupOpen = false; ui.setupError = ''; render(); }, 'link-btn ex-cancel') : null,
+    store.codes.length || visible().length ? btn('Cancel', () => { closeSetup(); render(); }, 'link-btn ex-cancel') : null,
   );
   return form;
 }
@@ -353,7 +366,7 @@ function renderStatus() {
         el(
           'div',
           { class: 'actions' },
-          ui.error.retry ? btn('Try again', () => refresh(store.codes.length ? store.codes : parseCodes(root.querySelector('#ex-codes')?.value).codes)) : null,
+          ui.error.retry ? btn('Try again', () => refresh()) : null,
           btn('Add a paper by hand', () => startAdd()),
         ),
       ),
@@ -802,6 +815,7 @@ function init() {
   window.addEventListener('storage', (e) => {
     if (e.key && e.key !== 'cw-exams') return;
     store = loadStore(storage());
+    if (ui.pick) ui.pick.picks = addPicks(ui.pick.picks, store.codes).picks; // keep ticks not sent yet
     papersChanged();
     renderCard();
     render();
