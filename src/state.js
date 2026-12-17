@@ -72,6 +72,7 @@ export const loadVenueAliases = memoJson('venue-aliases.json');
 export const loadRooms = memoJson('rooms.json');
 // data/course-venues.json: lecture venues by course code, for course-code search (D28).
 export const loadCourseVenues = memoJson('course-venues.json');
-// data/courses.json (#72): course titles on the course card. 165 KB, so search loads it only
-// once a course code is typed (course-core.js createCourseTitles).
+// data/courses.json (#72): course titles on the course card, and the list to tick in My exams (D30).
+// 165 KB, so it loads only once a course code is typed (course-core.js createCourseTitles) or
+// My exams' setup card is open.
 export const loadCourses = memoJson('courses.json');
