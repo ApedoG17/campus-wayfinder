@@ -55,7 +55,7 @@ function fakeStorage() {
   const m = new Map();
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
 }
-const trip = { destId: 'jqb', pickedId: 'balme-library', fromName: 'Balme', t0: 500, routeM: 380 };
+const trip = { destId: 'jqb', room: null, pickedId: 'balme-library', fromName: 'Balme', t0: 500, routeM: 380 };
 
 test('a trip is saved, read back and cleared', () => {
   const s = fakeStorage();
@@ -64,6 +64,17 @@ test('a trip is saved, read back and cleared', () => {
   assert.deepEqual(loadTrip(s, 2000), trip);
   clearTrip(s);
   assert.equal(loadTrip(s, 2000), null);
+});
+
+test('the room rides along, and a broken one is dropped', () => {
+  const s = fakeStorage();
+  const room = { room: 'Room 19', floor: 'First floor', entrance: 'north door', note: null };
+  saveTrip(s, { ...trip, room: { ...room, lat: 5.6 } }, 1000);
+  assert.deepEqual(loadTrip(s, 2000).room, room);
+  for (const bad of ['19', {}, { room: 19 }]) {
+    saveTrip(s, { ...trip, room: bad }, 1000);
+    assert.equal(loadTrip(s, 2000).room, null);
+  }
 });
 
 test('a trip older than 2 hours is not offered', () => {

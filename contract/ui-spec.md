@@ -92,11 +92,24 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
   - "You're at" (13 px muted), the name in Space Grotesk 24/700, then a `--success` tick with "Signboard read · 94% sure". Without signboard text it reads "Matched by photo · N% sure".
   - The description in 14 px `--body`.
   - Divider, then "Was this correct?" with Yes (soft accent pill) and No (white pill).
+  - A 48 px link button, "Know it by another name?" ("Known by another name, like "JQB"?" when the place has a short alias). It opens a form (D26):
+    - "What do you call Balme Library?", a 48 px field.
+    - A hint saying the team checks every name and nothing about the student is sent.
+    - Errors in `--danger`.
+    - 48 px Send (`pill-yes`) and Cancel pills.
+    - Afterwards it reads "Thanks, the team will check it."
 - "Where to?" in Space Grotesk 22/700.
 - Search input: 52 px tall, 16 px radius, 2 px `--accent` border, search icon.
 - Category chips: Lecture halls, Halls, Departments, Banks, Food. The selected chip is `--ink` with white text; the rest are white with a border.
 - Results list:
   - White, 20 px radius. Each row has a 40 px icon tile (`--accent-soft` with a blue building icon), the name in 15/600, then "Lecture hall · 380 m · 5 min walk" (distance along the walking route, the same as the guide card's; walk time is metres ÷ 80 per minute, rounded up; a straight line only when there is no route), and a chevron.
+  - A room code (D27) puts its building first. The name is in 15/600, with the room under it in 13/600 `--accent-strong`: "Room 19 · First floor", or "Room 19 (floor not known yet)" until `data/rooms.json` has it. Tapping it, or pressing Enter, routes to the building.
+  - A course code (D28) shows a course card between the chips and the results. It is white, 20 px radius, with `--shadow-soft`.
+    - "COURSE" (12/600 uppercase `--muted`), then the code in Space Grotesk 22/700, then the title from `data/courses.json` in 15 px `--ink` ("Data Structures & Algorithm I"). A code that isn't in the list shows only the code.
+    - "Lectures": each venue as "Lecture · Monday, 9:30 am" and "Jones Quartey Building · Room 19", with a 48 px `--ink` "Take me there". Until the team's table has the course: "Lecture room not added yet."
+    - "Exams": "Getting exam times…" while loading. Then each paper's date, time and "in 3 days", its title, and each room on the map with a 48 px "Take me there". It shows past papers only when none are coming up, under "No exams coming up. The last ones were:".
+    - On a failure, a calm line, "Exam times couldn't load just now. The rest still works. Try again in a moment.", and a 48 px "Try again".
+    - A 48 px `--accent-soft` "Add to My exams" button, then "Added 2 papers to My exams."
 - "NOT BALME LIBRARY? PICK ONE" (12/600 uppercase, `--muted`, 0.06em tracking) with candidate chips (white, 12 px radius). This replaces the old top-3 picker, which is shown inline here.
 - Low confidence: show "Where are you? Pick one" in place of the you're-at card, with the candidates as larger rows.
 
@@ -117,6 +130,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - `rgba(255,255,255,.9)`, 20 px radius, 10 px padding.
     - A 64×48 photo, or a neutral tile when there is no photo.
     - "Look for this building" (12 px muted), then "JQB · lecture hall" (14/600).
+    - For a room code: "Room 19 (floor not known yet)" in 13/600 `--accent-strong`. The guide's last step adds the door and floor when `data/rooms.json` has them. The arrival screen shows the same words under "You've arrived at JQB".
     - An "I'm here" button (soft accent, 14 px radius, 44 px).
     - The arrival prompt reuses this slot as a banner: a pin icon, then "Within 12 m. Snap the building to confirm." with a camera button and "I'm here". The same banner asks when GPS disagrees with "I'm here", when GPS can't tell, and when a photo match is unsure (D29).
   - **C** simulate button: a small white pill above the guide card, aligned right.
@@ -157,7 +171,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
 - The arrival photo the user took: full width, 28 px radius, max 300 px tall. When `signboard_text` exists, a dark pill overlays it with "Signboard: …".
 - A 64 px `--success` circle with a white tick.
 - "You've arrived at JQB" in Space Grotesk 30/700, then "Matched by photo · 380 m in 5 min from Balme Library" in 14 px muted. "I'm here" arrivals read "Marked by you".
-- The feedback row (Yes/No), as on screen 2.
+- The feedback row (Yes/No) and "Know it by another name?", as on screen 2.
 - Pinned at the bottom: "Go somewhere else", a 56 px `--ink` button with an 18 px radius.
 
 **6 · My exams (`exams`): exams.js (D24)**
@@ -186,7 +200,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
   - One amber line (`#FFF9EC`) per `not_found` or `unreachable` code, each with "Add this paper by hand". An `unreachable` line also has "Upload your timetable", which opens the panel above.
   - Paper cards (white, 20 px radius), upcoming first, then a "PAST PAPERS" heading with past papers faded to 72%:
     - The code in 13/700 `--accent-strong`, and a grey badge ("Added by you", "You changed the time" or "From your timetable").
-    - The title in Space Grotesk 18/600.
+    - The title in Space Grotesk 18/600, in readable case. A paper with no title (often one added by hand) shows its code here instead, and not above it too.
     - The date ("Sat 23 Jan") and time ("7:30 am") in Space Grotesk 20, and "in 3 days" in 13 px. It reads "today" or "tomorrow" in `--success`. An edited date or time gets a dotted `--accent` underline.
     - The venue: a pin, the name, the floor or room detail, and how it was chosen.
     - If the venue has a `place_id`: a 52 px `--ink` "Take me there" button. If not: the note in a `--chip` box (online, other campus, ask your department).
@@ -203,7 +217,8 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - A 48 px row: "Exam reminders" 16/600 and a 52 × 32 switch (`role="switch"`, `aria-checked`), `--accent` when on. The hint below reads "Get a notification when it's time to leave for each paper" (off) or "A notification 10 minutes before you need to leave for each paper" (on).
     - On an iPhone in Safari (not added to the Home Screen) the switch is disabled, and the hint reads "Add Wayfinder to your Home Screen first, then turn on reminders here", with how. Where push isn't supported it says so.
     - Permission denied: the switch stays off, and a `--danger` line explains how to allow notifications again in that phone's settings.
-    - When on: a "Leave from" row with the place's name ("Commonwealth Hall", or "My last known spot (near Balme Library)") and a 48 px Change. Change opens a places search with 48 px results, plus 48 px "My last known spot" and Cancel pills. With no known spot yet, a hint says to open the map once or pick a place. Then "3 reminders set."
+    - When on: a "Leave from" row with the place's name ("Commonwealth Hall", "My last known spot (near Balme Library)", or just "My last known spot" when it isn't near a named place) and a 48 px Change. Change opens a places search with 48 px results, plus 48 px "My last known spot" and Cancel pills. With no known spot yet, a hint says to open the map once or pick a place. Then "3 reminders set."
     - Each upcoming paper with a leave time shows "Leave by 6:50" in 15/700 `--accent-strong` under its date and time.
+    - A paper that gets no reminder says why, in a 13 px `--muted` line: "Too late for a reminder" when its reminder time has passed, or "No reminder: no room to walk to" when its venue isn't on the map. Past, folded and undated papers say nothing.
     - Tapping a reminder opens My exams at that paper. A folded paper is unfolded, and the card gets a 3 px `--accent` outline.
 - Every control is at least 48 px tall and labelled. The layout works at 390 px wide.

@@ -9,6 +9,7 @@
 import { get, subscribe } from './state.js';
 import { distance, bearing, relativeAngle } from './geo.js';
 import { dialGeometry, dialRadii, dialTicks, UNMAPPED_LAST_BIT_M } from './dial.js';
+import { roomWords } from './room-codes.js';
 
 const MIN_TRAVEL_M = 3;     // fixes closer than this are GPS jitter, not travel
 const FREEZE_BELOW_M = 3;   // bearing is meaningless when standing on the target
@@ -98,15 +99,18 @@ export function createTravelTracker(minMetres = MIN_TRAVEL_M, { now = Date.now, 
 // unmapped last bit over UNMAPPED_LAST_BIT_M (ruling R18), the move is where the mapped
 // path ends: { metres to there, "then head straight to X (no mapped path)" }; once on
 // the last bit, "Head straight to X (no mapped path)". pt: compass point of the route.
-export function arrivalWords({ name, metres, lastBitM, compassOn, pt }) {
+// room (D27): a room code's room. Its door and floor are added to the last step:
+// "JQB is ahead. Go in by the north door. Room 19 is on the first floor."
+export function arrivalWords({ name, metres, lastBitM, compassOn, pt, room = null }) {
+  const plus = room ? `. ${roomWords(room)}` : '';
   const unmapped = Number.isFinite(lastBitM) && lastBitM > UNMAPPED_LAST_BIT_M;
-  if (!unmapped) return { metres, dir: compassOn ? `${name} is ahead` : `Head ${pt} to ${name}` };
+  if (!unmapped) return { metres, dir: (compassOn ? `${name} is ahead` : `Head ${pt} to ${name}`) + plus };
   const straight = `head straight to ${name} (no mapped path)`;
   if (metres > lastBitM + 1) {
     return { metres: metres - lastBitM, dir: compassOn ? `then ${straight}` : `head ${pt}, then ${straight}` };
   }
   const onIt = `straight to ${name} (no mapped path)`;
-  return { metres, dir: compassOn ? `Head ${onIt}` : `Head ${pt} ${onIt}` };
+  return { metres, dir: (compassOn ? `Head ${onIt}` : `Head ${pt} ${onIt}`) + plus };
 }
 
 // Badge per compass state (spec §6): label, and whether a tap does something.
@@ -341,7 +345,7 @@ function init() {
         dashFromM = Math.max(0, prog.remainingM - real.lastBitM); // where the dashed last bit starts
       }
       if (next.kind === 'arrive') {
-        ({ metres, dir } = arrivalWords({ name, metres, lastBitM: real.lastBitM, compassOn: compass !== null, pt }));
+        ({ metres, dir } = arrivalWords({ name, metres, lastBitM: real.lastBitM, compassOn: compass !== null, pt, room: d.room || null }));
       } else if (next.kind === 'start') {
         dir = compass !== null ? 'Walk to the path' : `Head ${pt} to the path`;
       } else {

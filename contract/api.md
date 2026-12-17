@@ -8,6 +8,16 @@ The charter is the source of truth. This file restates its shared contract for t
 
 The full schema is in [places.schema.json](places.schema.json). Served statically at `/data/places.json`. Front-end modules load it through `loadPlaces()` from `src/state.js` (decisions.md D2).
 
+## data/rooms.json
+
+`{ "<place_id>": { "<room>": { "floor": "First floor", "entrance": "north door", "note": "" } } }`. Keys starting with `_` are ignored. The file is empty until the room lists from #35 are collected. Room names are matched ignoring case, spaces and a leading "Room". Served statically. `loadRooms()` in `src/state.js` loads it for room-code search (decisions.md D27). `loadVenueAliases()` loads `data/venue-aliases.json` for the building part of a room code.
+
+## data/course-venues.json
+
+`{ "DCIT204": [{ "kind": "lecture", "day": "Mon", "time": "09:30", "place_id": "jqb", "room": "19" }] }`. The key is the course code in capitals with no space. `kind` is lecture, tutorial or lab. `day` is Mon to Sun. `time` is 24 h HH:MM, Ghana time. `place_id` is from places.json, and `room` is optional. Keys starting with `_` are ignored.
+
+The file is empty until the team's lecture-venue table exists (decision on #34). Served statically. `loadCourseVenues()` in `src/state.js` loads it for course-code search (decisions.md D28), which also calls `GET /api/exams` with the one course code.
+
 ## POST /api/locate
 
 Request body (JSON):
@@ -168,6 +178,18 @@ Only with `Authorization: Bearer <REMINDERS_CRON_SECRET>`, compared in constant 
 4. Deletes reminders sent more than 7 days ago, and unsent ones due more than 7 days ago.
 
 Response: `{ "due": 4, "sent": 1, "gone": 2, "failed": 1, "cleaned": 0 }`.
+
+## POST /api/name-suggest
+
+A name a student knows a place by, for the team to review (#41, decisions.md D26).
+
+Request: `{ "place_id": "jqb", "name": "Jones" }` or `{ "lat": 5.6512, "lng": -0.1877, "name": "Mama Ruth's" }`.
+
+- `name`: trimmed and spaces collapsed, 2 to 80 characters. It can't hold links, HTML or control characters.
+- `place_id` must be in `data/places.json`; otherwise 400 `unknown_place`. A spot must be inside UG Legon (lat 5.62 to 5.68, lng -0.21 to -0.16) and is stored to 4 decimals. Send one or the other.
+- Stored in `public.name_suggestions` as `'new'`, with only the place or spot, the name and the date.
+- Not stored, but still answered `{ "ok": true }`: a name the place already has (its name or an alias), and the same name already `'new'` for that place or spot.
+- Response: `{ "ok": true }`. 400 `bad_input`, 503 `not_configured` (no `SUPABASE_URL` or `SUPABASE_SERVICE_KEY`), 502 `store_unavailable`, 405 for anything but POST. `Cache-Control: no-store`.
 
 ## Errors (all endpoints)
 

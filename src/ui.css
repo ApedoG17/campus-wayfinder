@@ -450,6 +450,21 @@ body[data-screen="identify"] #search { min-height: 100vh; } /* so a focused sear
 .feedback-btns { display: flex; gap: 8px; }
 .feedback-msg { flex-basis: 100%; font-size: 13px; color: var(--body); }
 
+/* "Know it by another name?" (#41, D26) */
+.ns { margin-top: 8px; }
+.ns-open { height: 48px; padding: 0; text-align: left; }
+.ns-msg { font-size: 13px; color: var(--body); }
+.ns-msg:empty { display: none; }
+.ns-form { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--divider); }
+.ns-label { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
+.ns-input { width: 100%; height: 48px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+.ns-input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ns-hint { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.ns-error { margin-top: 6px; font-size: 14px; color: var(--danger); }
+.ns-actions { display: flex; gap: 8px; margin-top: 10px; }
+.ns-actions .pill-btn { height: 48px; padding: 0 20px; }
+.arr-feedback .ns-form { border-top: 0; padding-top: 4px; }
+
 .picker-sub { margin-top: 6px; font-size: 14px; color: var(--body); }
 .picker-card .h-where { margin-top: 0; }
 .picker-card .place-list { margin-top: 12px; border: 1px solid var(--line); }
@@ -576,6 +591,31 @@ body[data-screen="identify"] #search { min-height: 100vh; } /* so a focused sear
 .place-row-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
 .place-row-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .place-row-sub { font-size: 13px; color: var(--muted); }
+/* Room-code result (#36, D27): the room under the building name */
+.place-row-room-detail { font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+
+/* Course-code result (#37, D28): lectures, exams, Take me there, Add to My exams */
+.course-result { margin-top: 12px; }
+.cr { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.cr-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.cr-code { margin-top: 2px; font: 700 22px/1.2 var(--font-head); color: var(--ink); }
+.cr-title { margin-top: 2px; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.cr-head { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--divider); font-size: 14px; font-weight: 600; color: var(--ink); }
+.cr-empty, .cr-hint { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.cr-calm { color: var(--body); }
+.cr-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.cr-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; }
+.cr-item + .cr-item { border-top: 1px solid var(--divider); }
+.cr-paper { display: block; }
+.cr-text { display: flex; flex-direction: column; flex: 1 1 160px; min-width: 0; }
+.cr-when { font-size: 15px; font-weight: 600; color: var(--ink); }
+.cr-where { font-size: 14px; color: var(--body); overflow-wrap: anywhere; }
+.cr-rooms { margin-top: 6px; }
+.cr-room { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.cr-room-name { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.cr-go { flex: 0 0 auto; height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; }
+.cr-retry { height: 48px; margin-top: 8px; padding: 0 20px; }
+.cr-add { width: 100%; height: 48px; margin-top: 14px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 15px; font-weight: 600; }
 .place-row-chev { display: grid; color: var(--muted); flex: 0 0 auto; }
 
 .alt-pick { margin-bottom: 16px; }
@@ -685,6 +725,7 @@ body[data-screen="guide"] #result { order: 2; }
 .lf-text { flex: 1 1 auto; min-width: 0; }
 .lf-eyebrow { font-size: 12px; color: var(--muted); }
 .lf-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lf-room { font-size: 13px; font-weight: 600; color: var(--accent-strong); }
 
 .banner {
   display: flex;
@@ -761,6 +802,7 @@ body[data-screen="arrived"] #app { padding-bottom: calc(120px + var(--safe-botto
   letter-spacing: -.01em;
 }
 .arr-sub { margin-top: 8px; font-size: 14px; color: var(--muted); text-align: center; }
+.arr-room { margin-top: 8px; font-size: 15px; font-weight: 600; color: var(--ink); text-align: center; }
 .arr-feedback {
   margin-top: 20px;
   padding: 10px 14px;

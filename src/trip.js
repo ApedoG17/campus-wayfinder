@@ -46,12 +46,19 @@ export function photoVerdict(data) {
   return typeof data.confidence === 'number' && data.confidence >= SURE_MATCH ? 'yes' : 'unsure';
 }
 
-// trip: { destId, pickedId, fromName, t0, routeM }. No GPS position is ever saved.
+// The room a trip was heading for (D27), or null. Only its own text fields are kept.
+function cleanRoom(r) {
+  if (!r || typeof r.room !== 'string' || !r.room) return null;
+  const text = (v) => (typeof v === 'string' && v ? v : null);
+  return { room: r.room, floor: text(r.floor), entrance: text(r.entrance), note: text(r.note) };
+}
+
+// trip: { destId, room, pickedId, fromName, t0, routeM }. No GPS position is ever saved.
 // Storage can be missing, off or full; the trip then just isn't remembered.
 export function saveTrip(storage, trip, now = Date.now()) {
   try {
-    const { destId, pickedId = null, fromName = null, t0 = now, routeM = null } = trip;
-    storage.setItem(TRIP_KEY, JSON.stringify({ v: TRIP_VERSION, destId, pickedId, fromName, t0, routeM, savedAt: now }));
+    const { destId, room = null, pickedId = null, fromName = null, t0 = now, routeM = null } = trip;
+    storage.setItem(TRIP_KEY, JSON.stringify({ v: TRIP_VERSION, destId, room: cleanRoom(room), pickedId, fromName, t0, routeM, savedAt: now }));
   } catch {
     /* not remembered */
   }
@@ -77,6 +84,7 @@ export function loadTrip(storage, now = Date.now()) {
   if (now - t.savedAt > TRIP_MAX_AGE_MS) return null;
   return {
     destId: t.destId,
+    room: cleanRoom(t.room),
     pickedId: typeof t.pickedId === 'string' ? t.pickedId : null,
     fromName: typeof t.fromName === 'string' ? t.fromName : null,
     t0: Number.isFinite(t.t0) ? t.t0 : t.savedAt,

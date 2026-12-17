@@ -38,10 +38,12 @@ export function readSpot(raw) {
   return { lat: raw.lat, lng: raw.lng, at: Number.isFinite(raw.at) ? raw.at : 0 };
 }
 
+export const LAST_SPOT = 'your last known spot';
+
 // What to call a spot: "Balme Library" when inside it, "near Balme Library" when close,
 // else "your last known spot". contains(places, p) is route-core's placeContaining.
 export function spotName(spot, places, contains = () => null) {
-  if (!spot) return 'your last known spot';
+  if (!spot) return LAST_SPOT;
   const inside = contains(places, spot);
   if (inside && inside.name) return inside.name;
   let best = null;
@@ -51,7 +53,15 @@ export function spotName(spot, places, contains = () => null) {
     const m = distance(spot, p);
     if (m < bestM) { best = p; bestM = m; }
   }
-  return best ? `near ${best.name}` : 'your last known spot';
+  return best ? `near ${best.name}` : LAST_SPOT;
+}
+
+// The "Leave from" line: the picked place, or "My last known spot", with where that is when
+// it has a name ("My last known spot (near Balme Library)"). Never says the spot twice.
+export function startLabel(choice, start) {
+  if (choice && choice.kind === 'place') return choice.name || (start && start.name) || 'A place you picked';
+  const where = start && start.name && start.name !== LAST_SPOT ? start.name : '';
+  return where ? `My last known spot (${where})` : 'My last known spot';
 }
 
 // Where the walk starts: { lat, lng, name, kind } or null.
@@ -158,6 +168,14 @@ export function planReminders({ papers, index = '', now, start, placeOf, metresT
   reminders.sort((a, b) => a.send_at.localeCompare(b.send_at));
   return { reminders: reminders.slice(0, MAX_REMINDERS), leave, skipped, keys: nextKeys };
 }
+
+// What a paper says when it gets no reminder, for the reasons a student can act on or should
+// know about; '' for the rest (a past or folded paper, no time, too far ahead, no start yet).
+const SKIP_NOTES = {
+  too_late: 'Too late for a reminder',
+  no_venue: 'No reminder: no room to walk to',
+};
+export const skipNote = (reason) => SKIP_NOTES[reason] || '';
 
 // The generic text when the phone has no text for a key.
 export const GENERIC = { title: 'Exam coming up', body: 'You have an exam coming up. Open Wayfinder.' };

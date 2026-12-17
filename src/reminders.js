@@ -8,7 +8,7 @@ import { get, subscribe, loadPlaces, loadPaths } from './state.js';
 import { searchPlaces } from './search.js';
 import { detectPhone } from './install.js';
 import {
-  SETTINGS_KEY, SPOT_KEY, readSettings, readSpot, spotFromFix, startPoint, planReminders,
+  SETTINGS_KEY, SPOT_KEY, readSettings, readSpot, spotFromFix, startPoint, planReminders, startLabel, skipNote,
 } from './reminders-core.js';
 
 const SYNC_DELAY_MS = 1500;
@@ -118,6 +118,12 @@ export function leaveFor(paperId) {
   if (!settings.on) return '';
   const l = plan.leave[paperId];
   return l && l.leaveAt > Date.now() ? l.text : '';
+}
+
+// Why a paper gets no reminder, when the student should know ('' otherwise, or reminders off).
+export function reminderNote(paperId) {
+  if (!settings.on) return '';
+  return skipNote(plan.skipped[paperId]);
 }
 
 // ---------------------------------------------------------------- push
@@ -292,7 +298,7 @@ export function renderReminders({ el, btn }) {
 
   // Leave from: a place the student picked, or their last known spot.
   const s = start();
-  const name = settings.start.kind === 'place' ? settings.start.name : `My last known spot${s ? ` (${s.name})` : ''}`;
+  const name = startLabel(settings.start, s);
   box.append(
     el(
       'div',

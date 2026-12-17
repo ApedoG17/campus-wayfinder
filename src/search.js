@@ -3,8 +3,14 @@
 // Self-initialises on import (contract/decisions.md D1). Picking a place sets
 // state.destination to the full place object (D2) and moves to the guide screen.
 
-import { get, set, subscribe, loadPlaces, loadPaths } from './state.js';
+import { get, set, subscribe, loadPlaces, loadPaths, loadVenueAliases, loadRooms, loadCourseVenues, loadCourses } from './state.js';
 import { distance, usableFix } from './geo.js';
+import { parseRoomCode, roomDetail } from './room-codes.js';
+import { courseCodeOf, placePrefixes, createExamLookup, createCourseTitles, debounce } from './course-core.js';
+import { courseCard } from './course-card.js';
+
+const EXAMS_DELAY_MS = 400; // wait for typing to stop before asking /api/exams
+const EXAMS_TIMEOUT_MS = 15000;
 
 const MAX_RESULTS = 8;
 const WALK_M_PER_MIN = 80;
@@ -291,6 +297,93 @@ let category = null;
 let results = [];
 let lastOrigin = null;
 const REDRAW_M = 50;
+let venueRules = []; // building spellings, for room codes ("JQB 19"); empty until loaded
+let rooms = {}; //      data/rooms.json (#35); empty until the room lists exist
+let roomHit = null; //  the room code the query is, if it is one: { place, room }
+let courseEl; //         the course result (#37), above the list
+let prefixes = new Set(); // short place names ("JQB"): with a number they are rooms, not courses
+let courseVenuesData = {}; // data/course-venues.json; empty until the team's table exists
+const examResults = new Map(); // code -> /api/exams result, for this session
+const courseTitles = createCourseTitles(() => loadCourses()); // courses.json, on the first code typed
+const examLookup = createExamLookup((url) =>
+  fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(EXAMS_TIMEOUT_MS) })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`exams ${r.status}`)))));
+
+const currentCode = () => (input && !category ? courseCodeOf(input.value, prefixes) : null);
+
+// The room in a venue name, when it is in this place ("JONES QUARTEY BUILDING (ROOM 9)").
+function roomFor(name, placeId) {
+  const r = parseRoomCode(name, venueRules, rooms, places);
+  return r && r.place_id === placeId ? r : null;
+}
+
+function drawCourse(code, result, note = '') {
+  courseEl.replaceChildren(courseCard({
+    code, title: courseTitles.title(code), places, venuesData: courseVenuesData, result, now: Date.now(), note,
+    go: (place, room) => choose(place, room),
+    roomFor,
+    retry: () => { drawCourse(code, null); fetchExams(code); },
+  }));
+  courseEl.hidden = false;
+}
+
+function fetchExams(code) {
+  examLookup.get(code).then((r) => {
+    if (!r.error) examResults.set(code, r);
+    if (currentCode() === code) drawCourse(code, r);
+  });
+}
+const fetchExamsSoon = debounce((code) => { if (currentCode() === code) fetchExams(code); }, EXAMS_DELAY_MS);
+
+// The course result for the query, or nothing. Returns the code, if the query is one.
+function renderCourse() {
+  const code = norm(input.value) ? currentCode() : null;
+  if (!code) {
+    courseEl.replaceChildren();
+    courseEl.hidden = true;
+    return null;
+  }
+  const done = examResults.get(code) || null;
+  drawCourse(code, done);
+  if (!courseTitles.loaded()) {
+    courseTitles.load().then((ok) => {
+      const now = currentCode();
+      if (ok && now && courseTitles.title(now)) drawCourse(now, examResults.get(now) || null);
+    });
+  }
+  if (!done) (examLookup.has(code) ? fetchExams : fetchExamsSoon)(code);
+  return code;
+}
+
+// "JQB 19" -> { place, room } when the query is a room code in a building we know.
+export function roomResult(query, places_, rules, rooms_) {
+  const r = parseRoomCode(query, rules, rooms_, places_);
+  const place = r && places_.find((p) => p.id === r.place_id);
+  return place ? { place, room: r } : null;
+}
+
+// A room result row: the building first, the room under it.
+function roomRow({ place, room }, metres) {
+  const detail = roomDetail(room);
+  return el(
+    'li',
+    {},
+    el(
+      'button',
+      { type: 'button', class: 'place-row place-row-room', onclick: () => choose(place, room), 'aria-label': `${place.name}, ${detail}. Take me there` },
+      el('span', { class: 'icon-tile', html: placeIcon(place.category) }),
+      el(
+        'span',
+        { class: 'place-row-text' },
+        el('span', { class: 'place-row-name', text: place.name }),
+        el('span', { class: 'place-row-room-detail', text: detail }),
+      ),
+      metres === null
+        ? el('span', { class: 'place-row-chev', html: ICON.chevron })
+        : el('span', { class: 'place-row-walk' }, el('span', { class: 'place-row-min', text: `${walkMinutes(metres)} min` }), el('span', { class: 'visually-hidden', text: ' walk' })),
+    ),
+  );
+}
 
 function renderStatus(message, kind = 'info', retry) {
   statusEl.replaceChildren();
@@ -313,6 +406,8 @@ function renderResults() {
   if (!places.length) return; // still loading or failed; status says so
   const main = !norm(q) && !category;
   const origin = originNow();
+  const course = renderCourse(); // "DCIT 323": a course, not a room
+  roomHit = main || category || course ? null : roomResult(q, places, venueRules, rooms);
   const all = main ? mainPlaces(places) : searchPlaces(places, q, { category, origin });
   // While the paths load, rows show no distance rather than one about to change.
   const shown = main ? all : all.slice(0, MAX_RESULTS);
@@ -321,6 +416,21 @@ function renderResults() {
       ? withWalk(shown, origin, walker.metresTo(origin), { byDistance: !norm(q) })
       : shown.map((place) => ({ place, metres: null }));
   results = rows.map((r) => r.place);
+  if (roomHit) {
+    // The building first, with the room: "JQB · Room 19 (floor not known yet)".
+    const metres = origin && walker ? walker.metresTo(origin)(roomHit.place) ?? distance(origin, roomHit.place) : null;
+    listEl.append(roomRow(roomHit, metres));
+    renderStatus('');
+    headEl.hidden = true;
+    listEl.hidden = false;
+    rows.filter((r) => r.place.id !== roomHit.place.id).forEach(({ place: p, metres: m }) => listEl.append(placeRow(p, m, hintsFor(p))));
+    return;
+  }
+  if (!results.length && course) {
+    listEl.hidden = true;
+    renderStatus('');
+    return;
+  }
   if (!results.length) {
     listEl.hidden = true;
     const what = norm(q) ? `“${q.trim()}”` : 'that category';
@@ -331,10 +441,17 @@ function renderResults() {
   headEl.textContent = rows[0].metres === null ? 'Main places' : 'Main places near you';
   renderStatus(shown.length < all.length ? `Showing the ${MAX_RESULTS} best of ${all.length}. Type more to narrow it down.` : '');
   const hints = nearHints(results, places);
-  rows.forEach(({ place: p, metres }) => {
-    const sub = hints.get(p.id) || CATEGORY_LABEL[category || p.category] || 'Place';
-    listEl.append(
-      el(
+  rows.forEach(({ place: p, metres }) => listEl.append(placeRow(p, metres, hints.get(p.id))));
+  listEl.hidden = false;
+}
+
+function hintsFor(p) {
+  return nearHints(results, places).get(p.id);
+}
+
+function placeRow(p, metres, hint) {
+  const sub = hint || CATEGORY_LABEL[category || p.category] || 'Place';
+  return el(
         'li',
         {},
         el(
@@ -357,19 +474,18 @@ function renderResults() {
                 el('span', { class: 'place-row-sub', text: fmtDistance(metres) }),
               ),
         ),
-      ),
-    );
-  });
-  listEl.hidden = false;
+      );
 }
 
-function choose(place) {
+// room: a room code's room in this building (D27). It rides along on the destination so
+// the guide's last step and the look-for card can say where the room is.
+function choose(place, room = null) {
   input.value = '';
   category = null;
   renderChips();
   renderResults();
   input.blur();
-  set({ destination: place, screen: 'guide' });
+  set({ destination: room ? { ...place, room } : place, screen: 'guide' });
 }
 
 function renderChips() {
@@ -385,6 +501,7 @@ async function load() {
   try {
     places = await loadPlaces();
     if (!Array.isArray(places)) throw new Error('bad places');
+    prefixes = placePrefixes(places);
     renderStatus('');
     renderResults();
   } catch {
@@ -415,7 +532,10 @@ function init() {
   });
   input.addEventListener('input', renderResults);
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && results.length && (norm(input.value) || category)) {
+    if (e.key === 'Enter' && roomHit) {
+      e.preventDefault();
+      choose(roomHit.place, roomHit.room);
+    } else if (e.key === 'Enter' && results.length && (norm(input.value) || category)) {
       e.preventDefault();
       choose(results[0]);
     } else if (e.key === 'Escape') {
@@ -447,10 +567,12 @@ function init() {
   listEl = el('ul', { id: 'search-results', class: 'place-list', hidden: true, 'aria-label': 'Matching places' });
   headEl = el('h2', { class: 'list-head', hidden: true });
   statusEl = el('div', { class: 'status', role: 'status', hidden: true });
+  courseEl = el('section', { class: 'course-result', hidden: true, 'aria-live': 'polite', 'aria-label': 'Course' });
   root.replaceChildren(
     el('label', { for: inputId, class: 'visually-hidden', text: 'Where to? Search for a building, e.g. JQB' }),
     field,
     chipRow,
+    courseEl,
     statusEl,
     headEl,
     listEl,
@@ -475,6 +597,10 @@ function init() {
   });
   load();
   loadWalker();
+  // Room codes work once these are here; plain search doesn't wait for them.
+  loadVenueAliases().then((j) => { venueRules = Array.isArray(j.rules) ? j.rules : []; if (input.value) renderResults(); }).catch(() => {});
+  loadRooms().then((j) => { rooms = j && typeof j === 'object' ? j : {}; if (input.value) renderResults(); }).catch(() => {});
+  loadCourseVenues().then((j) => { courseVenuesData = j && typeof j === 'object' ? j : {}; if (input.value) renderResults(); }).catch(() => {});
 }
 
 if (typeof document !== 'undefined') init();

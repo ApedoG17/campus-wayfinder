@@ -85,6 +85,45 @@ export function chosenVenue(paper, index) {
 
 export const isResit = (paper) => /SUPPLEMENTARY/i.test(paper.title || '');
 
+// ---------------------------------------------------------------- titles
+
+// Small words stay lower case inside a title; acronyms STS writes in capitals stay as they are.
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+const ROMAN_RE = /^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
+const ACRONYMS = new Set(['AIDS', 'CAD', 'ECOWAS', 'GIS', 'HIV', 'ICT', 'IT', 'JHS', 'NGO', 'PE', 'SHS', 'UG', 'UK', 'USA']);
+const WORD_RE = /[A-Za-z0-9]+(?:['’"][A-Za-z]+)*/g;
+
+// Two names joined by "/" that are the same, ignoring case and spaces, are one name:
+// "CLIMATOLOGY/CLIMATOLOGY" -> "CLIMATOLOGY". Two different halves stay as they are.
+const squash = (s) => s.toLowerCase().replace(/\s+/g, '');
+function oneName(t) {
+  const halves = t.split('/');
+  return halves.length === 2 && squash(halves[0]) && squash(halves[0]) === squash(halves[1]) ? halves[0].trim() : t;
+}
+
+// A title in readable case: "DATA STRUCTURES & ALGORITHM I" -> "Data Structures & Algorithm I".
+// Only words in capitals change. A word with small letters ("NGOs", "WebGIS") or a digit ("3D")
+// is kept, and so are roman numerals, known acronyms and lone letters ("C++", "E-Business").
+export function titleCase(title) {
+  const t = oneName(typeof title === 'string' ? title.trim().replace(/\s+/g, ' ') : '');
+  return t.replace(WORD_RE, (w, at) => {
+    if (/[a-z0-9]/.test(w) || ROMAN_RE.test(w) || ACRONYMS.has(w)) return w;
+    const lower = w.toLowerCase();
+    const opens = at === 0 || /[:(/]\s*$/.test(t.slice(0, at)); // first word, or after ":", "(" or "/"
+    if (!opens && SMALL_WORDS.has(lower)) return lower;
+    if (w.length === 1) return w;
+    return lower[0].toUpperCase() + lower.slice(1);
+  });
+}
+
+// The heading of a paper: { code, title }. With no title the code is the title, and code is
+// null so it isn't shown twice.
+export function paperHeading(paper) {
+  const code = (paper && paper.code) || '';
+  const title = titleCase(paper && paper.title);
+  return title ? { code: code || null, title } : { code: null, title: code };
+}
+
 // Whether this sitting is the student's:
 //   'mine'      the student said so ("This is mine", a room pick, a venue they set, added by hand),
 //               or the index number is in one of its ranges

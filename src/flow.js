@@ -16,6 +16,8 @@ import { get, set, subscribe, loadPlaces } from './state.js';
 import { distance, distanceToPlace, usableFix } from './geo.js';
 import { pickedAt } from './start.js';
 import { checkHere, photoVerdict, saveTrip, loadTrip, clearTrip } from './trip.js';
+import { roomDetail, roomWords } from './room-codes.js';
+import { suggestNameRow } from './name-suggest.js';
 import {
   compressPhoto,
   showCaptureStatus,
@@ -329,7 +331,7 @@ function rememberTrip() {
   const s = get();
   if (s.screen !== 'guide' || !s.destination || !guideStart) return;
   const { destId, fromName, t0, routeM } = guideStart;
-  saveTrip(storage(), { destId, fromName, t0, routeM, pickedId: s.user.picked ? s.user.picked.id : null });
+  saveTrip(storage(), { destId, room: s.destination.room, fromName, t0, routeM, pickedId: s.user.picked ? s.user.picked.id : null });
 }
 
 async function offerTrip() {
@@ -354,7 +356,7 @@ function continueTrip() {
   guideStart = { destId: dest.id, fromName: trip.fromName, start: null, t0: trip.t0, routeM: trip.routeM };
   // The start they chose is only a stand-in until GPS can place them.
   const back = from && !usableFix(get().user) ? pickedAt(get().user, from) : {};
-  set({ ...back, destination: dest, screen: 'guide' });
+  set({ ...back, destination: trip.room ? { ...dest, room: trip.room } : dest, screen: 'guide' });
 }
 
 function resumeCard() {
@@ -455,6 +457,7 @@ function youAreAtCard() {
         renderIdentify();
       },
     }),
+    suggestNameRow(place),
     btn('Take another photo', openCamera, 'pill-btn pill-wide'),
   );
   return card;
@@ -643,6 +646,7 @@ function renderGuide(force = false) {
           { class: 'lf-text' },
           el('p', { class: 'lf-eyebrow', text: 'Look for this building' }),
           el('p', { class: 'lf-name', text: `${shortName(dest)} · ${CATEGORY_LABEL[dest.category] || 'place'}` }),
+          dest.room ? el('p', { class: 'lf-room', text: roomDetail(dest.room) }) : null,
         ),
         btn("I'm here", () => tapHere(dest), 'soft-btn', { 'aria-label': `I'm here at ${dest.name}` }),
       ),
@@ -909,7 +913,8 @@ function markArrived(dest, how, shot = null, signboard = '') {
   promptedFor = dest.id;
   arrival = { stage: 'none' };
   info = null;
-  arrivedEl.replaceChildren(
+  // No photo: leave it out (replaceChildren would show "null").
+  arrivedEl.replaceChildren(...[
     el(
       'div',
       { class: 'banner banner-done' },
@@ -927,9 +932,10 @@ function markArrived(dest, how, shot = null, signboard = '') {
     el('div', { class: 'arr-tick', html: ICON.bigCheck }),
     el('h2', { class: 'arr-title', role: 'alert', text: `You've arrived at ${shortName(dest)}` }),
     el('p', { class: 'arr-sub', text: parts.join(' · ') }),
-    el('div', { class: 'arr-feedback' }, feedbackRow(dest.id)),
+    ...(dest.room ? [el('p', { class: 'arr-room', text: roomWords(dest.room) })] : []),
+    el('div', { class: 'arr-feedback' }, feedbackRow(dest.id), suggestNameRow(dest)),
     el('div', { class: 'arr-bottom' }, btn('Go somewhere else', () => set({ destination: null, screen: 'identify' }), 'primary-btn')),
-  );
+  ].filter(Boolean));
   arrivedEl.hidden = false;
   // Without GPS they are now here, so the next route starts here.
   const u = get().user;
