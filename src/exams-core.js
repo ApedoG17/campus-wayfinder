@@ -93,11 +93,19 @@ const ROMAN_RE = /^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
 const ACRONYMS = new Set(['AIDS', 'CAD', 'ECOWAS', 'GIS', 'HIV', 'ICT', 'IT', 'JHS', 'NGO', 'PE', 'SHS', 'UG', 'UK', 'USA']);
 const WORD_RE = /[A-Za-z0-9]+(?:['’"][A-Za-z]+)*/g;
 
+// Two names joined by "/" that are the same, ignoring case and spaces, are one name:
+// "CLIMATOLOGY/CLIMATOLOGY" -> "CLIMATOLOGY". Two different halves stay as they are.
+const squash = (s) => s.toLowerCase().replace(/\s+/g, '');
+function oneName(t) {
+  const halves = t.split('/');
+  return halves.length === 2 && squash(halves[0]) && squash(halves[0]) === squash(halves[1]) ? halves[0].trim() : t;
+}
+
 // A title in readable case: "DATA STRUCTURES & ALGORITHM I" -> "Data Structures & Algorithm I".
 // Only words in capitals change. A word with small letters ("NGOs", "WebGIS") or a digit ("3D")
 // is kept, and so are roman numerals, known acronyms and lone letters ("C++", "E-Business").
 export function titleCase(title) {
-  const t = typeof title === 'string' ? title.trim() : '';
+  const t = oneName(typeof title === 'string' ? title.trim().replace(/\s+/g, ' ') : '');
   return t.replace(WORD_RE, (w, at) => {
     if (/[a-z0-9]/.test(w) || ROMAN_RE.test(w) || ACRONYMS.has(w)) return w;
     const lower = w.toLowerCase();

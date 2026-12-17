@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import {
   courseCodeOf, placePrefixes, courseVenues, examsToShow, examsNote, addCourse, createExamLookup, createCourseTitles, debounce,
 } from '../src/course-core.js';
-import { emptyStore, titleCase } from '../src/exams-core.js';
+import { emptyStore, titleCase, paperHeading } from '../src/exams-core.js';
 import { parseRoomCode } from '../src/room-codes.js';
 import { roomResult } from '../src/search.js';
 
@@ -165,6 +165,19 @@ test('titles read in normal case; numerals, acronyms and mixed-case words are ke
   ]) assert.equal(titleCase(raw), want, raw);
   assert.equal(titleCase(''), '');
   assert.equal(titleCase(null), '');
+});
+
+test('a title that is the same name twice, joined by "/", shows it once', () => {
+  assert.equal(titleCase('CLIMATOLOGY/CLIMATOLOGY'), 'Climatology');
+  assert.equal(titleCase('TEACHING FRENCH AS A FOREIGN LANGUAGE II/TEACHING FRENCH AS A FOREIGN LANGUAGE II'), 'Teaching French as a Foreign Language II');
+  assert.equal(titleCase('Climatology / CLIMATOLOGY'), 'Climatology', 'case and spaces ignored');
+  assert.equal(titleCase('SOIL  SCIENCE/SOILSCIENCE'), 'Soil Science');
+  // Two different halves are kept.
+  assert.equal(titleCase('PHYSICAL GEOGRAPHY/CLIMATOLOGY'), 'Physical Geography/Climatology');
+  assert.equal(titleCase('INTRODUTORY STATISTICS FOR BIOLOGISTS/INTRODUCTORY BIOMETRY'), 'Introdutory Statistics for Biologists/Introductory Biometry');
+  assert.equal(titleCase('/'), '/');
+  // Both places use it: the course card (courses.json) and My exams.
+  assert.deepEqual(paperHeading({ code: 'GEOG311', title: 'CLIMATOLOGY/CLIMATOLOGY' }), { code: 'GEOG311', title: 'Climatology' });
 });
 
 test('course titles: loaded once, only when asked, and null when the code has none', async () => {
