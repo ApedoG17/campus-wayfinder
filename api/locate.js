@@ -192,7 +192,10 @@ async function askClaude(content) {
     const request = client.messages.create(
       {
         model: MODEL,
-        max_tokens: 512,
+        // Thinking counts towards max_tokens, so leave room for the answer after it; low effort
+        // keeps it inside the 8 s limit.
+        max_tokens: 2000,
+        output_config: { effort: 'low' },
         system: SYSTEM_PROMPT,
         messages: [{ role: 'user', content }],
       },
