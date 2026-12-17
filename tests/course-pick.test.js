@@ -1,26 +1,53 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { subjectOptions, levelOptions, coursesFor, codesTyped, searchCourses, addPicks } from '../src/course-pick-core.js';
-import { loadStore, saveStore, emptyStore, MAX_CODES } from '../src/exams-core.js';
+import { department, findDepartments, levelsFor, coursesFor, codesTyped, searchCourses, addPicks, isOldCode } from '../src/course-pick-core.js';
+import { DEPARTMENTS } from '../src/departments.js';
+import { loadStore, saveStore, emptyStore, MAX_CODES, titleCase } from '../src/exams-core.js';
 
 const list = JSON.parse(readFileSync(new URL('../data/courses.json', import.meta.url)));
 const codes = (r) => r.found.map((c) => c.code);
 
-test('subjects: named ones first, each once, and unknown letters shown as they are', () => {
-  const all = subjectOptions(list);
-  assert.equal(new Set(all.map((s) => s.id)).size, all.length);
-  assert.ok(all.some((s) => s.label === 'Computer Science (DCIT)'));
-  assert.equal(all.find((s) => s.id === 'DYDW').label, 'DYDW');
-  assert.ok(all.findIndex((s) => s.id === 'DCIT') < all.findIndex((s) => s.id === 'DYDW'));
+const ids = (q) => findDepartments(q).flatMap((x) => x.departments).map((d) => d.id);
+
+test('every department has its own id and only code letters that are in the course list', () => {
+  const all = DEPARTMENTS.flatMap((x) => x.departments);
+  assert.equal(new Set(all.map((d) => d.id)).size, all.length);
+  const letters = new Set(list.map((c) => c.code.slice(0, -3)));
+  for (const d of all) for (const l of [...d.codes, ...(d.old || [])]) assert.ok(letters.has(l), `${d.id}: ${l}`);
 });
 
-test('a subject and level give a short list of only its courses', () => {
-  const dcit = coursesFor(list, 'DCIT', 200);
-  assert.ok(dcit.length > 5 && dcit.length < 30);
-  assert.ok(dcit.every((c) => /^DCIT2\d\d$/.test(c.code)));
-  assert.deepEqual(coursesFor(list, 'DCIT', 600), []);
-  assert.ok(!levelOptions(list).includes(0));
+test('a department is found by name, programme or code letters', () => {
+  assert.equal(ids('').length, DEPARTMENTS.flatMap((x) => x.departments).length);
+  assert.ok(ids('IT').includes('computer-science'));
+  assert.deepEqual(ids('information tech'), ['computer-science']);
+  assert.deepEqual(ids('dcit'), ['computer-science']);
+  assert.deepEqual(ids('econ polit'), []);
+  assert.equal(department('nope'), null);
+});
+
+test('computer science lists DCIT, and keeps CSIT and CSCD apart as older codes', () => {
+  const out = coursesFor(list, department('computer-science'), 200);
+  assert.deepEqual(out.main.map((g) => g.letters), ['DCIT']);
+  assert.ok(out.main[0].courses.length > 5 && out.main[0].courses.every((c) => /^DCIT2\d\d$/.test(c.code)));
+  assert.ok(out.old.length && out.old.every((c) => /^(CSIT|CSCD)2\d\d$/.test(c.code)));
+  assert.ok(out.required.every((c) => c.code.startsWith('UGRC2')));
+  assert.ok(isOldCode('CSIT104') && !isOldCode('DCIT105'));
+});
+
+test('levels: 100 to 400, plus any other the department has courses for', () => {
+  assert.deepEqual(levelsFor(list, department('computer-science')), [100, 200, 300, 400]);
+  assert.ok(levelsFor(list, department('pharmacy')).includes(500));
+});
+
+test('a title written twice, with and without a hyphen, shows once', () => {
+  assert.equal(titleCase('HUMAN-COMPUTER INTERACTION/HUMAN COMPUTER INTERACTION'), 'Human-Computer Interaction');
+  assert.equal(titleCase('SOCIOLOGY/SOCIAL WORK'), 'Sociology/Social Work');
+});
+
+test('search puts older codes last', () => {
+  const found = codes(searchCourses(list, 'mathematics for it'));
+  assert.deepEqual(found, ['DCIT105', 'CSIT104']);
 });
 
 test('typed codes: spaces, commas, batches and several at once', () => {
@@ -54,14 +81,14 @@ test('picks: no doubles, and no more than the limit', () => {
   assert.equal(addPicks([], pasted).full, true, 'a long paste says it did not all fit');
 });
 
-test('subject and level are saved; an older or broken save still loads', () => {
+test('department and level are saved; an older or broken save still loads', () => {
   const m = new Map();
   const s = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
-  saveStore(s, { ...emptyStore(), codes: ['DCIT204'], subject: 'DCIT', level: 200 });
-  assert.equal(loadStore(s).subject, 'DCIT');
+  saveStore(s, { ...emptyStore(), codes: ['DCIT204'], dept: 'computer-science', level: 200 });
+  assert.equal(loadStore(s).dept, 'computer-science');
   assert.equal(loadStore(s).level, 200);
   m.set('cw-exams', JSON.stringify({ v: 1, codes: ['DCIT204'], index: '10980665', papers: [] }));
-  assert.deepEqual([loadStore(s).codes, loadStore(s).subject, loadStore(s).level], [['DCIT204'], '', null]);
-  m.set('cw-exams', JSON.stringify({ v: 1, codes: [], papers: [], subject: 7, level: 'x' }));
-  assert.deepEqual([loadStore(s).subject, loadStore(s).level], ['', null]);
+  assert.deepEqual([loadStore(s).codes, loadStore(s).dept, loadStore(s).level], [['DCIT204'], '', null]);
+  m.set('cw-exams', JSON.stringify({ v: 1, codes: [], papers: [], dept: 7, level: 'x' }));
+  assert.deepEqual([loadStore(s).dept, loadStore(s).level], ['', null]);
 });

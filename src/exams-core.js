@@ -93,9 +93,9 @@ const ROMAN_RE = /^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/;
 const ACRONYMS = new Set(['AIDS', 'CAD', 'ECOWAS', 'GIS', 'HIV', 'ICT', 'IT', 'JHS', 'NGO', 'PE', 'SHS', 'UG', 'UK', 'USA']);
 const WORD_RE = /[A-Za-z0-9]+(?:['’"][A-Za-z]+)*/g;
 
-// Two names joined by "/" that are the same, ignoring case and spaces, are one name:
+// Two names joined by "/" that are the same, ignoring case, spaces and hyphens, are one name:
 // "CLIMATOLOGY/CLIMATOLOGY" -> "CLIMATOLOGY". Two different halves stay as they are.
-const squash = (s) => s.toLowerCase().replace(/\s+/g, '');
+const squash = (s) => s.toLowerCase().replace(/[\s-]+/g, '');
 function oneName(t) {
   const halves = t.split('/');
   return halves.length === 2 && squash(halves[0]) && squash(halves[0]) === squash(halves[1]) ? halves[0].trim() : t;
@@ -346,7 +346,7 @@ export function manualPaper({ code = '', title = '', date = null, time = null, v
 // ---------------------------------------------------------------- storage
 
 export function emptyStore() {
-  return { v: STORE_VERSION, codes: [], index: '', subject: '', level: null, papers: [], issues: { not_found: [], unreachable: [] }, fetchedAt: null };
+  return { v: STORE_VERSION, codes: [], index: '', dept: '', level: null, papers: [], issues: { not_found: [], unreachable: [] }, fetchedAt: null };
 }
 
 const str = (x) => (typeof x === 'string' ? x : null);
@@ -402,7 +402,7 @@ export function loadStore(storage) {
     v: STORE_VERSION,
     codes: strings(raw.codes).slice(0, MAX_CODES),
     index: cleanIndex(raw.index),
-    subject: /^[A-Z]{3,5}$/.test(raw.subject) ? raw.subject : '', // chosen once, to list its courses (D30)
+    dept: typeof raw.dept === 'string' ? raw.dept : '', // a department's id (departments.js), chosen once (D30)
     level: Number.isInteger(raw.level) && raw.level > 0 ? raw.level : null,
     papers: Array.isArray(raw.papers) ? raw.papers.map(cleanPaper).filter(Boolean) : [],
     issues: { not_found: strings(issues.not_found), unreachable: strings(issues.unreachable) },
