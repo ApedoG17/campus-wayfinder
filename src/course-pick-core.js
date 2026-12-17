@@ -1,48 +1,54 @@
-// Picking exam courses from a list in My exams (#70, decisions.md D30). Pure: no DOM, no network.
+// Picking exam courses in My exams (#70, decisions.md D30). Pure: no DOM, no network.
 // Courses come from data/courses.json: [{ code, title, level, lastExam }]. Reading typed codes and
 // the 12-code limit are exams-core's.
 
 import { parseCodes, MAX_CODES } from './exams-core.js';
+import { DEPARTMENTS } from './departments.js';
 
-// Names for the letters in front of a course code. Only those the course titles make plain:
-// any other subject shows its letters alone. UG publishes no such list.
-const SUBJECT_NAMES = {
-  ABCS: 'Animal Biology', ACCT: 'Accounting', ACTU: 'Actuarial Science', ADLT: 'Adult Education',
-  AGEC: 'Agricultural Economics', AGEX: 'Agricultural Extension', AGRC: 'Agriculture', ANIM: 'Animal Science',
-  ARAB: 'Arabic', ARCH: 'Archaeology', AREN: 'Agricultural Engineering', BCMB: 'Biochemistry',
-  BMEN: 'Biomedical Engineering', CHEM: 'Chemistry', CHIN: 'Chinese', CLAS: 'Classics',
-  CPEN: 'Computer Engineering', CROP: 'Crop Science', CSIT: 'Information Technology', DANS: 'Dance',
-  DCIT: 'Computer Science', EASC: 'Earth Science', ECON: 'Economics', EDTE: 'Teacher Education',
-  ENGL: 'English', FCOS: 'Family and Consumer Sciences', FINC: 'Finance', FISH: 'Fisheries', FLAW: 'Law',
-  FOSC: 'Food Science', FPEN: 'Food Process Engineering', FREN: 'French', GEOD: 'Geography', GEOG: 'Geography',
-  HIST: 'History', HSMA: 'Health Services Management', INFS: 'Information Studies', KISW: 'Kiswahili',
-  LNGS: 'Linguistics', MASC: 'Marine Science', MATH: 'Mathematics', MIDW: 'Midwifery', MKTG: 'Marketing',
-  MTEN: 'Materials Engineering', MUSC: 'Music', NURS: 'Nursing', NUTN: 'Nutrition', PADM: 'Public Administration',
-  PEBO: 'Plant Biology', PESS: 'Sport Science', PHIL: 'Philosophy', PHMD: 'Pharmacy', PHYS: 'Physics',
-  POLI: 'Political Science', PSYC: 'Psychology', RUSS: 'Russian', SENG: 'Engineering', SOCI: 'Sociology',
-  SOIL: 'Soil Science', SOWK: 'Social Work', SPAN: 'Spanish', SREL: 'Study of Religions', STAT: 'Statistics',
-  TEEG: 'Early Grade Education', TEJS: 'Junior High Education', TEUP: 'Upper Primary Education',
-  THEA: 'Theatre Arts', UGBS: 'Business', UGRC: 'University required courses',
-};
+export const REQUIRED = 'UGRC'; // University required courses, for every department
 
-export const REQUIRED = 'UGRC';
+const ALL = DEPARTMENTS.flatMap((s) => s.departments);
+const OLD = new Set(ALL.flatMap((d) => d.old || []));
 
-export const subjectOf = (code) => code.replace(/\d.*$/, '');
+const words = (s) => s.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+const squash = (s) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const lettersOf = (code) => code.replace(/\d.*$/, '');
 
-// The subjects in the list, named ones first by name, then the bare letters.
-export function subjectOptions(list) {
-  const ids = [...new Set(list.map((c) => subjectOf(c.code)))];
-  return ids
-    .map((id) => ({ id, named: !!SUBJECT_NAMES[id], label: SUBJECT_NAMES[id] ? `${SUBJECT_NAMES[id]} (${id})` : id }))
-    .sort((a, b) => b.named - a.named || a.label.localeCompare(b.label))
-    .map(({ id, label }) => ({ id, label }));
+export const department = (id) => ALL.find((d) => d.id === id) || null;
+export const isOldCode = (code) => OLD.has(lettersOf(code));
+
+// The departments matching what was typed (name, programme or code letters), still by school.
+export function findDepartments(query) {
+  const q = words(String(query || ''));
+  return DEPARTMENTS
+    .map(({ school, departments }) => ({
+      school,
+      departments: departments.filter((d) => {
+        const t = words([d.name, d.also || '', ...d.codes, ...(d.old || [])].join(' '));
+        return q.every((w) => t.some((x) => x.startsWith(w)));
+      }),
+    }))
+    .filter((s) => s.departments.length);
 }
 
-// Every level in the list. 0 (codes such as LANG008) isn't a level a student is in.
-export const levelOptions = (list) => [...new Set(list.map((c) => c.level))].filter((l) => l > 0).sort((a, b) => a - b);
+const byLetters = (list, letters, level) =>
+  list.filter((c) => c.level === level && lettersOf(c.code) === letters).sort((a, b) => a.code.localeCompare(b.code));
 
-export const coursesFor = (list, subject, level) =>
-  list.filter((c) => c.level === level && subjectOf(c.code) === subject).sort((a, b) => a.code.localeCompare(b.code));
+// Levels to offer a department's students: 100 to 400, and any other it has courses for.
+export function levelsFor(list, dept) {
+  const own = list.filter((c) => c.level > 0 && dept.codes.includes(lettersOf(c.code))).map((c) => c.level);
+  return [...new Set([100, 200, 300, 400, ...own])].sort((a, b) => a - b);
+}
+
+// What to list for a department and level:
+//   { main: [{ letters, courses }], required: [courses], old: [courses] }
+export function coursesFor(list, dept, level) {
+  return {
+    main: dept.codes.map((letters) => ({ letters, courses: byLetters(list, letters, level) })).filter((g) => g.courses.length),
+    required: byLetters(list, REQUIRED, level),
+    old: (dept.old || []).flatMap((letters) => byLetters(list, letters, level)),
+  };
+}
 
 // Course codes in what was typed: "dcit 204, UGRC210-Batch-1" -> ['DCIT204', 'UGRC210-BATCH-1'].
 // [] unless all of it is codes, so a title is never taken for one.
@@ -52,10 +58,8 @@ export function codesTyped(text) {
   return read.every(Boolean) ? [...new Set(read)] : [];
 }
 
-const squash = (s) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
-const words = (s) => s.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
-
 // Courses whose code starts with the query, then those with every word of it in their title.
+// Old codes come last: DCIT's "Mathematics for IT Professionals" before CSIT's.
 export function searchCourses(list, query, limit = 8) {
   const q = squash(String(query || ''));
   if (q.length < 2) return { found: [], more: false };
@@ -69,7 +73,7 @@ export function searchCourses(list, query, limit = 8) {
       if (qWords.every((w) => t.some((x) => x.startsWith(w)))) byTitle.push(c);
     }
   }
-  const all = [...byCode, ...byTitle];
+  const all = [...byCode, ...byTitle].sort((a, b) => isOldCode(a.code) - isOldCode(b.code));
   return { found: all.slice(0, limit), more: all.length > limit };
 }
 

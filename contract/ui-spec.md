@@ -182,14 +182,12 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
   - A chevron on the right.
 - **Screen:** `--bg` background and a 480 px max column with 16 px sides.
   - Header: a 44 px round back button and "My exams" in Space Grotesk 22/700.
-  - Setup card (white, 20 px radius):
-    - "Index number (optional)", a 48 px numeric input. Its hint says it stays on this phone.
-    - "Subject" and "Level" (D30), two 48 px selects side by side. Then that subject's courses at that level, as 52 px rows with a 22 px tick box, the title in 15/600 and the code in 13 px `--muted`. The list scrolls after about 5 rows. Under it, for Levels 100 and 200, a collapsed "University required courses, Level 200 (20)".
-    - "Find any other course by title or code", a 48 px input with up to 8 rows of the same kind. A code that isn't in our list gets "DCIT399 isn't in our list, but you can still add it" and a 48 px "Add DCIT399". Several codes at once get "Add 3 courses". When nothing matches: "Add a paper by hand".
-    - "Your courses (3)": a 48 px `--accent-soft` chip per course, which removes it.
-    - A 52 px `--accent` "Get my exam times" button.
-    - Once fetched (or once there are papers), it collapses to one row: the codes ("No courses yet" if none), the last 4 digits of the index number, and Change.
-  - "Paste or upload your timetable" (D24): a white, 20 px radius `<details>` under the setup card, open while the list is empty. Its 52 px summary is in `--accent-strong` 15/600. It holds:
+  - Setup (D30), shown until there are courses or papers, and from Change. One question per screen: "Step 1 of 3" in 13/600 `--muted`, the question in Space Grotesk 24/700, then white lists with a 16 px radius. Back goes to the step before.
+    - "What's your department?": a 48 px search, then the departments by school, as 52 px rows with a chevron. "IT" finds Computer Science.
+    - "Which courses are you taking?": the department with Change. 48 px level buttons (`--ink` when on). The courses as 60 px rows, the title in 15/500 over the code in 13 px `--muted`, with a 24 px tick box on the right. "University required courses (20)" and "Older CSIT and CSCD codes (2)" are folded under them. Then "Another course? Search by title or code", with up to 8 rows. A code that isn't in our list gets "DCIT399 isn't in our list, but you can still add it" and "Add DCIT399". The 52 px "Next: 3 courses picked" button sticks to the bottom.
+    - "Check your courses": each course with a 48 px remove button, the index number (optional) and its hint, and "Get my exam times" stuck to the bottom.
+  - After that, one row: "Computer Science, Level 200", "4 courses · index number ends 0000", and Change. The papers come next, then reminders, then the other ways to add papers.
+  - "Paste or upload your timetable" (D24): a white, 20 px radius `<details>` under the papers, and under the department list during setup. It starts closed. Its 52 px summary is in `--accent-strong` 15/600. It holds:
     - A hint saying the text or file is read and not kept.
     - "Paste your timetable", a 120 px text area (up to 20,000 characters), and a 52 px `--accent` "Read pasted text" button.
     - "or", then a 52 px dashed `--accent` "Upload a screenshot or PDF" button on `--accent-soft`. It is the label of a hidden file input (`image/*`, PDF).
@@ -215,7 +213,7 @@ Updated by D23; where an item below differs, this paragraph wins. A 204 px strip
     - "Save changes" (`--accent`, 48 px) and Cancel.
     - "Add a paper by hand" opens the same form, with a course-code field.
   - At the bottom: "Refresh from UG timetable" (a 48 px pill) and the time of the last update.
-  - "Exam reminders" (D25): a white, 20 px radius card under the setup card, shown once there are papers.
+  - "Exam reminders" (D25): a white, 20 px radius card under the papers, shown once there are some.
     - A 48 px row: "Exam reminders" 16/600 and a 52 × 32 switch (`role="switch"`, `aria-checked`), `--accent` when on. The hint below reads "Get a notification when it's time to leave for each paper" (off) or "A notification 10 minutes before you need to leave for each paper" (on).
     - On an iPhone in Safari (not added to the Home Screen) the switch is disabled, and the hint reads "Add Wayfinder to your Home Screen first, then turn on reminders here", with how. Where push isn't supported it says so.
     - Permission denied: the switch stays off, and a `--danger` line explains how to allow notifications again in that phone's settings.

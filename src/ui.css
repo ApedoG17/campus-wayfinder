@@ -1077,24 +1077,42 @@ body[data-screen="exams"] #app {
   font-weight: 600;
 }
 .ex-cancel { display: block; margin: 4px auto 0; }
-/* My exams: subject, level and the courses to tick (D30) */
-.pk { margin-top: 16px; }
-.pk .ex-row { grid-template-columns: minmax(0, 1fr) 92px; }
-.pk .ex-row > .ex-field { margin-top: 0; }
-.pk select.ex-input { padding: 0 8px; font-family: inherit; color: inherit; text-overflow: ellipsis; }
-.pk-chosen { margin-top: 20px; }
-.pk-list { max-height: 296px; margin: 12px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow-y: auto; list-style: none; }
+/* My exams setup, one question at a time (D30) */
+.pk { margin-top: 8px; }
+.pk-step { font-size: 13px; font-weight: 600; color: var(--muted); }
+.pk-h { margin-top: 2px; font: 700 24px/1.2 var(--font-head); letter-spacing: -.01em; }
+.pk-h:focus { outline: none; }
+.pk-sub { display: flex; align-items: center; gap: 8px; color: var(--body); }
+.pk .pk-search { margin-top: 16px; }
+.pk-group { display: block; margin: 20px 0 8px; font-size: 14px; font-weight: 600; color: var(--body); }
+.pk-group + .ex-input { margin-top: 0; }
+.pk-list { margin: 0; padding: 0; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-soft); list-style: none; overflow: hidden; }
 .pk-list li + li { border-top: 1px solid var(--divider); }
-.pk-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; cursor: pointer; }
-.pk-row:active { background: var(--accent-soft); }
-.pk-row input { flex: 0 0 auto; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.pk-check { margin-top: 16px; }
+.pk-results > .pk-list { margin-top: 8px; }
+.pk-dept { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px 8px 16px; border: 0; background: transparent; font-size: 15px; font-weight: 500; text-align: left; }
+.pk-dept:active, label.pk-row:active { background: var(--bg); }
+.pk-dept:focus-visible { outline-offset: -3px; }
+.pk-dept[aria-current] { color: var(--accent-strong); font-weight: 600; }
+.pk-chev { display: grid; flex: 0 0 auto; color: var(--muted); }
+.pk-levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.pk-level { flex: 1 0 64px; height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 15px; font-weight: 600; }
+.pk-level[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.pk-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 16px; }
+label.pk-row { cursor: pointer; }
+.pk-row input { flex: 0 0 auto; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
 .pk-text { display: flex; flex-direction: column; min-width: 0; }
-.pk-title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.pk-title { font-size: 15px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
 .pk-code { font-size: 13px; color: var(--muted); }
-.pk .ex-fold > .pk-list { margin: 0; border-width: 1px 0 0; border-radius: 0; }
+.pk-remove { display: grid; place-items: center; flex: 0 0 auto; width: 48px; height: 48px; margin: -6px -12px -6px 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
+.pk .ex-fold { border: 0; box-shadow: var(--shadow-soft); overflow: hidden; }
+.pk .ex-fold > .pk-list { border-top: 1px solid var(--divider); border-radius: 0; box-shadow: none; }
+.pk > .link-btn { padding: 0; }
 .pk-add { height: 48px; margin-top: 10px; padding: 0 20px; }
-.pk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
-.pk-chip { height: 48px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--accent-soft); font-size: 14px; font-weight: 600; color: var(--accent-strong); cursor: pointer; }
+.pk-empty { padding: 12px 0; color: var(--body); }
+.pk-bar { position: sticky; bottom: 0; z-index: 1; margin: 16px -16px 0; padding: 12px 16px calc(12px + var(--safe-bottom)); background: var(--bg); }
+.pk-bar .ex-primary { margin-top: 0; }
+.pk-said { margin-bottom: 8px; font-size: 14px; color: var(--body); }
 .pk-said:empty { display: none; }
 
 /* Paste or upload your timetable */

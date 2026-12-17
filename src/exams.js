@@ -11,10 +11,10 @@ import { get, set, subscribe, loadPlaces } from './state.js';
 import { searchPlaces } from './search.js';
 import {
   loadStore, saveStore, examsUrl, cleanIndex, mergeRefresh, editPaper, manualPaper,
-  addRead, confirmRead, unchecked, chosenVenue, sortPapers, nextPaper, isPast, sittingFor, isFolded, fmtDate, fmtTime, relDay, MAX_CODES, paperHeading,
+  addRead, confirmRead, unchecked, chosenVenue, sortPapers, nextPaper, isPast, sittingFor, isFolded, fmtDate, fmtTime, relDay, paperHeading,
 } from './exams-core.js';
-import { addPicks, codesTyped } from './course-pick-core.js';
-import { coursePicker } from './course-picker.js';
+import { addPicks, department } from './course-pick-core.js';
+import { setupStep, STEPS } from './course-picker.js';
 import { prepareTimetable, UploadError } from './timetable-upload.js';
 import { initReminders, renderReminders, papersChanged, leaveFor, reminderNote } from './reminders.js';
 
@@ -41,14 +41,13 @@ const ui = {
   note: null, //             one-line message, e.g. after a delete
   undo: null, //             paper id that "Undo" restores
   setupOpen: false,
-  pick: null, //             { picks, query, index } in the open setup card, not sent yet
+  pick: null, //             the open setup's choices, not sent yet (draftPick)
   editing: null, //          paper id, or 'new'
   draft: null, //            prefill for a new paper
   rooms: new Set(), //       paper ids showing every room
   openFolds: new Set(), //   "course|label" folds the student opened
-  setupError: '',
   reading: false, //         reading a pasted or uploaded timetable
-  readOpen: null, //         "Paste or upload" panel open (null: open while the list is empty)
+  readOpen: false, //        "Paste or upload" panel open
   readText: '', //           the pasted text, kept only until it is read
   readError: '',
 };
@@ -126,7 +125,6 @@ function renderCard() {
 }
 
 function open() {
-  ui.setupOpen = store.codes.length === 0 && visible().length === 0;
   set({ screen: 'exams' });
   render();
   window.scrollTo(0, 0);
@@ -280,72 +278,76 @@ function startAdd(prefill = {}) {
 
 function closeSetup() {
   ui.setupOpen = false;
-  ui.setupError = '';
   ui.pick = null;
 }
 
-function renderSetup() {
-  const summary = (store.codes.length > 0 || visible().length > 0) && !ui.setupOpen;
-  if (summary) {
-    return el(
-      'div',
-      { class: 'ex-setup ex-setup-closed' },
-      el(
-        'div',
-        { class: 'ex-setup-text' },
-        el('span', { class: 'ex-setup-codes', text: store.codes.join(', ') || 'No courses yet' }),
-        el('span', { class: 'ex-setup-index', text: store.index ? `Index number ends ${store.index.slice(-4)} · saved on this phone only` : 'No index number: you pick your room' }),
-      ),
-      btn('Change', () => { ui.setupOpen = true; render(); }, 'link-btn', { 'aria-label': 'Change your courses or index number' }),
-    );
+// The setup shows until there is something to list, or while the student changes it.
+const setupOpen = () => ui.setupOpen || (!store.codes.length && !visible().length);
+
+// The choices in the open setup, not sent yet.
+function draftPick() {
+  if (!ui.pick) {
+    const dept = department(store.dept) ? store.dept : '';
+    ui.pick = { step: dept ? 'courses' : 'dept', dept, level: store.level, picks: [...store.codes], query: '', index: store.index, error: '' };
   }
-  if (!ui.pick) ui.pick = { picks: [...store.codes], query: '', index: store.index };
+  return ui.pick;
+}
+
+function goStep(step) {
+  const draft = draftPick();
+  draft.step = step;
+  draft.error = '';
+  ui.editing = null;
+  render();
+  window.scrollTo(0, 0);
+  root.querySelector('#pk-title').focus({ preventScroll: true });
+}
+
+function openSetup(step) {
+  ui.setupOpen = true;
+  ui.pick = null;
+  goStep(step);
+}
+
+function finishSetup() {
   const draft = ui.pick;
-  const indexInput = el('input', {
-    id: 'ex-index', class: 'ex-input', type: 'text', inputmode: 'numeric', value: draft.index, placeholder: 'e.g. 10980665',
-    autocomplete: 'off', 'aria-describedby': 'ex-index-hint', oninput: () => { draft.index = indexInput.value; },
-  });
-  const form = el(
-    'form',
-    {
-      class: 'ex-setup',
-      onsubmit: (e) => {
-        e.preventDefault();
-        // Codes typed but not added yet count too.
-        const { picks: codes, full } = addPicks(draft.picks, codesTyped(draft.query));
-        const rawIndex = draft.index.trim();
-        const index = cleanIndex(rawIndex);
-        if (full) ui.setupError = `Up to ${MAX_CODES} courses at a time.`;
-        else if (!codes.length) ui.setupError = 'Tick a course, or type its code.';
-        else if (rawIndex && !index) ui.setupError = 'An index number is 8 digits, like 10980665.';
-        else ui.setupError = '';
-        if (ui.setupError) {
-          render();
-          root.querySelector(full || !codes.length ? '#ex-codes' : '#ex-index').focus();
-          return;
-        }
-        draft.picks = codes;
-        draft.query = '';
-        // Saved before asking STS, so the choices survive when it can't be reached.
-        store.codes = codes;
-        store.index = index;
-        persist();
-        refresh();
-      },
-    },
-    el('label', { for: 'ex-index', class: 'ex-label', text: 'Index number (optional)' }),
-    indexInput,
-    el('p', { id: 'ex-index-hint', class: 'ex-hint', text: 'Stays on this phone and is never sent anywhere. It picks your room when a paper has several.' }),
-    coursePicker({
-      el, btn, draft, subject: store.subject, level: store.level, active: get().screen === 'exams',
-      onSubject: (s) => { Object.assign(store, s); saveStore(storage(), store); },
-      byHand: (title) => startAdd({ title }),
-    }),
-    ui.setupError ? el('p', { class: 'ex-error', role: 'alert', text: ui.setupError }) : null,
-    el('button', { type: 'submit', class: 'ex-primary', text: 'Get my exam times', disabled: ui.loading }),
-    store.codes.length || visible().length ? btn('Cancel', () => { closeSetup(); render(); }, 'link-btn ex-cancel') : null,
+  const raw = draft.index.trim();
+  const index = cleanIndex(raw);
+  if (raw && !index) {
+    draft.error = 'An index number is 8 digits, like 10980665.';
+    render();
+    root.querySelector('#ex-index').focus();
+    return;
+  }
+  draft.error = '';
+  // Saved before asking STS, so the choices survive when it can't be reached.
+  Object.assign(store, { codes: draft.picks, index, dept: draft.dept, level: draft.level });
+  closeSetup();
+  persist();
+  refresh();
+  window.scrollTo(0, 0);
+}
+
+function renderSetup() {
+  return setupStep({ el, btn, draft: draftPick(), go: goStep, byHand: (title) => startAdd({ title }), onFinish: finishSetup, busy: ui.loading });
+}
+
+// What was chosen, in one row.
+function renderSummary() {
+  const dept = department(store.dept);
+  const n = store.codes.length;
+  const courses = n ? `${n} course${n === 1 ? '' : 's'}` : 'No courses yet';
+  return el(
+    'div',
+    { class: 'ex-setup ex-setup-closed' },
+    el(
+      'div',
+      { class: 'ex-setup-text' },
+      el('span', { class: 'ex-setup-codes', text: dept ? `${dept.name}${store.level ? `, Level ${store.level}` : ''}` : courses }),
+      el('span', { class: 'ex-setup-index', text: `${dept ? `${courses} · ` : ''}${store.index ? `index number ends ${store.index.slice(-4)}` : 'no index number'}` }),
+    ),
+    btn('Change', () => openSetup(department(store.dept) ? 'courses' : 'dept'), 'link-btn', { 'aria-label': 'Change your courses or index number' }),
   );
-  return form;
 }
 
 function renderStatus() {
@@ -388,7 +390,6 @@ function openRead(focus = '#ex-read-text') {
 
 // "Paste or upload your timetable": a text area and a file picker (picture or PDF).
 function renderRead() {
-  const open = ui.readOpen === null ? visible().length === 0 : ui.readOpen;
   const text = el('textarea', {
     id: 'ex-read-text', class: 'ex-input ex-textarea', rows: '5', maxlength: String(MAX_TEXT), disabled: ui.reading,
     placeholder: 'Paste your exam schedule here', spellcheck: 'false', 'aria-describedby': 'ex-read-hint',
@@ -405,7 +406,7 @@ function renderRead() {
   });
   const panel = el(
     'details',
-    { class: 'ex-read', open },
+    { class: 'ex-read', open: ui.readOpen },
     el('summary', { class: 'ex-read-sum', text: 'Paste or upload your timetable' }),
     el('p', { id: 'ex-read-hint', class: 'ex-hint', text: 'Copy your exam schedule from the UG timetable site and paste it, or upload a screenshot or PDF. We read the papers from it and don’t keep it.' }),
     el('label', { for: 'ex-read-text', class: 'ex-label', text: 'Paste your timetable' }),
@@ -724,7 +725,7 @@ function renderList() {
           'div',
           { class: 'ex-batch-note' },
           el('span', { text: `${b.course} has ${sittings} sittings. Add your index number to see your batch.` }),
-          btn('Add index number', () => { ui.setupOpen = true; render(); root.querySelector('#ex-index')?.focus(); }, 'link-btn'),
+          btn('Add index number', () => { openSetup('finish'); root.querySelector('#ex-index').focus(); }, 'link-btn'),
         ),
       );
     }
@@ -744,20 +745,40 @@ function renderList() {
   return box;
 }
 
+// Back: to the step before, then out of the setup, then home.
+function goBack() {
+  ui.editing = null;
+  const at = setupOpen() ? STEPS.indexOf(draftPick().step) : 0;
+  if (at > 0) {
+    goStep(STEPS[at - 1]);
+  } else if (ui.setupOpen && (store.codes.length || visible().length)) {
+    closeSetup();
+    render();
+  } else {
+    set({ screen: 'identify' });
+  }
+}
+
 function render() {
   if (!root) return;
   const scrollY = window.scrollY;
   const head = el(
     'header',
     { class: 'ex-head' },
-    el('button', { type: 'button', class: 'round-btn', 'aria-label': 'Back to home', html: ICON.back, onclick: () => { ui.editing = null; set({ screen: 'identify' }); } }),
+    el('button', { type: 'button', class: 'round-btn', 'aria-label': 'Back', html: ICON.back, onclick: goBack }),
     el('h2', { class: 'ex-h', text: 'My exams' }),
     el('span', { class: 'round-spacer' }),
   );
-  const parts = [head, renderSetup(), visible().length ? renderReminders({ el, btn }) : null, renderRead(), renderStatus(), renderReadBanner(), renderIssues(), renderList()];
+  // One thing at a time: a step of the setup, or the papers.
+  const setup = setupOpen();
+  const parts = setup
+    ? [head, renderSetup(), renderStatus()]
+    : [head, renderSummary(), renderStatus(), renderReadBanner(), renderIssues(), renderList(), visible().length ? renderReminders({ el, btn }) : null];
+  const others = !setup || draftPick().step === 'dept'; // the other ways to add papers
+  if (others) parts.push(renderRead());
   if (ui.editing === 'new') parts.push(el('article', { class: 'ex-paper' }, renderForm(null)));
-  else parts.push(btn('+ Add a paper by hand', () => startAdd(), 'ex-add'));
-  if (store.codes.length) {
+  else if (others) parts.push(btn('+ Add a paper by hand', () => startAdd(), 'ex-add'));
+  if (!setup && store.codes.length) {
     parts.push(
       el(
         'div',
