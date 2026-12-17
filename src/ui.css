@@ -599,6 +599,7 @@ body[data-screen="identify"] #search { min-height: 100vh; } /* so a focused sear
 .cr { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); }
 .cr-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .cr-code { margin-top: 2px; font: 700 22px/1.2 var(--font-head); color: var(--ink); }
+.cr-title { margin-top: 2px; font-size: 15px; line-height: 1.35; color: var(--ink); }
 .cr-head { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--divider); font-size: 14px; font-weight: 600; color: var(--ink); }
 .cr-empty, .cr-hint { margin-top: 6px; font-size: 14px; color: var(--muted); }
 .cr-calm { color: var(--body); }

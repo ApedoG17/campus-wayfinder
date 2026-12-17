@@ -3,10 +3,10 @@
 // Self-initialises on import (contract/decisions.md D1). Picking a place sets
 // state.destination to the full place object (D2) and moves to the guide screen.
 
-import { get, set, subscribe, loadPlaces, loadPaths, loadVenueAliases, loadRooms, loadCourseVenues } from './state.js';
+import { get, set, subscribe, loadPlaces, loadPaths, loadVenueAliases, loadRooms, loadCourseVenues, loadCourses } from './state.js';
 import { distance, usableFix } from './geo.js';
 import { parseRoomCode, roomDetail } from './room-codes.js';
-import { courseCodeOf, placePrefixes, createExamLookup, debounce } from './course-core.js';
+import { courseCodeOf, placePrefixes, createExamLookup, createCourseTitles, debounce } from './course-core.js';
 import { courseCard } from './course-card.js';
 
 const EXAMS_DELAY_MS = 400; // wait for typing to stop before asking /api/exams
@@ -304,6 +304,7 @@ let courseEl; //         the course result (#37), above the list
 let prefixes = new Set(); // short place names ("JQB"): with a number they are rooms, not courses
 let courseVenuesData = {}; // data/course-venues.json; empty until the team's table exists
 const examResults = new Map(); // code -> /api/exams result, for this session
+const courseTitles = createCourseTitles(() => loadCourses()); // courses.json, on the first code typed
 const examLookup = createExamLookup((url) =>
   fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(EXAMS_TIMEOUT_MS) })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`exams ${r.status}`)))));
@@ -318,7 +319,7 @@ function roomFor(name, placeId) {
 
 function drawCourse(code, result, note = '') {
   courseEl.replaceChildren(courseCard({
-    code, places, venuesData: courseVenuesData, result, now: Date.now(), note,
+    code, title: courseTitles.title(code), places, venuesData: courseVenuesData, result, now: Date.now(), note,
     go: (place, room) => choose(place, room),
     roomFor,
     retry: () => { drawCourse(code, null); fetchExams(code); },
@@ -344,6 +345,12 @@ function renderCourse() {
   }
   const done = examResults.get(code) || null;
   drawCourse(code, done);
+  if (!courseTitles.loaded()) {
+    courseTitles.load().then((ok) => {
+      const now = currentCode();
+      if (ok && now && courseTitles.title(now)) drawCourse(now, examResults.get(now) || null);
+    });
+  }
   if (!done) (examLookup.has(code) ? fetchExams : fetchExamsSoon)(code);
   return code;
 }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import {
   leaveTimes, planReminders, walkFor, startPoint, spotFromFix, spotName, readSpot, readSettings,
-  assignKeys, newKey, validKey, sittingKey, clock, SEAT_MIN, NOTIFY_BEFORE_MIN, STRAIGHT_FACTOR,
+  assignKeys, newKey, validKey, sittingKey, clock, SEAT_MIN, NOTIFY_BEFORE_MIN, STRAIGHT_FACTOR, startLabel, skipNote,
 } from '../src/reminders-core.js';
 import { CAMPUS, distance } from '../src/geo.js';
 import { walkMinutes } from '../src/search.js';
@@ -148,4 +148,34 @@ test('settings from storage', () => {
     { on: true, start: { kind: 'place', id: 'hall', name: 'Commonwealth Hall' }, keys: { a: 'abcdefgh12' } },
   );
   assert.deepEqual(readSettings({ on: 'yes', start: { kind: 'place' } }).start, { kind: 'last' });
+});
+
+test('a paper says why it gets no reminder when it is too late or has no room to walk to', () => {
+  const papers = [
+    paper({ id: 'soon', date: '2027-01-20', time: '12:30' }), // the notify time has gone
+    paper({ id: 'novenue', venues: [] }),
+    paper({ id: 'unknownplace', venues: [{ name: 'Somewhere', from: null, to: null, place_id: null }] }),
+    paper({ id: 'past', date: '2027-01-19' }),
+    paper({ id: 'ok' }),
+  ];
+  const { skipped } = planOf(papers);
+  const notes = Object.fromEntries(papers.map((p) => [p.id, skipNote(skipped[p.id])]));
+  assert.deepEqual(notes, {
+    soon: 'Too late for a reminder',
+    novenue: 'No reminder: no room to walk to',
+    unknownplace: 'No reminder: no room to walk to',
+    past: '',
+    ok: '',
+  });
+  for (const r of ['folded', 'no_time', 'no_start', 'too_far_ahead', undefined]) assert.equal(skipNote(r), '', String(r));
+});
+
+test('"Leave from" names the last known spot once', () => {
+  const far = startPoint({ kind: 'last' }, { places: PLACES, spot: { lat: CAMPUS.lat + 0.05, lng: CAMPUS.lng, at: NOW } });
+  assert.equal(far.name, 'your last known spot');
+  assert.equal(startLabel({ kind: 'last' }, far), 'My last known spot');
+  const near = startPoint({ kind: 'last' }, { places: PLACES, spot: { lat: CAMPUS.lat + 0.0005, lng: CAMPUS.lng, at: NOW } });
+  assert.equal(startLabel({ kind: 'last' }, near), `My last known spot (${near.name})`);
+  assert.equal(startLabel({ kind: 'last' }, null), 'My last known spot');
+  assert.equal(startLabel({ kind: 'place', id: 'hall', name: 'Commonwealth Hall' }, fromHall), 'Commonwealth Hall');
 });

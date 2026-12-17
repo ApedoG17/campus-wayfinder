@@ -3,7 +3,7 @@
 // A course result shows its lecture venues (data/course-venues.json, built by the team, #34)
 // and its exam papers from GET /api/exams. Only the course code is ever sent: never the index number.
 
-import { fromApi, sortPapers, isPast, startsAt, MAX_CODES } from './exams-core.js';
+import { fromApi, sortPapers, isPast, startsAt, MAX_CODES, titleCase } from './exams-core.js';
 import { placePrefixes } from './room-codes.js';
 
 // The short place names room codes use (D27): the same set tells a room ("JQB 190") from a course.
@@ -94,6 +94,36 @@ export function createExamLookup(fetchJson) {
       return cache.get(code);
     },
     has: (code) => cache.has(code),
+  };
+}
+
+// Course titles from data/courses.json (#72), loaded only when a course code is first typed
+// (the file is 165 KB), and once per session. A failed load is forgotten, so a later code tries again.
+//   load() -> Promise of the courses array ([{ code, title, level, lastExam }])
+// title(code) is the readable title, or null (not loaded yet, or not in the list).
+export function createCourseTitles(load) {
+  let byCode = null;
+  let pending = null;
+  return {
+    load() {
+      if (byCode) return Promise.resolve(true);
+      if (!pending) {
+        pending = Promise.resolve()
+          .then(load)
+          .then((list) => {
+            byCode = new Map();
+            for (const c of Array.isArray(list) ? list : []) {
+              if (c && typeof c.code === 'string' && typeof c.title === 'string') byCode.set(c.code.toUpperCase(), titleCase(c.title));
+            }
+            return true;
+          })
+          .catch(() => false)
+          .finally(() => { pending = null; });
+      }
+      return pending;
+    },
+    loaded: () => byCode !== null,
+    title: (code) => (byCode && byCode.get(String(code || '').toUpperCase())) || null,
   };
 }
 
