@@ -221,6 +221,10 @@ export function progressOn(route, pos, prevAlongM = null) {
         metres: Math.max(0, move.atM - alongM),
         text: move.text,
         bearingDeg: bearingAt(pts, cum, i),
+        // What can be seen on the way (landmarks.js, D32); absent until the buildings load.
+        landmark: move.landmark ?? null,
+        past: move.passes?.find((p) => p.atM > alongM) ?? null,
+        destSide: move.destSide ?? null,
       },
       ahead,
       rest,
@@ -323,8 +327,21 @@ function outsideGraphM(graph, p) {
   return Math.hypot(dx, dy);
 }
 
-// Point on the place's outline nearest p; its centroid when it has no outline.
+// The doors we know of (#32, D31): [{ lat, lng, name? }], or [] when nobody has recorded any.
+export function entrancesOf(place) {
+  return Array.isArray(place?.entrances) ? place.entrances.filter(validPoint) : [];
+}
+
+const nearestOf = (p, points) => points.reduce((a, b) => (distance(p, b) < distance(p, a) ? b : a));
+
+// Where a walk to the place ends: its door nearest p, else the point on its outline
+// nearest p, else its centroid.
 function nearestOnPlace(p, place) {
+  const doors = entrancesOf(place);
+  if (doors.length) {
+    const door = nearestOf(p, doors);
+    return { lat: door.lat, lng: door.lng };
+  }
   const outline = place.outline;
   if (!outline || outline.length < 3) return { lat: place.lat, lng: place.lng };
   let best = null;
@@ -337,7 +354,10 @@ function nearestOnPlace(p, place) {
   return best.point;
 }
 
-// The place whose outline holds p (the smallest one when several do), or null.
+const AT_PIN_M = 1; // a start picked by name sits exactly on the place's pin
+
+// The place whose outline holds p (the smallest one when several do), else a place with
+// known doors whose pin is at p, or null.
 export function placeContaining(places, p) {
   if (!Array.isArray(places) || !validPoint(p)) return null;
   let best = null;
@@ -352,7 +372,7 @@ export function placeContaining(places, p) {
       bestArea = Math.abs(a);
     }
   }
-  return best;
+  return best ?? places.find((x) => entrancesOf(x).length && distance(p, x) < AT_PIN_M) ?? null;
 }
 
 // placeCandidates, remembered per graph and place object: search asks for the same
@@ -369,7 +389,15 @@ function candidatesFor(graph, place) {
 // Destination candidates (ruling R8b): graph snaps of every outline vertex and every
 // outline edge midpoint (the centroid if no outline), deduped, kept only within
 // ENTRANCE_SLACK_M of the nearest. Each carries lastM, its straight last bit to the outline.
+// A place with known doors has one candidate per door instead, and nothing else (D31).
 function placeCandidates(graph, place) {
+  const doors = entrancesOf(place);
+  if (doors.length) {
+    return doors.flatMap(({ lat, lng }) => {
+      const c = snapToGraph(graph, { lat, lng });
+      return c ? [{ ...c, building: { lat, lng }, lastM: c.distM, door: true }] : [];
+    });
+  }
   const outline = place.outline;
   const probes = [];
   if (!outline || outline.length < 3) {
@@ -431,7 +459,8 @@ export function straightRoute(from, place) {
 // Returns null (the only non-Route result) when from or place is invalid.
 // leaving: the place the student is inside, if any (placeContaining). Its sides are then
 // all possible ways out, as the destination's are ways in, and the shortest walk wins;
-// otherwise the route starts at the nearest path.
+// otherwise the route starts at the nearest path. When that place has known doors, the
+// route goes out by one of them.
 export function findRoute(graph, from, place, { leaving = null } = {}) {
   if (!validPoint(from) || !validPoint(place)) return null;
   try {
@@ -440,11 +469,13 @@ export function findRoute(graph, from, place, { leaving = null } = {}) {
     if (outsideGraphM(graph, from) > SNAP_MAX_M) return straightRoute(from, place);
     const nearest = snapToGraph(graph, from);
     if (!nearest || nearest.distM > SNAP_MAX_M) return straightRoute(from, place);
-    const starts = [{ ...nearest, firstM: distance(from, nearest.point) }];
+    let starts = [{ ...nearest, firstM: distance(from, nearest.point) }];
+    const outs = [];
     for (const c of leaving ? candidatesFor(graph, leaving) : []) {
-      const firstM = distance(from, c.point);
-      if (firstM <= SNAP_MAX_M) starts.push({ ...c, firstM });
+      const firstM = c.door ? distance(from, c.building) + c.lastM : distance(from, c.point);
+      if (firstM <= SNAP_MAX_M) outs.push({ ...c, firstM });
     }
+    starts = outs.some((c) => c.door) ? outs : [...starts, ...outs];
     // Ruling R6: only the student's snap is limited; the destination never falls back by distance.
     const cands = candidatesFor(graph, place);
     if (!cands.length) return straightRoute(from, place);
@@ -455,6 +486,7 @@ export function findRoute(graph, from, place, { leaving = null } = {}) {
     const building = end.building;
     const raw = [
       { lat: from.lat, lng: from.lng },
+      ...(start.door ? [start.building] : []),
       start.point,
       ...nodeIds.map((i) => graph.nodes[i]),
       end.point,
@@ -469,7 +501,7 @@ export function findRoute(graph, from, place, { leaving = null } = {}) {
     else points.push({ lat: building.lat, lng: building.lng });
     // The last bit: from the chosen entrance's graph point to the building.
     const lastBitM = distance(end.point, building);
-    return makeRoute(points, false, distance(from, start.point), lastBitM < DUP_M ? 0 : lastBitM);
+    return makeRoute(points, false, start.firstM, lastBitM < DUP_M ? 0 : lastBitM);
   } catch {
     return straightRoute(from, place);
   }
@@ -478,8 +510,9 @@ export function findRoute(graph, from, place, { leaving = null } = {}) {
 // A* from a super-source S to a super-target T. Every start's and every candidate's
 // edge is split virtually; S links to each start with cost = its first bit, and each
 // candidate links to T with cost = its last bit (both x1.0).
-// Heuristic: distance to the place (<= remaining path + last bit, all multipliers >= 1;
-// x0.999 absorbs the local-projection vs haversine difference).
+// Heuristic: distance to the place, or to its nearest door when doors are known (<= remaining
+// path + last bit, all multipliers >= 1; x0.999 absorbs the local-projection vs haversine
+// difference).
 // Returns { ids: real node ids along the path (possibly empty), start, end: the chosen
 // start and candidate } or null.
 function search(graph, starts, cands, place) {
@@ -511,7 +544,9 @@ function search(graph, starts, cands, place) {
   const closed = new Uint8Array(n + 2);
   const startAt = new Map(); // node S reached last -> the start used
   let endCand = null;
-  const h = (i) => (i === T || i === S ? 0 : 0.999 * distanceToPlace(nodes[i], place));
+  const doors = entrancesOf(place);
+  const toGoal = doors.length ? (p) => distance(p, nearestOf(p, doors)) : (p) => distanceToPlace(p, place);
+  const h = (i) => (i === T || i === S ? 0 : 0.999 * toGoal(nodes[i]));
   const heap = new MinHeap();
 
   g[S] = 0;

@@ -49,6 +49,19 @@ Wrong category, missing nickname, or the same place listed twice? Edit `data/pla
 "new-n-block-nnb": { "category": "lecture", "name": "New N Block", "aliases": ["NNB"] }
 ```
 
+A pin in the wrong spot, the doors students use, or a place that is missing altogether go in the same file. Stand at the spot and read the coordinates from your phone. For example (made-up coordinates):
+
+```json
+"add": {
+  "example-block": { "name": "Example Block", "category": "lecture", "aliases": ["EXB"], "at": [5.6512, -0.1834] }
+},
+"fixes": {
+  "jqb": { "at": [5.6523, -0.1819], "entrances": [[5.6521, -0.1822, "main door, west side"]] }
+}
+```
+
+Routes then start and end at a listed door. `npm run fix-places` says so if a door is over 150 m from its building, which usually means a typing mistake.
+
 Place ids are in `data/places.json`. Rebuilding from OpenStreetMap keeps these fixes.
 
 ### Names students suggest
@@ -72,6 +85,14 @@ To fix it, open <https://geojson.io>, draw a line with the line tool, and copy t
 - `"block"` removes every path segment whose two ends lie within 3 m of the line (for a path that is closed or goes through a wall).
 
 The two ends of an added line snap to existing paths within 3 m, and it joins any path it crosses. A block line removes path segments whose both ends lie within 3 m of it, so draw it along the segment you want to close. Then run `npm run fetch-paths` and commit the new `data/paths.json`.
+
+## Use with no signal
+
+"Use it with no signal" on the home screen saves the app, map, places and paths (about 1.4 MB). After adding or removing a file in `src/`, or rebuilding data, run `npm run offline-list` and commit `data/offline.json`; a test fails if the list is out of date.
+
+## Usage counts
+
+Run `scripts/sql/usage_counts.sql` once in the Supabase SQL editor. The app then counts weekly active phones, returning phones, arrivals and kinds of search (decisions.md D34). See them with `npm run usage`, using the same `.env.local` as `review-suggestions`. Until the table exists, nothing is counted and the app works as normal.
 
 ## Layout
 
@@ -101,4 +122,4 @@ Place data and map tiles are © [OpenStreetMap](https://www.openstreetmap.org/co
 
 ## Privacy
 
-Photos are shrunk to 1024 px on the phone, sent once for recognition, and never stored. Feedback logs only the place id and yes/no. Exam reminders store the phone's push address and, for each reminder, a random key and a send time. The reminder text stays on the phone.
+Photos are shrunk to 1024 px on the phone, sent once for recognition, and never stored. Feedback logs only the place id and yes/no. Exam reminders store the phone's push address and, for each reminder, a random key and a send time. The reminder text stays on the phone. Usage is counted as daily totals only: no ids, search text, places or positions.

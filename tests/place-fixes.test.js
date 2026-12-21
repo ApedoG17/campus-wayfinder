@@ -35,5 +35,23 @@ test('drop takes an alias away, and running it twice changes nothing more', () =
 test('places.json already has every fix', () => {
   const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
   const before = read('places.json');
-  assert.deepEqual(applyFixes(structuredClone(before), read('place-fixes.json').fixes).places, before);
+  assert.deepEqual(applyFixes(structuredClone(before), read('place-fixes.json').fixes, read('place-fixes.json').add).places, before);
+});
+
+test('a missing place can be added, with doors, and adding it twice changes nothing', () => {
+  const add = { lkb: { name: 'LKB', category: 'lecture', aliases: ['L K B'], at: [5.65, -0.18] }, bad: { name: 'No pin' } };
+  const fixes = { lkb: { entrances: [[5.6501, -0.18, 'main door'], [5.75, -0.18]] } };
+  const once = applyFixes([P('a', 'A')], fixes, add);
+  assert.deepEqual(once.places.map((p) => p.id), ['a', 'lkb']);
+  assert.deepEqual(once.places[1].entrances, [{ lat: 5.6501, lng: -0.18, name: 'main door' }]);
+  assert.equal(once.log.length, 2, 'the place with no pin and the door 11 km away are reported');
+  assert.deepEqual(applyFixes(structuredClone(once.places), fixes, add).places, once.places);
+});
+
+test('a corrected pin moves, and drops an outline it is no longer in', () => {
+  const outline = [[5.65, -0.18], [5.651, -0.18], [5.651, -0.181], [5.65, -0.181]];
+  const run = (at) => applyFixes([P('a', 'A', { outline })], { a: { at } }).places[0];
+  assert.equal(run([5.6505, -0.1805]).outline.length, 4);
+  assert.equal(run([5.66, -0.18]).outline.length, 0);
+  assert.equal(run([5.66, -0.18]).lat, 5.66);
 });

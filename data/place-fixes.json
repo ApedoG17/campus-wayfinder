@@ -1,5 +1,6 @@
 {
-  "_help": "Hand corrections to data/places.json, by place id. Run `npm run fix-places` after editing; `npm run fetch-places` applies them too. category: the main category. tags: other categories it also belongs to. name: the right name. aliases: extra names to add. drop: aliases to take away. into: this is the same place as that id, so merge it in.",
+  "_help": "Hand corrections to data/places.json, by place id. Run `npm run fix-places` after editing; `npm run fetch-places` applies them too. category: the main category. tags: other categories it also belongs to. name: the right name. aliases: extra names to add. drop: aliases to take away. into: this is the same place as that id, so merge it in. at: the right [lat, lng] for its pin. entrances: its doors, as [[lat, lng, \"main door, west side\"], ...]; routes then start and end there. To add a place that is missing altogether, put it in add: \"lkb\": { \"name\": \"...\", \"category\": \"lecture\", \"aliases\": [\"LKB\"], \"at\": [5.65, -0.18] }. Read coordinates standing at the spot.",
+  "add": {},
   "fixes": {
     "international-students-hostel-1-ish-1": { "name": "International Students Hostel 1", "drop": ["ISH"], "aliases": ["ISH1", "ISH 1"] },
     "international-students-hostel-2-ish-2": { "name": "International Students Hostel 2", "drop": ["ISH"], "aliases": ["ISH2", "ISH 2"] },

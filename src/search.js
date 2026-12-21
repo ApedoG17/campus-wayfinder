@@ -8,6 +8,7 @@ import { distance, usableFix } from './geo.js';
 import { parseRoomCode, roomDetail } from './room-codes.js';
 import { courseCodeOf, placePrefixes, createExamLookup, createCourseTitles, debounce } from './course-core.js';
 import { courseCard } from './course-card.js';
+import { searchEvent } from './usage-core.js';
 
 const EXAMS_DELAY_MS = 400; // wait for typing to stop before asking /api/exams
 const EXAMS_TIMEOUT_MS = 15000;
@@ -320,7 +321,7 @@ function roomFor(name, placeId) {
 function drawCourse(code, result, note = '') {
   courseEl.replaceChildren(courseCard({
     code, title: courseTitles.title(code), places, venuesData: courseVenuesData, result, now: Date.now(), note,
-    go: (place, room) => choose(place, room),
+    go: (place, room) => choose(place, room, true),
     roomFor,
     retry: () => { drawCourse(code, null); fetchExams(code); },
   }));
@@ -479,7 +480,9 @@ function placeRow(p, metres, hint) {
 
 // room: a room code's room in this building (D27). It rides along on the destination so
 // the guide's last step and the look-for card can say where the room is.
-function choose(place, room = null) {
+function choose(place, room = null, course = false) {
+  const kind = searchEvent({ query: input.value, place, room: !!room, course });
+  if (kind) window.dispatchEvent(new CustomEvent('wayfinder:search', { detail: kind })); // counted by usage.js
   input.value = '';
   category = null;
   renderChips();

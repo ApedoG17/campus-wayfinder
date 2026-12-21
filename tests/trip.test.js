@@ -103,3 +103,12 @@ test('broken data or no storage gives no trip and never throws', () => {
   saveTrip(undefined, trip);
   clearTrip(undefined);
 });
+
+test('arriving means reaching a known door, not the back of the building', async () => {
+  const { metresToArrive } = await import('../src/trip.js');
+  const outline = [[5.65, -0.18], [5.651, -0.18], [5.651, -0.181], [5.65, -0.181]];
+  const dest = { id: 'x', lat: 5.6505, lng: -0.1805, outline };
+  const back = { lat: 5.64995, lng: -0.1805 };
+  assert.ok(metresToArrive(back, dest) < 10);
+  assert.ok(metresToArrive(back, { ...dest, entrances: [{ lat: 5.651, lng: -0.1805 }] }) > 100);
+});

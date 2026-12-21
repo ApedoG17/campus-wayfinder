@@ -86,7 +86,7 @@ button:disabled { opacity: .55; cursor: default; }
 
 /* ================================================================ screen visibility */
 
-#topbar, #capture, #result, #start, #search, #install, #arrow, #viewport, #guide-top { display: none; }
+#topbar, #capture, #result, #start, #search, #install, #offline, #arrow, #viewport, #guide-top { display: none; }
 body[data-screen="identify"] #viewport { display: block; }
 
 body[data-screen="capture"] #topbar { display: flex; }
@@ -95,7 +95,8 @@ body[data-screen="capture"] #capture { display: block; }
 body[data-screen="identify"] #result,
 body[data-screen="identify"] #start,
 body[data-screen="identify"] #search { display: block; }
-body[data-screen="identify"] #install { display: flex; }
+body[data-screen="identify"] #install,
+body[data-screen="identify"] #offline { display: flex; }
 
 body[data-screen="guide"] #viewport { display: block; }
 body[data-screen="guide"] #guide-top { display: flex; }
@@ -499,6 +500,8 @@ body[data-screen="identify"] #search { min-height: 100vh; } /* so a focused sear
 
 /* "Install Wayfinder" card (install.js) */
 #install { align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px; border-radius: 16px; background: var(--accent-soft); }
+#offline { align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 12px 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.inst-btn:disabled { opacity: .5; }
 .inst-icon { flex: 0 0 auto; border-radius: 11px; }
 .inst-text { flex: 1 1 auto; min-width: 0; }
 .inst-title { font-size: 15px; font-weight: 600; }

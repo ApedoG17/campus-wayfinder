@@ -99,18 +99,39 @@ export function createTravelTracker(minMetres = MIN_TRAVEL_M, { now = Date.now, 
 // unmapped last bit over UNMAPPED_LAST_BIT_M (ruling R18), the move is where the mapped
 // path ends: { metres to there, "then head straight to X (no mapped path)" }; once on
 // the last bit, "Head straight to X (no mapped path)". pt: compass point of the route.
+// side: which side of the path the building is on; past: what is walked past first (D32).
 // room (D27): a room code's room. Its door and floor are added to the last step:
 // "JQB is ahead. Go in by the north door. Room 19 is on the first floor."
-export function arrivalWords({ name, metres, lastBitM, compassOn, pt, room = null }) {
+export function arrivalWords({ name, metres, lastBitM, compassOn, pt, room = null, side = null, past = null }) {
   const plus = room ? `. ${roomWords(room)}` : '';
   const unmapped = Number.isFinite(lastBitM) && lastBitM > UNMAPPED_LAST_BIT_M;
-  if (!unmapped) return { metres, dir: (compassOn ? `${name} is ahead` : `Head ${pt} to ${name}`) + plus };
+  if (!unmapped) {
+    const where = side ? `on your ${side}` : 'ahead';
+    if (past) {
+      const pass = `ass ${past.name} on your ${past.side}`;
+      return { metres, dir: (compassOn ? `P${pass}. ${name} is then ${where}` : `Head ${pt}, p${pass}, to ${name}`) + plus };
+    }
+    return { metres, dir: (compassOn ? `${name} is ${where}` : `Head ${pt} to ${name}${side ? `, ${where}` : ''}`) + plus };
+  }
   const straight = `head straight to ${name} (no mapped path)`;
   if (metres > lastBitM + 1) {
     return { metres: metres - lastBitM, dir: compassOn ? `then ${straight}` : `head ${pt}, then ${straight}` };
   }
   const onIt = `straight to ${name} (no mapped path)`;
   return { metres, dir: (compassOn ? `Head ${onIt}` : `Head ${pt} ${onIt}`) + plus };
+}
+
+// The words for a turn (D32), with what the student can see: "Pass Balme Library on your
+// left, then turn right", and once it is passed, "then turn right by the Great Hall".
+// next: route.progress.next. pt: compass point, used when there is no compass.
+export function moveWords({ next, compassOn, pt }) {
+  const at = next.landmark ? ` by ${next.landmark.name}` : '';
+  if (next.kind === 'start') return (compassOn ? 'Walk to the path' : `Head ${pt} to the path`) + at;
+  if (next.past) {
+    const pass = `ass ${next.past.name} on your ${next.past.side}`;
+    return compassOn ? `P${pass}, then ${next.text}` : `Head ${pt}, p${pass}, then ${next.text}`;
+  }
+  return compassOn ? `then ${next.text}${at}` : `head ${pt}, then ${next.text}${at}`;
 }
 
 // Badge per compass state (spec §6): label, and whether a tap does something.
@@ -345,11 +366,9 @@ function init() {
         dashFromM = Math.max(0, prog.remainingM - real.lastBitM); // where the dashed last bit starts
       }
       if (next.kind === 'arrive') {
-        ({ metres, dir } = arrivalWords({ name, metres, lastBitM: real.lastBitM, compassOn: compass !== null, pt, room: d.room || null }));
-      } else if (next.kind === 'start') {
-        dir = compass !== null ? 'Walk to the path' : `Head ${pt} to the path`;
+        ({ metres, dir } = arrivalWords({ name, metres, lastBitM: real.lastBitM, compassOn: compass !== null, pt, room: d.room || null, side: next.destSide ?? null, past: next.past ?? null }));
       } else {
-        dir = compass !== null ? `then ${next.text}` : `head ${pt}, then ${next.text}`;
+        dir = moveWords({ next, compassOn: compass !== null, pt });
       }
       aria = `Path ahead: ${formatDistance(metres)}, ${dir}`;
       ahead = Array.isArray(prog.ahead) && prog.ahead.length >= 2 ? prog.ahead : [d];

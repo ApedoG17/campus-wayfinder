@@ -4,7 +4,9 @@ The charter is the source of truth. This file restates its shared contract for t
 
 ## data/places.json
 
-`[{id, name, aliases, category, lat, lng, outline: [[lat,lng],…], description, photo}]`
+`[{id, name, aliases, category, lat, lng, outline: [[lat,lng],…], entrances?, description, photo}]`
+
+`entrances` is optional: `[{lat, lng, name?}]`, the doors students use (decisions.md D31).
 
 The full schema is in [places.schema.json](places.schema.json). Served statically at `/data/places.json`. Front-end modules load it through `loadPlaces()` from `src/state.js` (decisions.md D2).
 
@@ -191,6 +193,10 @@ Request: `{ "place_id": "jqb", "name": "Jones" }` or `{ "lat": 5.6512, "lng": -0
 - Not stored, but still answered `{ "ok": true }`: a name the place already has (its name or an alias), and the same name already `'new'` for that place or spot.
 - Response: `{ "ok": true }`. 400 `bad_input`, 503 `not_configured` (no `SUPABASE_URL` or `SUPABASE_SERVICE_KEY`), 502 `store_unavailable`, 405 for anything but POST. `Cache-Control: no-store`.
 
+## POST /api/usage
+
+Adds one to today's count of an event (#51, decisions.md D34). Body `{ "event": "arrival" }`, one of `EVENTS` in `src/usage-core.js`. Response 200: `{ "ok": true }`. Anything else in the body is ignored. 400 for an unknown event, 503 `not_configured` without `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`, 502 `store_unavailable` when the database fails. The table and its function are in `scripts/sql/usage_counts.sql`.
+
 ## Errors (all endpoints)
 
 `{ "error": { "code": "bad_input", "message": "…" } }`, with status 400 for bad input, 413 for a body over 4 MB, 502 for a Claude failure (except where `/api/locate` falls back as above; `read_failed` on `/api/exams-read`) or for `sts_unavailable` on `/api/exams`, and 405 for a method the endpoint doesn't accept.
@@ -231,7 +237,10 @@ route = {
                        // over 40 m it is drawn dashed and read as "no mapped path"
   progress: {          // updated on every position fix (a user update whose lat or lng changed); may be null
     alongM, remainingM, offM,
-    next: { kind, side, metres, text, bearingDeg },   // next move
+    next: { kind, side, metres, text, bearingDeg,     // next move
+            landmark,                                 // { id, name } seen at the move, or null (D32)
+            past,                                     // { id, name, side, atM } still to be passed first, or null
+            destSide },                               // 'left'|'right'|null: the side the building is on, at the end
     ahead: [{lat,lng}…],                              // next 60 m of route
     rest: [{lat,lng}…],                               // route from the student's projection to the end
   },
