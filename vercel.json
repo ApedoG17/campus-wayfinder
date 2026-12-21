@@ -5,6 +5,10 @@
       "includeFiles": "data/**",
       "maxDuration": 60
     },
+    "api/exams.js": {
+      "includeFiles": "data/**",
+      "maxDuration": 30
+    },
     "api/*.js": {
       "includeFiles": "data/**",
       "maxDuration": 15

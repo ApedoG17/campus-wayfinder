@@ -1,8 +1,9 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseSchedule, parseOptions, expandCodes, baseCodes, parseDate, parseTime, parseVenue } from '../src/sts.js';
-import handler, { readCodes } from '../api/exams.js';
+import { parseSchedule, parseOptions, expandCodes, baseCodes, parseDate, parseTime, parseVenue, parseQuickSearch, quickEntry, daysToAsk, detailsPath, parseDetails, timesByRoom } from '../src/sts.js';
+import { chosenVenue, fromApi, sittingFor } from '../src/exams-core.js';
+import handler, { readCodes, forgetPages } from '../api/exams.js';
 
 // Raw STS generate pages, saved 2026-12-16 (STS then held the Aug/Sep 2026 exams).
 const fixture = (name) => readFileSync(new URL(`./fixtures/sts-generate-${name}.html`, import.meta.url), 'utf8');
@@ -133,7 +134,7 @@ test('readCodes validates and normalises', () => {
 // ---------- handler (fetch mocked) ----------
 
 const realFetch = globalThis.fetch;
-afterEach(() => { globalThis.fetch = realFetch; });
+afterEach(() => { globalThis.fetch = realFetch; forgetPages(); });
 
 function call(query, method = 'GET') {
   return new Promise((resolve) => {
@@ -149,11 +150,18 @@ function call(query, method = 'GET') {
 }
 
 // Serves fixtures by the codes asked for; records every URL.
-function mockSts(pages) {
+// Quick Search and details pages (by path, as in extra) are recorded in urls.extra.
+function mockSts(pages, extra = {}) {
   const urls = [];
+  urls.extra = [];
   globalThis.fetch = async (url, opts) => {
-    urls.push(String(url));
     assert.match(opts.headers['User-Agent'], /CampusWayfinder/);
+    const path = String(url).replace('https://sts.ug.edu.gh/timetable/', '');
+    if (!path.startsWith('generate')) {
+      urls.extra.push(path);
+      return new Response(extra[path] ?? 'no', { status: extra[path] ? 200 : 403 });
+    }
+    urls.push(String(url));
     const codes = new URL(url).searchParams.getAll('course_code[]').join(',');
     const html = pages[codes];
     if (html === undefined) throw new Error(`unexpected STS request ${codes}`);
@@ -282,4 +290,67 @@ test('the request never carries an index number', async () => {
   await call({ codes: 'DCIT204', index: '10980665' });
   assert.equal(urls.length, 1);
   assert.doesNotMatch(urls[0], /10980665|index/);
+});
+
+// ---------- batches STS's generate page can't serve (#71, D35). Real pages, saved 2026-12-21.
+
+const page = (n) => readFileSync(new URL(`./fixtures/${n}.html`, import.meta.url), 'utf8');
+const QUICK = page('sts-quicksearch');
+const B1 = 'details/UGBS104-Main%20Campus%20batch%201/2026-08-31';
+
+test('Quick Search gives each room its own time, whatever the details page says', () => {
+  const quick = parseQuickSearch(QUICK);
+  const d = parseDetails(page('sts-details-ugbs102-fulltime'));
+  assert.equal(d.time, '10:30');
+  const day = quickEntry(quick, 'ugbs102-main campus: full-time').days.get('2026-09-02');
+  const parts = timesByRoom(d, day);
+  assert.deepEqual(parts.map((p) => [p.time, p.venues.length]), [['10:30', 11], ['11:30', 3], ['15:30', 1]]);
+  assert.match(parts[2].venues[0].name, /COLLEGE OF EDUCATION/);
+  // A room Quick Search doesn't have gets no time, not a guess.
+  const odd = timesByRoom({ ...d, venues: [{ name: 'Somewhere new', from: null, to: null }] }, day);
+  assert.equal(odd[0].time, null);
+});
+
+test('details addresses keep their slashes, and only days still to come are asked for', () => {
+  assert.equal(detailsPath('DCIT216/DCIT206-Batch 1', '2026-09-09'), 'DCIT216/DCIT206-Batch%201/2026-09-09');
+  const entry = quickEntry(parseQuickSearch(QUICK), 'DCIT216/DCIT206-Batch 1');
+  assert.deepEqual(daysToAsk(entry, '2026-09-08'), ['2026-09-09']);
+  assert.deepEqual(daysToAsk(entry, '2026-12-21'), ['2026-09-09']);
+  assert.equal(daysToAsk(entry, '2026-09-01').length, 2);
+  assert.equal(parseDetails('<html>Redirecting</html>'), null);
+});
+
+test('UGBS104 with an index number finds the batch and the room', async () => {
+  const urls = mockSts({ UGBS104: withRows('') }, { quicksearch: QUICK, [B1]: page('sts-details-ugbs104-batch1') });
+  const { body } = await call({ codes: 'UGBS104' });
+  const batch = body.papers.find((p) => p.code === 'UGBS104-Main Campus batch 1');
+  assert.deepEqual([batch.course, batch.date, batch.time, batch.venues.length], ['UGBS104', '2026-08-31', '11:30', 15]);
+  assert.equal(chosenVenue(fromApi(batch), '22441000').venue.name, 'UGCS Lab 4A');
+  assert.equal(sittingFor(fromApi(batch), '22441000'), 'mine');
+  // The batches whose pages could not be read are still reported.
+  assert.ok(!body.unreachable.includes('UGBS104-Main Campus batch 1'));
+  assert.equal(body.unreachable.length, 6);
+  assert.deepEqual(body.not_found, []);
+  assert.ok(urls.extra.length <= 9, `${urls.extra.length} extra pages`);
+  // Asked again soon after, STS is left alone, even about the pages it refused.
+  const before = urls.extra.length;
+  await call({ codes: 'UGBS104' });
+  assert.equal(urls.extra.length, before);
+});
+
+test('a code that is only on STS as a shared batch is found under the code typed', async () => {
+  mockSts({ DCIT206: withRows('') }, { quicksearch: QUICK, 'details/DCIT216/DCIT206-Batch%201/2026-09-09': page('sts-details-dcit216-batch1') });
+  const { body } = await call({ codes: 'DCIT206' });
+  assert.deepEqual(body.papers.map((p) => [p.course, p.code, p.time]), [['DCIT206', 'DCIT216/DCIT206-Batch 1', '11:30']]);
+  assert.deepEqual(body.unreachable, ['DCIT216/DCIT206-Batch 2']);
+});
+
+test('an ordinary paper held at several times is split the same way', async () => {
+  const day = quickEntry(parseQuickSearch(QUICK), 'UGBS104').days.get('2026-09-26');
+  const room = [...QUICK.matchAll(/<tr[\s\S]*?<\/tr>/g)].map((m) => m[0]).filter((r) => /details\/UGBS104\/2026-09-26/.test(r)).map((r) => r.match(/am<\/td>|pm<\/td>/) && [...r.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)][3][1].trim());
+  const row = `<tr><td>UGBS104 - PRINCIPLES OF MANAGEMENT</td><td>September 26, 2026</td><td>3:00 pm</td><td><ul>${room.map((r) => `<li>${r} |</li>`).join('')}</ul></td></tr>`;
+  mockSts({ UGBS104: withRows(row) }, { quicksearch: QUICK });
+  const { body } = await call({ codes: 'UGBS104' });
+  assert.deepEqual(body.papers.map((p) => p.time), ['12:00', '13:30', '15:00', '16:30']);
+  assert.equal(body.papers.reduce((n, p) => n + p.venues.length, 0), day.rooms.size);
 });

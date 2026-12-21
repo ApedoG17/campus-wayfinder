@@ -116,7 +116,8 @@ export function baseCodes(stsCode) {
 // option of that course. Returns:
 //   request:     STS codes to ask for, de-duplicated, in option order after the plain codes
 //   unknown:     typed codes STS does not list at all
-//   unreachable: batch options STS lists but cannot serve (their value has a space, see parseOptions)
+//   unreachable: batch options the generate page lists but cannot serve (their value has a space,
+//                see parseOptions); api/exams.js then tries their details pages
 //   unreachableFor: typed codes with at least one unreachable option
 //   owner:       Map STS code (upper case) -> typed code it was requested for
 export function expandCodes(html, codes) {
@@ -148,4 +149,74 @@ export function expandCodes(html, codes) {
     if (!found) unknown.push(typed);
   }
   return { request, unknown, unreachable: [...new Set(unreachable)], unreachableFor, owner };
+}
+
+// ---------------------------------------------------------------- Quick Search and details (#71, D35)
+
+const codeKey = (s) => String(s).toUpperCase().replace(/\s+/g, ' ').trim();
+const venueKey = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+
+// html: STS /timetable/quicksearch, one row per room of every paper. Returns a Map from the
+// STS code (codeKey) to { code, title, days: Map date -> { path, rooms: Map venueKey -> Set of times } }.
+// path is what the details address needs after /details/, spelled as STS's own link spells it.
+export function parseQuickSearch(html) {
+  const out = new Map();
+  for (const [, row] of String(html).matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
+    if (cells.length < 4) continue;
+    const link = cells[0].match(/href=["'][^"']*\/details\/([^"']+)\/(\d{4}-\d\d-\d\d)["']/i);
+    const time = parseTime((text(cells[2]).match(/,\s*(\d{1,2}[:.]\d{2}\s*[ap]\.?m\.?)$/i) || [])[1] || '');
+    const code = text(cells[0]);
+    if (!link || !time || !code) continue;
+    const key = codeKey(code);
+    if (!out.has(key)) out.set(key, { code, title: text(cells[1]), days: new Map() });
+    const { days } = out.get(key);
+    if (!days.has(link[2])) days.set(link[2], { path: decodeEntities(link[1]), rooms: new Map() });
+    const { rooms } = days.get(link[2]);
+    const room = venueKey(text(cells[3]));
+    if (!rooms.has(room)) rooms.set(room, new Set());
+    rooms.get(room).add(time);
+  }
+  return out;
+}
+
+export const quickEntry = (quick, code) => quick.get(codeKey(code)) || null;
+
+// The days worth asking about: every one still to come, or only the last when all have passed.
+export function daysToAsk(entry, today) {
+  const all = [...entry.days.keys()].sort();
+  const next = all.filter((d) => d >= today);
+  return next.length ? next : all.slice(-1);
+}
+
+// The address part after /details/. Slashes in a code stay as they are: STS answers 404 to %2F.
+export const detailsPath = (path, date) => `${path.split('/').map(encodeURIComponent).join('/')}/${date}`;
+
+// html: an STS details page. { date, time, venues }, or null when it isn't one (a wrong date
+// sends the browser elsewhere). Its one time is not true of every room: use timesByRoom.
+export function parseDetails(html) {
+  const cell = {};
+  for (const [, row] of String(html).matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const [name, value] = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
+    if (value !== undefined) cell[text(name).toLowerCase()] = value;
+  }
+  const date = parseDate(text(cell['exam date'] || ''));
+  const list = cell['venue(s) / index range'];
+  if (!date || !list) return null;
+  return { date, time: parseTime(text(cell['exams time'] || '')), venues: parseVenues(list) };
+}
+
+// STS gives a paper one time, but can hold it at several, room by room; only Quick Search
+// says which room is when. Splits the paper by time: [{ time, venues }], earliest first.
+// Rooms whose time can't be told come under time null, never under a guess.
+export function timesByRoom(paper, day) {
+  const all = new Set([...day.rooms.values()].flatMap((s) => [...s]));
+  if (all.size === 1) return [{ time: [...all][0] === paper.time ? paper.time : null, venues: paper.venues }];
+  const byTime = new Map();
+  for (const v of paper.venues) {
+    const times = day.rooms.get(venueKey(v.name));
+    const time = times && times.size === 1 ? [...times][0] : null;
+    byTime.set(time, [...(byTime.get(time) || []), v]);
+  }
+  return [...byTime].sort(([a], [b]) => (a === null) - (b === null) || String(a).localeCompare(String(b))).map(([time, venues]) => ({ time, venues }));
 }

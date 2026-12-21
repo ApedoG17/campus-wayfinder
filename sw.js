@@ -15,6 +15,7 @@ const SAVED = 'cw-offline-';
 const PAGE_WAIT_MS = 4000; // on a weak signal, open the saved app after this
 const DATA_WAIT_MS = 6000;
 const LEAFLET = 'https://unpkg.com/leaflet@1.9.4/';
+const COLLECT = 'cw-collect'; // the team's /collect.html, saved by src/collect.js (D36)
 const onSaved = new Set(); // pages opened from the saved copy: the rest of it comes from there too
 
 // The newest complete copy, or null.
@@ -32,9 +33,12 @@ const after = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('slow
 async function answer(event, url) {
   const { request } = event;
   const page = request.mode === 'navigate';
+  const collect = page && url.pathname === '/collect.html';
   const find = async () => {
-    const copy = await savedCopy();
-    return copy ? copy.match(page ? '/' : url.href, { ignoreVary: true }) : undefined;
+    const copy = collect ? null : await savedCopy();
+    const hit = copy && await copy.match(page ? '/' : url.href, { ignoreVary: true });
+    if (hit || (page && !collect)) return hit || undefined;
+    return (await caches.open(COLLECT)).match(page ? '/collect.html' : url.href, { ignoreVary: true });
   };
   // Scripts of one page must all be of one version, so it is all saved or all network.
   if (!page && onSaved.has(event.clientId)) {
@@ -59,7 +63,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   const ours = url.origin === self.location.origin && !url.pathname.startsWith('/api/');
-  if (request.mode === 'navigate' ? ours && ['/', '/index.html'].includes(url.pathname) : ours || url.href.startsWith(LEAFLET)) {
+  if (request.mode === 'navigate' ? ours && ['/', '/index.html', '/collect.html'].includes(url.pathname) : ours || url.href.startsWith(LEAFLET)) {
     // offline.js asks for 'no-cache' to renew the copy: that must never be answered from it.
     // (Reloading the page sends it too, and that may be.)
     if (request.cache === 'no-cache' && request.mode !== 'navigate') return;

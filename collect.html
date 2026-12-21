@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F6F9">
+  <meta name="robots" content="noindex">
+  <title>Collect rooms and doors · Campus Wayfinder</title>
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    :root { --ink:#0F172A; --muted:#5B6474; --bg:#F4F6F9; --line:#D5DAE2; --accent:#3B5BFD; --accent-strong:#2B44C9; --accent-soft:#EEF1FF; --danger:#B42318; --ok:#0E6B40; }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    main { max-width: 520px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }
+    h1 { margin: 0; font-size: 24px; line-height: 1.25; } h2 { margin: 28px 0 8px; font-size: 17px; }
+    p { margin: 6px 0; } .muted { color: var(--muted); font-size: 14px; } .warn { color: var(--danger); font-size: 14px; } .ok { color: var(--ok); font-size: 14px; }
+    button, input { font: inherit; color: inherit; }
+    button { min-height: 48px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+    button:disabled { opacity: .5; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .main { width: 100%; min-height: 54px; margin-top: 12px; border-color: var(--accent); background: var(--accent); color: #fff; }
+    .wide { width: 100%; margin-top: 10px; }
+    .link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent-strong); } .del { color: var(--danger); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; margin-top: 8px; padding: 10px 14px; text-align: left; font-weight: 400; }
+    .row > span { min-width: 0; overflow-wrap: anywhere; } .row b { display: block; font-weight: 600; } .row small { color: var(--muted); font-size: 14px; } .row .n { flex: 0 0 auto; color: var(--muted); font-size: 14px; }
+    label, legend { display: block; margin: 18px 0 6px; padding: 0; font-weight: 600; } label small, legend small { color: var(--muted); font-size: 14px; font-weight: 400; }
+    legend { margin: 0 0 6px; }
+    input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    fieldset { margin: 18px 0 0; padding: 0; border: 0; } .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chips button { min-height: 46px; font-weight: 500; } .chips [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+    #map { height: 260px; margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; background: #E9EBEE; z-index: 0; }
+    .actions { display: flex; justify-content: space-between; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <main id="collect"><p>Loading…</p></main>
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="/src/collect.js"></script>
+</body>
+</html>

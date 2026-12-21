@@ -85,7 +85,8 @@ Response 200:
 - `venues`: every venue for the paper, in STS's order. `from`/`to` is the index-number range as strings, or `null` when STS gives no range. The app picks the student's venue on the phone. `place_id`, `kind`, `note` and `detail` come from `matchVenue()` in `src/venues.js`, and `place_id` is `null` when no building matched.
 - A course that sits more than once (same `code`, a different `date` or `time`) gives one paper per sitting.
 - `not_found`: typed codes with no paper on STS. This is not an error. A code whose only batches are in `unreachable` is left out of `not_found`.
-- `unreachable`: batch codes STS lists but cannot serve, for example `UGBS104-Main Campus batch 1`. STS writes these option values unquoted, so the space cuts them short. Sending the full label (`UGBS104-Main%20Campus%20batch%201`) returns nothing either; checked 2026-12-16. A student in one of those batches uploads or pastes their timetable (`POST /api/exams-read`) or enters the paper by hand.
+- `unreachable`: batch codes STS lists that couldn't be read in full. STS writes some option values unquoted, so a space cuts them short (`UGBS104-Main Campus batch 1`) and its generate page can't serve them. The server reads those from their details pages instead (decisions.md D35); one lands here when its page fails, when a room's time isn't certain, or past 24 pages in one request. The student then uploads or pastes their timetable (`POST /api/exams-read`) or enters the paper by hand.
+- A paper STS holds at several times comes back as one paper per time, with the same `code` and `date`. `time` is `null` for rooms whose time STS doesn't make clear.
 - 502 `sts_unavailable` when STS takes longer than 8 s, returns an error status, or sends a page that can't be read. The app then falls back to manual entry.
 - `Cache-Control: no-store`. 405 for any method other than GET.
 
