@@ -19,3 +19,5 @@ Campus Wayfinder mockup.html
 
 # Cached Overpass responses
 .cache/
+# From the collect page: photos may have people in them
+wayfinder-rooms-*
