@@ -11,7 +11,7 @@ import { courseCard } from './course-card.js';
 import { searchEvent } from './usage-core.js';
 
 const EXAMS_DELAY_MS = 400; // wait for typing to stop before asking /api/exams
-const EXAMS_TIMEOUT_MS = 15000;
+const EXAMS_TIMEOUT_MS = 25000;
 
 const MAX_RESULTS = 8;
 const WALK_M_PER_MIN = 80;

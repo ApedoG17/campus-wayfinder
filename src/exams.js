@@ -18,7 +18,7 @@ import { setupStep, STEPS } from './course-picker.js';
 import { prepareTimetable, UploadError } from './timetable-upload.js';
 import { initReminders, renderReminders, papersChanged, leaveFor, reminderNote } from './reminders.js';
 
-const FETCH_TIMEOUT_MS = 15000;
+const FETCH_TIMEOUT_MS = 25000; // the server gives up at about 20 s when a course has many batches
 const READ_TIMEOUT_MS = 90000; // the server gives up at 60 s (Claude at 50 s); the upload can be slow on top
 const MAX_TEXT = 20000;
 
