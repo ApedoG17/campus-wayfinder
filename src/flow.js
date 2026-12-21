@@ -13,9 +13,9 @@
 // chips under the identify card (all B containers).
 
 import { get, set, subscribe, loadPlaces } from './state.js';
-import { distance, distanceToPlace, usableFix } from './geo.js';
+import { distance, usableFix } from './geo.js';
 import { pickedAt } from './start.js';
-import { checkHere, photoVerdict, saveTrip, loadTrip, clearTrip } from './trip.js';
+import { checkHere, metresToArrive, photoVerdict, saveTrip, loadTrip, clearTrip } from './trip.js';
 import { roomDetail, roomWords } from './room-codes.js';
 import { suggestNameRow } from './name-suggest.js';
 import {
@@ -537,7 +537,7 @@ function checkArrival() {
   if (!dest || s.screen !== 'guide') return;
   if (promptedFor === dest.id) return;
   if (!hasFix(s.user)) return;
-  if (distanceToPlace(s.user, dest) <= arrivalRadius(s.user)) {
+  if (metresToArrive(s.user, dest) <= arrivalRadius(s.user)) {
     promptedFor = dest.id;
     arrival = { stage: 'prompt' };
     renderGuide(true);
@@ -626,7 +626,7 @@ function renderGuide(force = false) {
     guideEl.hidden = true;
     return;
   }
-  const dNow = hasFix(s.user) ? Math.round(distanceToPlace(s.user, dest)) : null;
+  const dNow = hasFix(s.user) ? Math.round(metresToArrive(s.user, dest)) : null;
   const key = `${dest.id}|${arrival.stage}|${arrival.stage === 'prompt' ? dNow : ''}`;
   if (!force && key === lastGuideKey) return;
   lastGuideKey = key;

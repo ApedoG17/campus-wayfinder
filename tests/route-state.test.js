@@ -275,3 +275,24 @@ test('a failed places load still gives a real route', async () => {
   await h.patch({ destination: PLACE_A });
   assert.equal(h.state.route.fallback, false);
 });
+
+test('a reroute while walking is not sent back through the door of a building GPS drifted into', async () => {
+  const seen = [];
+  const hall = { ...placeAt(200, 60, [[150, 40], [250, 40], [250, 80], [150, 80]], 'hall'), entrances: [at(200, 80)] };
+  const state = { user: {}, destination: null, route: null };
+  let t = 1e6;
+  const router = createRouter({
+    loadJson: async () => GRAPH_JSON,
+    loadPlaces: async () => [hall],
+    now: () => t,
+    set: (p) => Object.assign(state, p),
+    findRoute: (g, from, to, o) => { seen.push(o.leaving); return realFindRoute(g, from, to, o); },
+  });
+  const send = async (p) => { Object.assign(state, p); await router.onState(state, p); };
+  const fix = (x, y) => send({ user: { ...at(x, y), accuracy: 5 } });
+  await fix(0, 0);
+  await send({ destination: PLACE_A });
+  for (const y of [55, 56, 57]) { t += 6000; await fix(200, y); }
+  assert.equal(seen.at(-1)?.id, 'hall');
+  assert.deepEqual(seen.at(-1).entrances, []);
+});

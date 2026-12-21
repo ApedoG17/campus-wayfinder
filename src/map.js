@@ -2,7 +2,8 @@
 // Owner: agent C. Uses the global `L` (Leaflet 1.9.4 classic script in index.html).
 // Self-initialises on import (contract/decisions.md D1).
 
-import { get, set, subscribe, loadPlaces } from './state.js';
+import { get, set, subscribe, loadPlaces, loadMap3d } from './state.js';
+import { drawBasemap } from './basemap.js';
 import { usableFix, distance } from './geo.js';
 
 const UG_LEGON = [5.6506, -0.1869];
@@ -112,7 +113,21 @@ function init() {
   L.control.attribution({ position: 'topright', prefix: '<a href="https://leafletjs.com">Leaflet</a>' }).addTo(map);
   const tiles = TILES[TILE_SOURCE];
   el.classList.toggle('cw-tiles-soft', !!tiles.soften);
-  L.tileLayer(tiles.url, tiles.options).addTo(map);
+  const tileLayer = L.tileLayer(tiles.url, tiles.options).addTo(map);
+  // No tiles: draw the campus from our own data under them (D33). A failed load is tried
+  // again on the next missing tile.
+  let base = null; // null | 'loading' | 'drawn'
+  function needBase() {
+    if (base) return;
+    base = 'loading';
+    loadMap3d()
+      .then((data) => {
+        drawBasemap(L, map, data);
+        base = 'drawn';
+        show(homeLabels, true);
+      })
+      .catch(() => { base = null; });
+  }
 
   // Layers are created once and only moved / shown / hidden afterwards.
   const routeLine = L.polyline([], {
@@ -176,16 +191,21 @@ function init() {
 
   // Home screen: the student, or the middle of campus, in the strip of map that shows.
   const homeLabels = L.layerGroup();
+  const labelOf = new Map(); // place id -> its marker
   loadPlaces()
     .then((places) => {
       for (const p of places) {
         if (!HOME_LABELS[p.id]) continue;
-        L.circleMarker([p.lat, p.lng], { className: 'cw-home-dot', radius: 5, interactive: false })
-          .bindTooltip(HOME_LABELS[p.id], { permanent: true, direction: 'top', offset: [0, -6], className: 'cw-home-tip' })
-          .addTo(homeLabels);
+        const dot = L.circleMarker([p.lat, p.lng], { className: 'cw-home-dot', radius: 5, interactive: false })
+          .bindTooltip(HOME_LABELS[p.id], { permanent: true, direction: 'top', offset: [0, -6], className: 'cw-home-tip' });
+        labelOf.set(p.id, dot);
+        if (get().destination?.id !== p.id) dot.addTo(homeLabels);
       }
     })
     .catch(() => {}); // search.js reports it
+
+  tileLayer.on('tileerror', needBase);
+  if (navigator.onLine === false) needBase();
 
   function showHome(s) {
     map.setView(usableFix(s.user) ? [s.user.lat, s.user.lng] : UG_LEGON, START_ZOOM, { animate: false });
@@ -218,6 +238,8 @@ function init() {
 
   function drawDestination(s) {
     const d = s.destination;
+    // The destination has its own pin and name.
+    for (const [id, dot] of labelOf) d?.id === id ? homeLabels.removeLayer(dot) : homeLabels.addLayer(dot);
     if (!hasPos(d)) {
       show(destPin, false);
       lastDestId = null;
@@ -382,7 +404,7 @@ function init() {
 
     const home = s.screen === 'identify';
     if (all || 'screen' in patch) {
-      show(homeLabels, home);
+      show(homeLabels, home || base === 'drawn'); // our own map has no names on it
       if (home) {
         requestAnimationFrame(() => {
           map.invalidateSize({ animate: false });

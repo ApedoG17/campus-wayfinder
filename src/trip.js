@@ -2,7 +2,7 @@
 // (#63), and the copy on the phone that survives closing the app (#62). Pure functions,
 // used by flow.js. See contract/decisions.md D29.
 
-import { distanceToPlace, usableFix } from './geo.js';
+import { distance, distanceToPlace, usableFix } from './geo.js';
 
 export const TRIP_KEY = 'cw-trip';
 const TRIP_VERSION = 1;
@@ -14,6 +14,13 @@ const MARGIN_PIN_M = 60;    // the place is only a pin in its middle, with no ou
 const NEAR_PLACE_M = 60;    // only name a place the student could really be at
 const SURE_MATCH = 0.6;
 const SURE_NO = 0.75;        // under this, "not a match" is a guess: there may be no reference photo
+
+// Metres to where the walk ends: the nearest known door (D31), else the building itself.
+// Without this, passing the back of a building would count as getting there.
+export function metresToArrive(p, dest) {
+  const doors = Array.isArray(dest.entrances) ? dest.entrances : [];
+  return doors.length ? Math.min(...doors.map((d) => distance(p, d))) : distanceToPlace(p, dest);
+}
 
 // What GPS says when the student taps "I'm here" at dest:
 //   { verdict: 'here' }

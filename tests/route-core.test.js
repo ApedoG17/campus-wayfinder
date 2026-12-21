@@ -582,3 +582,50 @@ test('Balme Library to Banking Square leaves by the south, not round the back', 
   assert.ok(r.lengthM < 1200, `got ${r.lengthM}`);
   assert.ok(r.points[1].lat < balme.lat, 'the first step heads south');
 });
+
+// ---------------------------------------------------------------- known doors (#32, D31)
+
+// A path all the way round a 100 x 60 m building, whose only door is on the north side.
+const RING_GRAPH = () => loadGraphData(graphJson(
+  [[-200, -40], [-60, -40], [60, -40], [60, 40], [-60, 40]],
+  [[0, 1, 'footway'], [1, 2, 'footway'], [2, 3, 'footway'], [3, 4, 'footway'], [4, 1, 'footway']],
+));
+const HALL = placeAt(0, 0, [[-50, -30], [50, -30], [50, 30], [-50, 30]], 'hall');
+const withDoors = (...xy) => ({ ...HALL, entrances: xy.map(([x, y]) => at(x, y)) });
+const FAR = placeAt(-200, -45, [], 'far');
+
+test('a route ends at the known door, not the nearest side', () => {
+  const g = RING_GRAPH();
+  const from = at(-200, -40);
+  const side = findRoute(g, from, HALL);
+  assert.ok(distance(side.points.at(-1), at(0, 30)) > 40, 'without doors it stops at the near side');
+  const r = findRoute(g, from, withDoors([0, 30]));
+  assert.equal(r.fallback, false);
+  assert.ok(distance(r.points.at(-1), at(0, 30)) < 0.5);
+  assert.ok(r.lengthM > side.lengthM);
+});
+
+test('with several doors the shortest walk wins', () => {
+  const r = findRoute(RING_GRAPH(), at(-200, -40), withDoors([0, 30], [-50, 0]));
+  assert.ok(distance(r.points.at(-1), at(-50, 0)) < 0.5);
+});
+
+test('a route out of a building goes by its door', () => {
+  const from = at(0, -20);
+  const r = findRoute(RING_GRAPH(), from, FAR, { leaving: withDoors([0, 30]) });
+  assert.equal(r.fallback, false);
+  assert.ok(distance(r.points[1], at(0, 30)) < 0.5, 'first to the door');
+  assert.ok(Math.abs(r.firstBitM - 60) < 1, `50 m to the door and 10 m to the path, got ${r.firstBitM}`);
+});
+
+test('the straight line ends at the nearest door, and bad doors are ignored', () => {
+  const r = straightRoute(at(-200, -40), withDoors([0, 30], [50, 0]));
+  assert.ok(distance(r.points.at(-1), at(0, 30)) < 0.5);
+  assert.ok(straightRoute(at(-200, -40), { ...HALL, entrances: [{ lat: null }] }).points.length === 2);
+});
+
+test('a picked start with doors but no outline still counts as inside', () => {
+  const pin = { ...placeAt(300, 0, [], 'pin'), entrances: [at(300, 20)] };
+  assert.equal(placeContaining([pin], at(300, 0))?.id, 'pin');
+  assert.equal(placeContaining([pin], at(305, 0)), null);
+});

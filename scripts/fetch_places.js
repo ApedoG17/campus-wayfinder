@@ -493,7 +493,7 @@ function linkPhotos(places) {
 function validate(places) {
   const errs = [];
   const ids = new Set();
-  const allowed = ['id', 'name', 'aliases', 'category', 'tags', 'lat', 'lng', 'outline', 'description', 'photo'];
+  const allowed = ['id', 'name', 'aliases', 'category', 'tags', 'lat', 'lng', 'outline', 'entrances', 'description', 'photo'];
   places.forEach((p, i) => {
     const where = `#${i} ${p.id || '(no id)'}`;
     const extra = Object.keys(p).filter((k) => !allowed.includes(k));
@@ -509,6 +509,7 @@ function validate(places) {
     else if (!inBbox(p.lat, p.lng)) errs.push(`${where}: lat/lng ${p.lat},${p.lng} outside bbox`);
     if (!Array.isArray(p.outline)) errs.push(`${where}: outline not an array`);
     else if (p.outline.length !== 0 && (p.outline.length < 3 || p.outline.some((pt) => !Array.isArray(pt) || pt.length !== 2 || !pt.every(Number.isFinite)))) errs.push(`${where}: outline must have 3+ [lat,lng] points or be []`);
+    if (p.entrances && (!Array.isArray(p.entrances) || p.entrances.some((e) => !Number.isFinite(e.lat) || !Number.isFinite(e.lng)))) errs.push(`${where}: bad entrances`);
     if (typeof p.description !== 'string') errs.push(`${where}: description not a string`);
     if (p.photo !== null && (typeof p.photo !== 'string' || !fs.existsSync(path.join(root, p.photo)))) errs.push(`${where}: photo set but file missing`);
   });
@@ -549,8 +550,8 @@ async function main() {
   dedupeAgainstKeys(places, merges);
   applyAliasRules(places);
   assignUniqueIds(places);
-  const { fixes } = JSON.parse(fs.readFileSync(path.join(root, 'data', 'place-fixes.json'), 'utf8'));
-  const fixed = applyFixes(places, fixes);
+  const { fixes, add } = JSON.parse(fs.readFileSync(path.join(root, 'data', 'place-fixes.json'), 'utf8'));
+  const fixed = applyFixes(places, fixes, add);
   places = fixed.places;
   console.log(`Hand fixes:${fixed.log.map((m) => '\n  ' + m).join('') || ' all applied'}`);
   const photoCount = linkPhotos(places);
@@ -559,8 +560,8 @@ async function main() {
   const keyOrder = new Map(KEY_PLACES.map((k, i) => [k.id, i]));
   places.sort((a, b) => (keyOrder.get(a.id) ?? 1e9) - (keyOrder.get(b.id) ?? 1e9) || a.name.localeCompare(b.name));
 
-  const clean = places.map(({ id, name, aliases, category, tags, lat, lng, outline, description, photo }) =>
-    ({ id, name, aliases, category, ...(tags?.length ? { tags } : {}), lat, lng, outline, description, photo }));
+  const clean = places.map(({ id, name, aliases, category, tags, lat, lng, outline, entrances, description, photo }) =>
+    ({ id, name, aliases, category, ...(tags?.length ? { tags } : {}), lat, lng, outline, ...(entrances?.length ? { entrances } : {}), description, photo }));
 
   const errs = validate(clean);
   if (errs.length) {

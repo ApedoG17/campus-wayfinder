@@ -12,6 +12,8 @@
     "fetch-paths": "node scripts/fetch_paths.js",
     "fetch-map3d": "node scripts/fetch_map3d.js",
     "fetch-courses": "node scripts/fetch_courses.js",
+    "offline-list": "node scripts/offline-files.js",
+    "usage": "node scripts/usage-report.js",
     "vapid-keys": "node scripts/vapid-keys.js",
     "review-suggestions": "node scripts/review-suggestions.js"
   },

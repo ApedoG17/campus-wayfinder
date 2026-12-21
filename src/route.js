@@ -2,8 +2,9 @@
 // computes the walking route, updates progress on every position fix, reroutes when the
 // student leaves the route, and recovers from straight-line fallbacks.
 // Nothing imports this module; consumers read state.route. Spec §4.
-import { get, set as setState, subscribe, loadPaths, loadPlaces as loadStatePlaces } from './state.js';
+import { get, set as setState, subscribe, loadPaths, loadPlaces as loadStatePlaces, loadMap3d } from './state.js';
 import { loadGraphData, findRoute as coreFindRoute, placeContaining, progressOn } from './route-core.js';
+import { createLandmarks } from './landmarks.js';
 
 const OFF_ROUTE_M = 25; // off the route by more than this...
 const OFF_FIXES = 2; // ...on this many consecutive position fixes...
@@ -15,18 +16,22 @@ const validPos = (u) => !!u && Number.isFinite(u.lat) && Number.isFinite(u.lng);
 //   loadJson()  -> Promise of the paths.json object
 //   loadPlaces() -> Promise of the places, to know which building the student is in;
 //                  without them routes just start at the nearest path
+//   loadBuildings() -> Promise of map3d.json, to name landmarks in the steps (D32); without
+//                  it the steps are plain
 //   now()       -> milliseconds
 //   set(patch)  -> writes state (defaults to state.js set)
 //   findRoute   -> route-core findRoute (injectable for spying)
 // onState(state, patch) is the subscriber; it returns a promise that settles when any
 // work it started (a graph load) is done. It never rejects.
 export function createRouter({
-  loadJson, loadPlaces = async () => [], now = Date.now, set = setState, findRoute = coreFindRoute,
+  loadJson, loadPlaces = async () => [], loadBuildings = null, now = Date.now, set = setState, findRoute = coreFindRoute,
 } = {}) {
   let graph = null; // loaded graph, or null
   let places = [];
   let graphStatus = 'idle'; // 'idle' | 'loading' | 'ready' | 'failed'
   let graphPromise = null;
+  let annotate = null; // landmarks.js, once the buildings are here
+  let landmarksTried = false;
 
   let route = null; // what this module last wrote to state.route
   let destId = null; // id of the destination being routed to
@@ -57,22 +62,56 @@ export function createRouter({
     return graphPromise;
   }
 
+  // Adds the landmarks a route's steps can name. The plain steps still work, so any
+  // failure just leaves them.
+  function withLandmarks(core, destination) {
+    if (!annotate || core.fallback) return core;
+    try {
+      return { ...core, legs: annotate(core, destination) };
+    } catch (err) {
+      console.warn('[route] landmarks failed:', err?.message ?? err);
+      return core;
+    }
+  }
+
+  // The buildings are 270 KB, so guidance starts without them and the steps improve after.
+  async function ensureLandmarks(state) {
+    if (landmarksTried || !loadBuildings) return;
+    landmarksTried = true;
+    try {
+      annotate = createLandmarks(places, await loadBuildings());
+    } catch (err) {
+      landmarksTried = false; // the next route tries again
+      console.warn('[route] no landmarks:', err?.message ?? err);
+      return;
+    }
+    if (!route || route.fallback || !state.destination || state.destination.id !== route.destId) return;
+    const next = withLandmarks(route, state.destination);
+    write({ ...next, progress: progressOn(next, lastPos, route.progress?.alongM ?? null) });
+  }
+
   function write(next) {
     route = next;
     set({ route: next });
   }
 
-  const routeFrom = (pos, destination) =>
-    findRoute(graph, pos, destination, { leaving: placeContaining(places, pos) });
+  // walking: the student is already on the way. GPS drifting into a building they are
+  // passing must not send them back through its door, so its doors don't bind then (D31).
+  const routeFrom = (pos, destination, walking = false) => {
+    let leaving = placeContaining(places, pos);
+    if (walking && leaving?.entrances) leaving = { ...leaving, entrances: [] };
+    return findRoute(graph, pos, destination, { leaving });
+  };
 
   // Compute a fresh route from pos and write it with its progress.
-  function install(state, pos) {
+  function install(state, pos, walking = false) {
     const t = now();
-    const core = routeFrom(pos, state.destination);
-    if (!core) {
+    const plain = routeFrom(pos, state.destination, walking);
+    if (!plain) {
       write(null);
       return;
     }
+    const core = withLandmarks(plain, state.destination);
     if (core.fallback) lastTryAt = t;
     offCount = 0;
     write({ ...core, destId, progress: progressOn(core, pos) });
@@ -86,6 +125,7 @@ export function createRouter({
     const pos = state.user;
     if (!validPos(pos) || !state.destination) return;
     install(state, { lat: pos.lat, lng: pos.lng });
+    ensureLandmarks(state);
   }
 
   function onFix(state, pos) {
@@ -99,8 +139,9 @@ export function createRouter({
       // Try a real route again, throttled; no off-route rerouting on a fallback.
       if (graph && t - lastTryAt >= RETRY_MS) {
         lastTryAt = t;
-        const core = routeFrom(pos, state.destination);
-        if (core && !core.fallback) {
+        const plain = routeFrom(pos, state.destination);
+        if (plain && !plain.fallback) {
+          const core = withLandmarks(plain, state.destination);
           offCount = 0;
           write({ ...core, destId, progress: progressOn(core, pos) });
           return undefined;
@@ -117,7 +158,7 @@ export function createRouter({
     offCount = off ? offCount + 1 : 0;
     if (offCount >= OFF_FIXES && t - lastRerouteAt >= RETRY_MS) {
       lastRerouteAt = t;
-      install(state, pos);
+      install(state, pos, true);
       return undefined;
     }
     write({ ...route, progress });
@@ -166,6 +207,7 @@ if (typeof document !== 'undefined') {
   const router = createRouter({
     loadJson: loadPaths,
     loadPlaces: loadStatePlaces,
+    loadBuildings: loadMap3d,
     now: Date.now,
   });
   subscribe((state, patch) => {
