@@ -261,7 +261,7 @@ function init3d(places, data) {
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 6000);
 
-  const world = lib.world.createWorld(THREE, BGU, worldData);
+  const world = lib.world.createWorld(THREE, BGU, worldData, { detail: !!data });
   scene.add(world.group);
   const overlay = lib.overlay.createOverlay(THREE, BGU, project);
   scene.add(overlay.group);
@@ -637,7 +637,7 @@ function syncDestination(place) {
   if (id === ctx.destId && (!place || ctx.dest)) return false;
   ctx.destId = id;
   ctx.dest = place && hasPos(place) ? ctx.project(place.lat, place.lng) : null;
-  ctx.overlay.setDestination(place, ctx.world.buildings);
+  ctx.world.hideRoofs(ctx.overlay.setDestination(place, ctx.world.buildings, { roofs: true }));
   refreshPlaceCands();
   if (!Number.isFinite(get().user && get().user.heading)) updateFollowHeading(get().user);
   markDirty();
@@ -683,6 +683,8 @@ function syncRoute(route) {
   const destId = ctx.destId;
   if (!route || route.points !== ctx.routePoints || destId !== ctx.routeDest) {
     ctx.overlay.setRoute(route || null, destId);
+    const real = route && route.destId === destId && !route.fallback && route.points;
+    ctx.world.clearTrees(real ? real.map((p) => ctx.project(p.lat, p.lng)) : null);
     ctx.routePoints = route ? route.points : undefined;
     ctx.routeDest = destId;
     ctx.restAt = performance.now();

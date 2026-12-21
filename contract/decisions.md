@@ -113,3 +113,8 @@ These are the smallest reasonable choices made where the charter and the briefs 
   - **No server:** notes stay in that phone's localStorage until the person shares the file. The page saves itself so it opens with no signal.
   - **Into the app:** `npm run import-collected -- <files>` shows what would change, and `--write` puts it in `data/place-fixes.json` and `data/rooms.json`. The same file twice adds nothing. Where two phones disagree the first is kept and the clash is printed, for a person to settle.
 - **D37. Door photos on the collect page.** Optional, one per door, shrunk to 1280 px and redrawn as JPEG (which drops the camera's hidden location data). They stay in the phone's IndexedDB and are sent inside the notes file, because chat apps rename and shrink pictures. `import-collected` unpacks them beside the file, named by building and door. They are not in the app or in git; showing them to students needs its own decision, and a check for faces.
+- **D38. Roofs, windows and trees in 3D.** `src/map3d/detail.js` works them out from the footprints already in `data/map3d.json`; nothing extra downloads. Without that file the 3D keeps its plain blocks.
+  - **Not a record:** roof colour, windows and trees are drawn by rule, so they do not show what a real building looks like. A building that needs to be recognised needs its own model from photos.
+  - **Roofs:** a right-angled footprint is covered by its largest rectangles with a hip roof on each, which gives the right ridges and valleys. Very wide or irregular ones are flat (45 of 1,415).
+  - **Navigation first:** the destination is still blue, with a blue roof, and trees within 9 m of the route are hidden.
+  - **Slow phones:** shadows go first, then sharpness, then the trees (D17 order).

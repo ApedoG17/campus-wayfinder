@@ -10,6 +10,8 @@
 // line is, as on the Map, a dashed straight line from you to the destination,
 // moved by setStraight (the caller throttles that too).
 
+import { roofGeometry } from './detail.js';
+
 const RAD = Math.PI / 180;
 
 export const STYLE = {
@@ -375,9 +377,10 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
   }
 
   // --- destination ---
-  function setDestination(place, worldBuildings) {
+  // Returns the indices of the buildings it covers. roofs: give them a roof too (D38).
+  function setDestination(place, worldBuildings, { roofs = false } = {}) {
     clear(destGroup);
-    if (!place) return;
+    if (!place) return [];
     const outline = (place.outline || []).map(([la, ln]) => project(la, ln));
     let centroid = null;
     if (Number.isFinite(place.lat) && Number.isFinite(place.lng)) centroid = project(place.lat, place.lng);
@@ -388,15 +391,16 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
       };
     }
     const buildings = worldBuildings || [];
-    const geos = buildingsInPlace(buildings, { outline, centroid })
-      .map((i) => buildings[i])
-      .map((b) => extrude(THREE, b.outline, b.holes, Math.max(b.h || 0, STYLE.destMinH)))
+    const found = buildingsInPlace(buildings, { outline, centroid });
+    const geos = found
+      .map((i) => ({ ...buildings[i], h: Math.max(buildings[i].h || 0, STYLE.destMinH) }))
+      .flatMap((b) => [extrude(THREE, b.outline, b.holes, b.h), roofs ? roofGeometry(THREE, b, new THREE.Color(STYLE.destTop)) : null])
       .filter(Boolean);
     if (!geos.length && outline.length >= 3) {
       const g = extrude(THREE, outline, [], STYLE.destMinH);
       if (g) geos.push(g);
     }
-    if (!geos.length) return;
+    if (!geos.length) return found;
     const geo = geos.length === 1 ? geos[0] : BufferGeometryUtils.mergeGeometries(geos);
     if (geos.length > 1) for (const g of geos) g.dispose();
     const mesh = new THREE.Mesh(geo, destMat);
@@ -404,6 +408,7 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     destGroup.add(mesh);
+    return found;
   }
 
   // Scale the marker parts on the ground for a camera distance (markerScales).
