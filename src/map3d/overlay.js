@@ -28,6 +28,7 @@ export const STYLE = {
   lastBitDashM: 40, // last bit dashed when longer than this
   bandDist: 700, // camera distance beyond which band 2 (double width)
   destMinH: 14,
+  destBandW: 9, // metres; half of it shows outside the walls
   markerDist: 560, // camera distance (m) at which the marker has its spec size (the approved test's)
   // Flat layers: depthWrite off, drawn after world.js's flat layers in this
   // order (depthTest stays on so buildings still hide them, except the
@@ -378,7 +379,8 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
 
   // --- destination ---
   // Returns the indices of the buildings it covers. roofs: give them a roof too (D38).
-  function setDestination(place, worldBuildings, { roofs = false } = {}) {
+  // One made by hand (isModelled) isn't covered up: it gets a blue band on the ground round it.
+  function setDestination(place, worldBuildings, { roofs = false, isModelled = () => false } = {}) {
     clear(destGroup);
     if (!place) return [];
     const outline = (place.outline || []).map(([la, ln]) => project(la, ln));
@@ -392,11 +394,24 @@ export function createOverlay(THREE, BufferGeometryUtils, project) {
     }
     const buildings = worldBuildings || [];
     const found = buildingsInPlace(buildings, { outline, centroid });
+    const band = flatBuilder();
+    for (const i of found) {
+      if (!isModelled(i)) continue;
+      const o = buildings[i].outline;
+      band.solid([...o, o[0]], STYLE.destBandW, STYLE.fillY - 0.01);
+    }
+    if (!band.empty()) {
+      const ring = new THREE.Mesh(toGeometry(THREE, band), fillMat);
+      ring.name = 'destination-band';
+      ring.renderOrder = STYLE.order.casing - 1;
+      destGroup.add(ring);
+    }
     const geos = found
+      .filter((i) => !isModelled(i))
       .map((i) => ({ ...buildings[i], h: Math.max(buildings[i].h || 0, STYLE.destMinH) }))
       .flatMap((b) => [extrude(THREE, b.outline, b.holes, b.h), roofs ? roofGeometry(THREE, b, new THREE.Color(STYLE.destTop)) : null])
       .filter(Boolean);
-    if (!geos.length && outline.length >= 3) {
+    if (!geos.length && band.empty() && outline.length >= 3) {
       const g = extrude(THREE, outline, [], STYLE.destMinH);
       if (g) geos.push(g);
     }

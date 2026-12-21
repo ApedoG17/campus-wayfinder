@@ -49,19 +49,19 @@ test('makeProjector: metres east (x) and south (z) from the origin', () => {
 });
 
 test('LIMITS are the spec values', () => {
-  assert.deepEqual(LIMITS, { minDist: 120, maxDist: 1600, minPitch: 25, maxPitch: 70 });
+  assert.deepEqual(LIMITS, { minDist: 45, maxDist: 1600, minPitch: 10, maxPitch: 70 });
 });
 
 test('clampRig clamps distance and pitch to the limits', () => {
-  const a = clampRig({ tx: 1, tz: 2, dist: 50, heading: 30, pitch: 90 });
-  assert.equal(a.dist, 120);
+  const a = clampRig({ tx: 1, tz: 2, dist: 20, heading: 30, pitch: 90 });
+  assert.equal(a.dist, 45);
   assert.equal(a.pitch, 70);
   assert.equal(a.tx, 1);
   assert.equal(a.tz, 2);
   assert.equal(a.heading, 30);
-  const b = clampRig({ tx: 0, tz: 0, dist: 5000, heading: 0, pitch: 10 });
+  const b = clampRig({ tx: 0, tz: 0, dist: 5000, heading: 0, pitch: 5 });
   assert.equal(b.dist, 1600);
-  assert.equal(b.pitch, 25);
+  assert.equal(b.pitch, 10);
 });
 
 test('clampRig normalises heading into [0, 360)', () => {

@@ -36,6 +36,7 @@ const SIM_EVENT = 'wayfinder:simulate';
 
 // Spec §4 lighting.
 const HEMI = { sky: 0xffffff, ground: 0xc9ced6, intensity: 1.7 };
+const SKY = 0xd3e4f1; // seen above the horizon when the view is tilted low
 const SUN = { color: 0xfffaf2, intensity: 2.2, mapSize: 2048 };
 
 const TARGET_ICON =
@@ -243,7 +244,7 @@ function init3d(places, data) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setClearColor(lib.world.STYLE.background, 1);
+  renderer.setClearColor(data ? SKY : lib.world.STYLE.background, 1);
   const canvas = renderer.domElement;
   canvas.className = 's3d-canvas';
   canvas.style.touchAction = 'none';
@@ -637,7 +638,7 @@ function syncDestination(place) {
   if (id === ctx.destId && (!place || ctx.dest)) return false;
   ctx.destId = id;
   ctx.dest = place && hasPos(place) ? ctx.project(place.lat, place.lng) : null;
-  ctx.world.hideRoofs(ctx.overlay.setDestination(place, ctx.world.buildings, { roofs: true }));
+  ctx.world.hideRoofs(ctx.overlay.setDestination(place, ctx.world.buildings, { roofs: true, isModelled: ctx.world.isModelled }));
   refreshPlaceCands();
   if (!Number.isFinite(get().user && get().user.heading)) updateFollowHeading(get().user);
   markDirty();

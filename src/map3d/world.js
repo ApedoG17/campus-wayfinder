@@ -5,7 +5,8 @@
 // devDependency. No DOM, no state.js.
 
 import { makeProjector } from './camera.js';
-import { DETAIL, createTrees, placeTrees, roofGeometry, wallGeometry, windowTexture } from './detail.js';
+import { DETAIL, createTrees, placeTrees, roofGeometry, wallGeometry, windowTexture, insideRing } from './detail.js';
+import { MODELS } from './models/index.js';
 
 // Spec §4 colours.
 export const STYLE = {
@@ -186,6 +187,7 @@ export function createWorld(THREE, BufferGeometryUtils, data, { detail = false }
   let edgesMesh = null;
   let roofMesh = null;
   let trees = null;
+  const models = [];
   let clearAlong = null;
   let hidden = [];
   const rGeoms = [];
@@ -334,6 +336,27 @@ export function createWorld(THREE, BufferGeometryUtils, data, { detail = false }
   const bGeoms = [];
   const eGeoms = [];
 
+  // Buildings made by hand stand in for the ones worked out by rule (D39).
+  const modelled = new Map(); // building index -> model
+  if (detail && data?.origin) {
+    const project = makeProjector(data.origin);
+    for (const m of MODELS) {
+      const p = project(m.at.lat, m.at.lng);
+      const i = buildings.findIndex((b) => insideRing(p.x, p.z, b.outline));
+      if (i < 0) continue;
+      modelled.set(i, m);
+      buildings[i].h = m.height; // name pins stand on top of it
+    }
+  }
+  function buildModels() {
+    for (const m of modelled.values()) {
+      const g = m.build(THREE);
+      g.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = shadows; });
+      group.add(g);
+      models.push(g);
+    }
+  }
+
   // Walls with windows, and a roof (or a flat top where the shape has none).
   const roofColor = new THREE.Color();
   let roofVerts = 0;
@@ -341,6 +364,7 @@ export function createWorld(THREE, BufferGeometryUtils, data, { detail = false }
     const to = Math.min(buildings.length, from + BUILDING_CHUNK);
     for (let i = from; i < to; i++) {
       const b = buildings[i];
+      if (modelled.has(i)) continue;
       bGeoms.push(wallGeometry(THREE, b));
       const shade = 0.92 + ((i * 37) % 17) / 100; // neighbours aren't all one red
       let g = roofGeometry(THREE, b, roofColor.setHex(DETAIL.roof).multiplyScalar(shade));
@@ -374,7 +398,8 @@ export function createWorld(THREE, BufferGeometryUtils, data, { detail = false }
   }
 
   function buildTrees() {
-    const list = placeTrees({ buildings, areas, roads, roadWidth: ROAD_WIDTH });
+    const list = placeTrees({ buildings, areas, roads, roadWidth: ROAD_WIDTH, keepClear: [...modelled.values()].flatMap((m) => m.keepClear) });
+    for (const m of modelled.values()) for (const [x, z, r, h] of m.trees || []) list.push({ x, z, r, h, tint: 0.4 });
     if (!list.length) return;
     trees = createTrees(THREE, list);
     trees.setShadows(shadows);
@@ -463,7 +488,7 @@ export function createWorld(THREE, BufferGeometryUtils, data, { detail = false }
   for (let i = 0; i < roads.length; i += ROAD_CHUNK) queue.push(() => buildRoadChunk(i));
   for (const cls of ROAD_ORDER) for (const part of ['casing', 'fill']) queue.push(() => finishRoadPart(cls, part));
   for (let i = 0; i < buildings.length; i += BUILDING_CHUNK) queue.push(() => (detail ? buildDetailChunk : buildChunk)(i));
-  queue.push(finishBuildings, ...(detail ? [finishRoofs, buildTrees] : [finishEdges]));
+  queue.push(finishBuildings, ...(detail ? [finishRoofs, buildModels, buildTrees] : [finishEdges]));
 
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -486,6 +511,7 @@ export function createWorld(THREE, BufferGeometryUtils, data, { detail = false }
     }
     if (roofMesh) roofMesh.castShadow = roofMesh.receiveShadow = shadows;
     if (trees) trees.setShadows(shadows);
+    for (const g of models) g.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = shadows; });
   }
 
   // The last thing to go on a slow phone: building edges, or the trees.
@@ -495,5 +521,5 @@ export function createWorld(THREE, BufferGeometryUtils, data, { detail = false }
     if (edgesMesh) edgesMesh.visible = edgesVisible;
   }
 
-  return { group, step, buildings, setEdgesVisible, setShadows, hideRoofs, clearTrees };
+  return { group, step, buildings, setEdgesVisible, setShadows, hideRoofs, clearTrees, isModelled: (i) => modelled.has(i) };
 }

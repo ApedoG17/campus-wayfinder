@@ -118,3 +118,7 @@ These are the smallest reasonable choices made where the charter and the briefs 
   - **Roofs:** a right-angled footprint is covered by its largest rectangles with a hip roof on each, which gives the right ridges and valleys. Very wide or irregular ones are flat (45 of 1,415).
   - **Navigation first:** the destination is still blue, with a blue roof, and trees within 9 m of the route are hidden.
   - **Slow phones:** shadows go first, then sharpness, then the trees (D17 order).
+- **D39. Buildings made by hand.** `src/map3d/models/` holds buildings modelled to look like the real one, starting with the Balme Library. Each is code (`src/map3d/kit.js`: boxes, roofs, wall panels), not a downloaded file: Balme is about 4,000 triangles. It replaces the automatic building whose footprint holds its `at` point.
+  - **Sources:** the plan is OpenStreetMap's; heights are measured from photos. Say in the file what was seen and what was filled in. Photos used for reference are not shipped.
+  - **As a destination** it keeps its own colours, with a blue band on the ground round it, because covering it in blue would hide what the student should look for.
+  - **Camera:** the 3D can now come as close as 45 m (was 120) and tilt to 10 degrees above the ground (was 25), with a sky colour.

@@ -6,6 +6,8 @@ import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
 import { DETAIL, insideRing, placeTrees, rectsOf, roofFaces, roofGeometry, wallGeometry } from '../src/map3d/detail.js';
 import { ROAD_WIDTH, createWorld } from '../src/map3d/world.js';
 import { createOverlay } from '../src/map3d/overlay.js';
+import { makeProjector } from '../src/map3d/camera.js';
+import { MODELS } from '../src/map3d/models/index.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/map3d.json', import.meta.url), 'utf8'));
 const ring = (f) => f.reduce((r, v, i) => (i % 2 ? r[r.length - 1].z = v : r.push({ x: v, z: 0 }), r), []);
@@ -107,4 +109,29 @@ test('the world with detail: the destination swaps its red roof for a blue one, 
   assert.equal(shown().length, all);
   w.setEdgesVisible(false);
   assert.equal(trees.visible, false);
+});
+
+test('hand-made buildings: each stands on its real footprint, faces outward, and stays small', () => {
+  const w = createWorld(THREE, BGU, data, { detail: true });
+  while (!w.step(1e9));
+  const models = w.group.children.filter((o) => o.userData.role === 'model');
+  assert.equal(models.length, MODELS.length, 'every model found its building');
+  for (const g of models) {
+    assert.ok(g.userData.triangles < 8000, String(g.userData.triangles));
+    const i = w.buildings.findIndex((_, k) => w.isModelled(k));
+    const at = w.buildings[i];
+    const box = new THREE.Box3().setFromObject(g);
+    for (const p of at.outline) assert.ok(p.x > box.min.x - 1 && p.x < box.max.x + 1 && p.z > box.min.z - 1 && p.z < box.max.z + 1);
+  }
+  // Its automatic walls and roof are gone, and it is not covered in blue as a destination.
+  const i = w.buildings.findIndex((b) => b.name === 'The Balme Library');
+  assert.ok(w.isModelled(i));
+  const roofs = w.group.children.find((o) => o.userData.role === 'roofs');
+  assert.equal(down(roofs, -74, -140), undefined);
+  assert.ok(down(models[0].children[0], -74, -140) > 8);
+  const project = makeProjector(data.origin);
+  const overlay = createOverlay(THREE, BGU, project);
+  overlay.setDestination({ lat: 5.65205, lng: -0.187044, outline: [] }, w.buildings, { roofs: true, isModelled: w.isModelled });
+  assert.equal(overlay.group.getObjectByName('destination-highlight'), undefined);
+  assert.ok(overlay.group.getObjectByName('destination-band'));
 });

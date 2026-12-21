@@ -165,7 +165,8 @@ const NO_TREES = new Set(['pitch', 'water', 'parking']);
 
 // Where trees go: thick in woods, thinner in parks and grass, and along the bigger roads.
 // Never on a building, road, path, pitch, car park or water. [{ x, z, r, h, tint }]
-export function placeTrees({ buildings, areas, roads, roadWidth }) {
+// keepClear: rects [x0, z0, x1, z1] with none either.
+export function placeTrees({ buildings, areas, roads, roadWidth, keepClear = [] }) {
   const CELL = 40;
   const grid = new Map();
   const add = (x0, z0, x1, z1, item) => {
@@ -179,6 +180,7 @@ export function placeTrees({ buildings, areas, roads, roadWidth }) {
   const PAD = 8;
   for (const b of buildings) add(...box(b.outline, PAD), { ring: b.outline, gap: 2 });
   for (const [cls, ring] of areas) if (NO_TREES.has(cls)) { const r = toRing(ring); if (r.length > 2) add(...box(r, PAD), { ring: r, gap: 0 }); }
+  for (const [a, b, c, d] of keepClear) { const r = [{ x: a, z: b }, { x: c, z: b }, { x: c, z: d }, { x: a, z: d }]; add(...box(r, PAD), { ring: r, gap: 0 }); }
   const lines = roads.map(([cls, , line]) => ({ cls, pts: toRing(line), half: (roadWidth[cls] || 3) / 2 }));
   for (const { pts, half } of lines) for (let i = 1; i < pts.length; i++) add(...box([pts[i - 1], pts[i]], PAD + half), { a: pts[i - 1], b: pts[i], half });
 
