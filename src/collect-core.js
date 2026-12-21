@@ -23,9 +23,13 @@ export function loadCollected(storage) {
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 export const namesOf = (s) => String(s ?? '').split(',').map(clean).filter(Boolean);
 
-// The file a phone sends: only what was collected, not where the screen was.
-export const exportText = (store, now = new Date()) =>
-  JSON.stringify({ wayfinder: 'collected', v: 1, at: now.toISOString(), buildings: Object.values(store.buildings).filter(hasNotes) }, null, 1);
+// The file a phone sends: only what was collected, not where the screen was. photos: door id ->
+// JPEG data URL. They travel inside the file because chat apps rename and shrink pictures.
+export const exportText = (store, now = new Date(), photos = {}) =>
+  JSON.stringify({
+    wayfinder: 'collected', v: 1, at: now.toISOString(),
+    buildings: Object.values(store.buildings).filter(hasNotes).map((b) => ({ ...b, doors: b.doors.map((d) => (photos[d.id] ? { ...d, photo: photos[d.id] } : d)) })),
+  }, null, 1);
 
 export const hasNotes = (b) => !!(b.isNew || b.doors.length || b.rooms.length || clean(b.names));
 
@@ -38,6 +42,22 @@ export function readExport(text) {
 }
 
 const slug = (s) => clean(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// The door photos in one sent file, as [{ name, base64 }], named by building and door.
+export function photoFiles(buildings) {
+  const out = [];
+  const used = new Set();
+  for (const b of buildings) for (const d of b.doors) {
+    const base64 = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/.exec(d.photo || '')?.[1];
+    if (!base64) continue;
+    const stem = `${slug(b.name) || 'building'}--${slug(d.name) || 'door'}`;
+    let name = stem;
+    for (let n = 2; used.has(name); n++) name = `${stem}-${n}`;
+    used.add(name);
+    out.push({ name: `${name}.jpg`, base64 });
+  }
+  return out;
+}
 
 // lists: readExport results, one per phone. Adds them to place-fixes.json and rooms.json
 // (returned as new objects). Nothing already there, and nothing two phones disagree on, is

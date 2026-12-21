@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { emptyStore, exportText, formatFixes, mergeCollected, readExport } from '../src/collect-core.js';
+import { emptyStore, exportText, formatFixes, mergeCollected, photoFiles, readExport } from '../src/collect-core.js';
 import { applyFixes } from '../scripts/place-fixes.js';
 import { parseRoomCode, roomWords } from '../src/room-codes.js';
 
@@ -62,4 +62,16 @@ test('the hand-edited file keeps its layout, and other files are refused', () =>
   assert.ok(Math.abs(out.split('\n').length - text.split('\n').length) <= 1);
   assert.throws(() => readExport('{"a":1}'));
   assert.throws(() => readExport('hello'));
+});
+
+test('door photos travel inside the file and come out named, and never reach the data', () => {
+  const doors = [door(), door({ id: 'd2', name: '../Back door!' }), door({ id: 'd3', name: 'side' })];
+  const store = { ...emptyStore(), buildings: { jqb: jqb({ doors }) } };
+  const sent = readExport(exportText(store, new Date(), { d: 'data:image/jpeg;base64,AAAA', d2: 'data:image/jpeg;base64,BBBB', d3: 'data:text/html;base64,CCCC' }));
+  assert.deepEqual(photoFiles(sent), [
+    { name: 'jones-quartey-building--main-door.jpg', base64: 'AAAA' },
+    { name: 'jones-quartey-building--back-door.jpg', base64: 'BBBB' },
+  ]);
+  assert.doesNotMatch(JSON.stringify(mergeCollected([sent], base())), /AAAA|BBBB/);
+  assert.doesNotMatch(exportText(store), /photo/);
 });

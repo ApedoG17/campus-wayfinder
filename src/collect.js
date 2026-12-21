@@ -6,6 +6,7 @@ import { roomKey } from './room-codes.js';
 import { distanceToPlace } from './geo.js';
 import { searchPlaces } from './search.js';
 import { drawBasemap } from './basemap.js';
+import { dropPhotos, getPhoto, photoIds, putPhoto, shrink, toDataUrl } from './collect-photos.js';
 
 const root = document.getElementById('collect');
 const GPS_MS = 12000; // keep the best reading of this long
@@ -16,6 +17,7 @@ const store = loadCollected(localStorage);
 let places = [];
 let gps = null; // the running watch
 let saveFailed = false;
+let photos = new Set(); // ids of the doors that have a photo
 let campus = null; // the app's own map, for when street tiles don't load
 let offline = '';  // whether this page opens with no signal
 
@@ -69,10 +71,21 @@ async function keepForOffline() {
   if (store.ui.view === 'list' && !document.getElementById('q')?.value) render();
 }
 
+// Photos of doors that were deleted, or never saved, are removed.
+function prunePhotos() {
+  const keep = new Set(Object.values(store.buildings).flatMap((b) => b.doors.map((d) => d.id)));
+  if (store.ui.draft) keep.add(store.ui.draft.id);
+  const gone = [...photos].filter((id) => !keep.has(id));
+  if (!gone.length) return;
+  for (const id of gone) photos.delete(id);
+  dropPhotos(gone).catch(() => {});
+}
+
 function go(ui) {
   stopGps();
   store.ui = ui;
   save();
+  prunePhotos();
   render();
   window.scrollTo(0, 0);
 }
@@ -135,7 +148,7 @@ function buildingView() {
     field('Other names students use', '(optional, with commas between)', b.names, (v) => { b.names = v; }),
     h('h2', {}, '1. Doors'),
     say('Every door students use. Stand just outside each one.'),
-    b.doors.map((d) => h('button', { type: 'button', class: 'row', onclick: () => go({ view: 'door', id: b.id, draft: { ...d } }) }, h('span', {}, h('b', {}, d.name)), h('span', { class: 'n' }, 'Edit'))),
+    b.doors.map((d) => h('button', { type: 'button', class: 'row', onclick: () => go({ view: 'door', id: b.id, draft: { ...d } }) }, h('span', {}, h('b', {}, d.name), photos.has(d.id) ? h('small', {}, 'with photo') : ''), h('span', { class: 'n' }, 'Edit'))),
     btn('Add a door', () => go({ view: 'door', id: b.id, draft: { id: newId(), name: '', lat: null, lng: null, acc: null } }), 'wide'),
     h('h2', {}, `2. Rooms${b.rooms.length ? ` (${b.rooms.length})` : ''}`),
     say(b.doors.length ? 'Lecture rooms, labs and exam rooms. Skip offices and stores.' : 'Add the doors first, so each room can say which one to use.'),
@@ -155,6 +168,57 @@ function stopGps() {
   navigator.geolocation.clearWatch(gps.watch);
   clearTimeout(gps.timer);
   gps = null;
+}
+
+// "Take a photo" for one door. Saved as soon as it is taken.
+function photoPart(d) {
+  const status = h('p', { class: 'muted', role: 'status' }, 'Optional. Show the whole door, and wait for people to pass so no faces are in it.');
+  const img = h('img', { class: 'photo', alt: 'Photo of this door', hidden: true });
+  const show = async () => {
+    const blob = await getPhoto(d.id).catch(() => null);
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    img.onload = () => URL.revokeObjectURL(url);
+    img.src = url;
+    img.hidden = false;
+  };
+  const input = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': 'Photo of this door', onchange: async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    take.disabled = true;
+    status.className = 'muted';
+    status.textContent = 'Saving the photo…';
+    try {
+      await putPhoto(d.id, await shrink(file));
+      photos.add(d.id);
+      prunePhotos(); // in case this door was left while the photo was saving
+      await show();
+      take.textContent = 'Take it again';
+      remove.hidden = false;
+      status.className = 'ok';
+      status.textContent = 'Photo saved on this phone. Any faces in it? Take it again.';
+    } catch {
+      status.className = 'warn';
+      status.textContent = 'The photo couldn’t be saved. Try again, or carry on without it.';
+    }
+    take.disabled = false;
+  } });
+  input.setAttribute('capture', 'environment');
+  const has = photos.has(d.id);
+  const take = btn(has ? 'Take it again' : 'Take a photo', () => input.click(), 'wide');
+  const remove = btn('Remove photo', () => {
+    photos.delete(d.id);
+    dropPhotos([d.id]).catch(() => {});
+    img.hidden = true;
+    remove.hidden = true;
+    take.textContent = 'Take a photo';
+    status.className = 'muted';
+    status.textContent = 'Photo removed.';
+  }, 'link del');
+  remove.hidden = !has;
+  if (has) show();
+  return [h('h2', {}, 'Photo of the door'), img, take, input, status, remove];
 }
 
 function doorView() {
@@ -232,6 +296,7 @@ function doorView() {
     h('h1', {}, `Door · ${b.name || 'New building'}`),
     locate, status, mapEl,
     field('Name a stranger would understand', '', d.name, (v) => { d.name = v; }, { placeholder: 'e.g. main door, facing the car park' }),
+    photoPart(d),
     error,
     btn('Save door', () => {
       const name = d.name.trim();
@@ -299,9 +364,29 @@ function roomView() {
 function sendView() {
   const all = Object.values(store.buildings).filter(hasNotes);
   const status = h('p', { class: 'ok', role: 'status' });
-  const text = exportText(store);
-  const file = new File([text], `wayfinder-rooms-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.txt`, { type: 'text/plain' });
-  const canShare = !!navigator.canShare?.({ files: [file] });
+  const name = `wayfinder-rooms-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.txt`;
+  const asFile = (t) => new File([t], name, { type: 'text/plain' });
+  const canShare = !!navigator.canShare?.({ files: [asFile('x')] });
+  const withPhotos = all.flatMap((b) => b.doors).filter((d) => photos.has(d.id));
+  // Built before the tap: phones only allow sharing straight after one.
+  let file = null;
+  const ready = [];
+  (async () => {
+    const data = {};
+    let missing = 0;
+    for (const d of withPhotos) {
+      try { data[d.id] = await toDataUrl(await getPhoto(d.id)); } catch { missing++; }
+    }
+    file = asFile(exportText(store, new Date(), data));
+    for (const b of ready) b.disabled = false;
+    size.textContent = [
+      withPhotos.length ? `${plural(withPhotos.length - missing, 'door photo')} included, ${Math.max(0.1, file.size / 1e6).toFixed(1)} MB.` : '',
+      missing ? `${plural(missing, 'photo')} couldn’t be read. Take ${missing === 1 ? 'it' : 'them'} again.` : '',
+    ].filter(Boolean).join(' ');
+    if (missing) size.className = 'warn';
+  })();
+  const size = say(withPhotos.length ? 'Getting the photos ready…' : '');
+  const whenReady = (b) => { b.disabled = true; ready.push(b); return b; };
   const gaps = all.flatMap((b) => [
     b.isNew && !b.name.trim() ? 'A new building has no name.' : null,
     b.isNew && !b.at ? `${b.name || 'A new building'} needs at least one door, to show where it is.` : null,
@@ -312,17 +397,18 @@ function sendView() {
     h('h1', {}, 'Send what you collected'),
     all.map((b) => say(`${b.name || 'New building'}: ${plural(b.doors.length, 'door')}, ${plural(b.rooms.length, 'room')}`)),
     gaps.map((g) => say(g, 'warn')),
-    canShare ? btn('Share the file', async () => {
+    size,
+    canShare ? whenReady(btn('Share the file', async () => {
       try { await navigator.share({ files: [file], title: 'Wayfinder rooms' }); status.textContent = 'Shared. Your notes stay on this phone too.'; } catch (e) { if (e.name !== 'AbortError') status.textContent = 'Sharing didn’t work. Use one of the buttons below.'; }
-    }, 'main') : null,
-    btn('Download the file', () => {
+    }, 'main')) : null,
+    whenReady(btn('Download the file', () => {
       const url = URL.createObjectURL(file);
       h('a', { href: url, download: file.name }).click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       status.textContent = `Saved to your downloads as ${file.name}`;
-    }, canShare ? 'wide' : 'main'),
-    btn('Copy as text', async () => {
-      try { await navigator.clipboard.writeText(text); status.textContent = 'Copied. Paste it into a message.'; } catch { status.textContent = 'This phone wouldn’t copy it. Download the file instead.'; }
+    }, canShare ? 'wide' : 'main')),
+    btn(withPhotos.length ? 'Copy as text, without photos' : 'Copy as text', async () => {
+      try { await navigator.clipboard.writeText(exportText(store)); status.textContent = 'Copied. Paste it into a message.'; } catch { status.textContent = 'This phone wouldn’t copy it. Download the file instead.'; }
     }, 'wide'),
     status,
     say('You can send again later: anything already sent is recognised, not added twice.'),
@@ -362,6 +448,8 @@ window.addEventListener('popstate', () => {
       await new Promise((r) => { setTimeout(r, 4000); });
     }
   }
+  photos = new Set(await photoIds().catch(() => []));
+  prunePhotos();
   render();
   campus = await fetch('/data/map3d.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (document.readyState !== 'complete') await new Promise((r) => { window.addEventListener('load', r, { once: true }); });
