@@ -341,15 +341,17 @@ export function createWorld(THREE, BufferGeometryUtils, data, { detail = false }
   if (detail && data?.origin) {
     const project = makeProjector(data.origin);
     for (const m of MODELS) {
-      const p = project(m.at.lat, m.at.lng);
-      const i = buildings.findIndex((b) => insideRing(p.x, p.z, b.outline));
+      const find = ({ lat, lng }) => { const p = project(lat, lng); return buildings.findIndex((b) => insideRing(p.x, p.z, b.outline)); };
+      const i = find(m.at);
       if (i < 0) continue;
       modelled.set(i, m);
       buildings[i].h = m.height; // name pins stand on top of it
+      for (const j of (m.also || []).map(find)) if (j >= 0) modelled.set(j, m);
     }
   }
+  const made = new Set(modelled.values()); // one that covers several footprints is still built once
   function buildModels() {
-    for (const m of modelled.values()) {
+    for (const m of made) {
       const g = m.build(THREE);
       g.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = shadows; });
       group.add(g);
@@ -398,8 +400,8 @@ export function createWorld(THREE, BufferGeometryUtils, data, { detail = false }
   }
 
   function buildTrees() {
-    const list = placeTrees({ buildings, areas, roads, roadWidth: ROAD_WIDTH, keepClear: [...modelled.values()].flatMap((m) => m.keepClear) });
-    for (const m of modelled.values()) for (const [x, z, r, h] of m.trees || []) list.push({ x, z, r, h, tint: 0.4 });
+    const list = placeTrees({ buildings, areas, roads, roadWidth: ROAD_WIDTH, keepClear: [...made].flatMap((m) => m.keepClear) });
+    for (const m of made) for (const [x, z, r, h] of m.trees || []) list.push({ x, z, r, h, tint: 0.4 });
     if (!list.length) return;
     trees = createTrees(THREE, list);
     trees.setShadows(shadows);

@@ -8,6 +8,7 @@ import { ROAD_WIDTH, createWorld } from '../src/map3d/world.js';
 import { createOverlay } from '../src/map3d/overlay.js';
 import { makeProjector } from '../src/map3d/camera.js';
 import { MODELS } from '../src/map3d/models/index.js';
+import { ORIGIN } from '../src/map3d/models/parts.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/map3d.json', import.meta.url), 'utf8'));
 const ring = (f) => f.reduce((r, v, i) => (i % 2 ? r[r.length - 1].z = v : r.push({ x: v, z: 0 }), r), []);
@@ -116,20 +117,34 @@ test('hand-made buildings: each stands on its real footprint, faces outward, and
   while (!w.step(1e9));
   const models = w.group.children.filter((o) => o.userData.role === 'model');
   assert.equal(models.length, MODELS.length, 'every model found its building');
-  for (const g of models) {
-    assert.ok(g.userData.triangles < 8000, String(g.userData.triangles));
-    const i = w.buildings.findIndex((_, k) => w.isModelled(k));
-    const at = w.buildings[i];
+  assert.equal(new Set(models.map((g) => g.userData.id)).size, MODELS.length);
+  assert.deepEqual(ORIGIN, data.origin);
+  const project = makeProjector(data.origin);
+  let total = 0, covered = 0;
+  for (const m of MODELS) {
+    const g = models.find((o) => o.userData.id === m.id);
+    total += g.userData.triangles;
+    assert.ok(g.userData.triangles < 8000, `${m.id} ${g.userData.triangles}`);
     const box = new THREE.Box3().setFromObject(g);
-    for (const p of at.outline) assert.ok(p.x > box.min.x - 1 && p.x < box.max.x + 1 && p.z > box.min.z - 1 && p.z < box.max.z + 1);
+    assert.ok(box.min.y > -0.5 && Number.isFinite(box.max.y), m.id);
+    const union = new THREE.Box3();
+    for (const { lat, lng } of [m.at, ...(m.also || [])]) {
+      const p = project(lat, lng), i = w.buildings.findIndex((b) => insideRing(p.x, p.z, b.outline));
+      assert.ok(i >= 0 && w.isModelled(i), `${m.id} misses a footprint`);
+      covered++;
+      for (const q of w.buildings[i].outline) { assert.ok(box.min.x - 1 < q.x && q.x < box.max.x + 1 && box.min.z - 1 < q.z && q.z < box.max.z + 1, m.id); union.expandByPoint(new THREE.Vector3(q.x, 0, q.z)); }
+    }
+    // and it doesn't spill far off its plot (steps, eaves and a forecourt are allowed)
+    if (m.id !== 'balme-library') for (const a of ['x', 'z']) assert.ok(box.min[a] > union.min[a] - 9 && box.max[a] < union.max[a] + 9, `${m.id} spills ${a}`);
   }
+  assert.equal(w.buildings.filter((_, k) => w.isModelled(k)).length, covered, 'no two models share a footprint');
+  assert.ok(total < 60000, String(total));
   // Its automatic walls and roof are gone, and it is not covered in blue as a destination.
   const i = w.buildings.findIndex((b) => b.name === 'The Balme Library');
   assert.ok(w.isModelled(i));
   const roofs = w.group.children.find((o) => o.userData.role === 'roofs');
   assert.equal(down(roofs, -74, -140), undefined);
   assert.ok(down(models[0].children[0], -74, -140) > 8);
-  const project = makeProjector(data.origin);
   const overlay = createOverlay(THREE, BGU, project);
   overlay.setDestination({ lat: 5.65205, lng: -0.187044, outline: [] }, w.buildings, { roofs: true, isModelled: w.isModelled });
   assert.equal(overlay.group.getObjectByName('destination-highlight'), undefined);
