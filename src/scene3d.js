@@ -36,6 +36,7 @@ const SIM_EVENT = 'wayfinder:simulate';
 
 // Spec §4 lighting.
 const HEMI = { sky: 0xffffff, ground: 0xc9ced6, intensity: 1.7 };
+const SKY = 0xd3e4f1; // seen above the horizon when the view is tilted low
 const SUN = { color: 0xfffaf2, intensity: 2.2, mapSize: 2048 };
 
 const TARGET_ICON =
@@ -243,7 +244,7 @@ function init3d(places, data) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setClearColor(lib.world.STYLE.background, 1);
+  renderer.setClearColor(data ? SKY : lib.world.STYLE.background, 1);
   const canvas = renderer.domElement;
   canvas.className = 's3d-canvas';
   canvas.style.touchAction = 'none';
@@ -261,7 +262,7 @@ function init3d(places, data) {
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 6000);
 
-  const world = lib.world.createWorld(THREE, BGU, worldData);
+  const world = lib.world.createWorld(THREE, BGU, worldData, { detail: !!data });
   scene.add(world.group);
   const overlay = lib.overlay.createOverlay(THREE, BGU, project);
   scene.add(overlay.group);
@@ -637,7 +638,7 @@ function syncDestination(place) {
   if (id === ctx.destId && (!place || ctx.dest)) return false;
   ctx.destId = id;
   ctx.dest = place && hasPos(place) ? ctx.project(place.lat, place.lng) : null;
-  ctx.overlay.setDestination(place, ctx.world.buildings);
+  ctx.world.hideRoofs(ctx.overlay.setDestination(place, ctx.world.buildings, { roofs: true, isModelled: ctx.world.isModelled }));
   refreshPlaceCands();
   if (!Number.isFinite(get().user && get().user.heading)) updateFollowHeading(get().user);
   markDirty();
@@ -683,6 +684,8 @@ function syncRoute(route) {
   const destId = ctx.destId;
   if (!route || route.points !== ctx.routePoints || destId !== ctx.routeDest) {
     ctx.overlay.setRoute(route || null, destId);
+    const real = route && route.destId === destId && !route.fallback && route.points;
+    ctx.world.clearTrees(real ? real.map((p) => ctx.project(p.lat, p.lng)) : null);
     ctx.routePoints = route ? route.points : undefined;
     ctx.routeDest = destId;
     ctx.restAt = performance.now();

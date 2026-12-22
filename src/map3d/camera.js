@@ -13,7 +13,7 @@ const M_PER_DEG_LNG = 111320; // at the equator, scaled by cos(lat0)
 const M_PER_DEG_LAT = 110540;
 const RAD = Math.PI / 180;
 
-export const LIMITS = { minDist: 120, maxDist: 1600, minPitch: 25, maxPitch: 70 };
+export const LIMITS = { minDist: 45, maxDist: 1600, minPitch: 10, maxPitch: 70 };
 
 // Follow pose tuning (today's scene3d.js values where they exist).
 const FOLLOW_PITCH = 33; // degrees; today's PITCH
